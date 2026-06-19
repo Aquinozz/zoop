@@ -2,8 +2,12 @@ package pet_link.services;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import pet_link.dtos.PetRequestDTO;
+import pet_link.dtos.PetResponseDTO;
 import pet_link.models.PetModel;
+import pet_link.models.UserModel;
 import pet_link.repositories.PetRepository;
+import pet_link.repositories.UserRepository;
 
 import java.util.List;
 
@@ -12,9 +16,34 @@ import java.util.List;
 public class PetService {
 
     private final PetRepository repository;
+    private final UserRepository userRepository;
 
-    public PetModel criar(PetModel pet){
-        return repository.save(pet);
+    public PetResponseDTO criar(PetRequestDTO dto){
+
+        UserModel tutor = userRepository.findById(dto.getTutorId())
+                .orElseThrow(() -> new RuntimeException("Tutor não encontrado"));
+
+        PetModel pet = new PetModel();
+
+        pet.setTutor(tutor);
+        pet.setEspecie(dto.getEspecie());
+        pet.setRaca(dto.getRaca());
+        pet.setNome(dto.getNome());
+        pet.setIdade(dto.getIdade());
+
+        PetModel petSalvo = repository.save(pet);
+
+        PetResponseDTO response = new PetResponseDTO();
+
+        response.setId(petSalvo.getId());
+        response.setRaca(petSalvo.getRaca());
+        response.setEspecie(petSalvo.getEspecie());
+        response.setNome(petSalvo.getNome());
+        response.setTutor(petSalvo.getTutor());
+        response.setIdade(petSalvo.getIdade());
+
+        return response;
+
     }
 
     public List<PetModel> listarTodos(){
