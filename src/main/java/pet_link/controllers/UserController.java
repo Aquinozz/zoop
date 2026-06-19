@@ -1,7 +1,12 @@
 package pet_link.controllers;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import pet_link.dtos.UserRequestDTO;
+import pet_link.dtos.UserResponseDTO;
 import pet_link.models.UserModel;
 import pet_link.services.UserService;
 
@@ -15,8 +20,12 @@ public class UserController {
     private final UserService service;
 
     @PostMapping
-    public UserModel criar(@RequestBody UserModel user){
-        return service.criar(user);
+    public ResponseEntity<UserResponseDTO> criar(@Valid  @RequestBody UserRequestDTO dto){
+
+       UserResponseDTO userCriado = service.criar(dto);
+
+       return ResponseEntity.status(HttpStatus.CREATED)
+               .body(userCriado);
     }
 
     @GetMapping
