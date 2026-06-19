@@ -6,7 +6,10 @@ import pet_link.dtos.PrestadorRequestDTO;
 import pet_link.dtos.PrestadorResponseDTO;
 import pet_link.enums.PrestadorType;
 import pet_link.models.PrestadorModel;
+import pet_link.models.UserModel;
 import pet_link.repositories.PrestadorRepository;
+import pet_link.repositories.UserRepository;
+
 import java.util.List;
 
 @Service
@@ -14,28 +17,35 @@ import java.util.List;
 public class PrestadorService {
 
     private final PrestadorRepository repository;
+    private final UserRepository userRepository;
 
     public PrestadorResponseDTO criar(PrestadorRequestDTO dto) {
+
+        UserModel user = userRepository.findById(dto.getUserId())
+                .orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
+
         PrestadorModel prestador = new PrestadorModel();
 
-        prestador.setUser(dto.getUser());
+        prestador.setUser(user);
         prestador.setBairro(dto.getBairro());
         prestador.setType(dto.getType());
         prestador.setCidade(dto.getCidade());
         prestador.setDescricao(dto.getDescricao());
+        prestador.setAvaliacaoMedia(0.0);
 
         PrestadorModel prestadorSalvo = repository.save(prestador);
 
-        return new PrestadorResponseDTO(
+        PrestadorResponseDTO response = new PrestadorResponseDTO();
 
-                prestadorSalvo.getId(),
-                prestadorSalvo.getUser(),
-                prestadorSalvo.getType(),
-                prestadorSalvo.getCidade(),
-                prestadorSalvo.getBairro(),
-                prestadorSalvo.getAvaliacaoMedia()
-            );
+        response.setId(prestadorSalvo.getId());
+        response.setNomePrestador(prestadorSalvo.getUser().getName());
+        response.setType(prestadorSalvo.getType());
+        response.setDescricao(prestadorSalvo.getDescricao());
+        response.setCidade(prestadorSalvo.getCidade());
+        response.setBairro(prestadorSalvo.getBairro());
+        response.setAvaliacaoMedia(prestadorSalvo.getAvaliacaoMedia());
 
+        return response;
     }
 
     public PrestadorModel buscarPorId(Long id){

@@ -2,30 +2,23 @@ package pet_link.dtos;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import lombok.*;
+import lombok.Data;
 import pet_link.enums.PrestadorType;
-import pet_link.models.UserModel;
 
 @Data
 public class PrestadorRequestDTO {
 
     @NotNull
-    private UserModel user;
+    private Long userId;
 
     @NotNull
     private PrestadorType type;
 
     private String descricao;
 
-    @NotNull
+    @NotBlank
     private String cidade;
 
-    @NotNull
+    @NotBlank
     private String bairro;
-
-    @NotNull
-    private Double avaliacaoMedia;
-
-
-
 }
