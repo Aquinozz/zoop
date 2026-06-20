@@ -1,0 +1,37 @@
+package pet_link.controllers;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import pet_link.dtos.AppointmentRequestDTO;
+import pet_link.models.AppointmentModel;
+import pet_link.services.AppointmentService;
+
+import java.util.List;
+
+@Tag(name = "Appointments", description = "Endpoints relacionados a encontros marcados com clientes")
+@RestController
+@RequestMapping("/appointment")
+@RequiredArgsConstructor
+public class AppointmentController {
+
+    private final AppointmentService service;
+
+    @PostMapping
+    public ResponseEntity<AppointmentModel> criar (@Valid @RequestBody AppointmentRequestDTO dto){
+
+        AppointmentModel appointmentCriado = service.criar(dto);
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(appointmentCriado);
+    }
+
+    @GetMapping
+    public List<AppointmentModel> listarTodos (){
+        return service.listarTodos();
+    }
+
+}
