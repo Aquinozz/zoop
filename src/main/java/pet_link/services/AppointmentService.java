@@ -47,4 +47,11 @@ public class AppointmentService {
 
    public List<AppointmentModel> listarTodos (){ return repository.findAll();}
 
+    public void deletar(Long id){
+       AppointmentModel appointment = repository.findById(id)
+        .orElseThrow(() -> new RuntimeException("Appoint not found"));
+
+       repository.delete(appointment);
+    }
+
 }
