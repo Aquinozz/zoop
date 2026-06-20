@@ -54,4 +54,29 @@ public class AppointmentService {
        repository.delete(appointment);
     }
 
+    public AppointmentModel atualizar(Long id, AppointmentModel dadosAtualizados){
+
+        AppointmentModel appointment = repository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Appoint not found"));
+
+        if ( dadosAtualizados.getDataHora() != null) {
+            appointment.setDataHora(dadosAtualizados.getDataHora());
+        }
+        if (dadosAtualizados.getTutor() != null){
+            appointment.setTutor(dadosAtualizados.getTutor());
+        }
+        if (dadosAtualizados.getPet() != null){
+            appointment.setPet(dadosAtualizados.getPet());
+        }
+        if (dadosAtualizados.getServico() != null){
+            appointment.setServico(dadosAtualizados.getServico());
+
+        }
+        if (dadosAtualizados.getPrestador() != null){
+            appointment.setPrestador(dadosAtualizados.getPrestador());
+        }
+
+        return repository.save(appointment);
+   }
+
 }

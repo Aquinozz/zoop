@@ -34,7 +34,12 @@ public class AppointmentController {
         return service.listarTodos();
     }
 
-    @DeleteMapping
+    @PutMapping("/{id}")
+    public AppointmentModel atualizar(@PathVariable Long id, @RequestBody AppointmentModel appointment){
+        return service.atualizar(id, appointment);
+    }
+
+    @DeleteMapping("/{id}")
     public void delete(@PathVariable Long id){
         service.deletar(id);
     }
