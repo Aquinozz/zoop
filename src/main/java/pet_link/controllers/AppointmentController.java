@@ -34,4 +34,9 @@ public class AppointmentController {
         return service.listarTodos();
     }
 
+    @DeleteMapping
+    public void delete(@PathVariable Long id){
+        service.deletar(id);
+    }
+
 }

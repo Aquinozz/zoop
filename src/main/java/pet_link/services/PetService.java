@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import pet_link.dtos.PetRequestDTO;
 import pet_link.dtos.PetResponseDTO;
+import pet_link.models.AppointmentModel;
 import pet_link.models.PetModel;
 import pet_link.models.UserModel;
 import pet_link.repositories.PetRepository;
@@ -56,6 +57,9 @@ public class PetService {
     }
 
     public void deletar(Long id){
-        repository.deleteById(id);
+        PetModel pet = repository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Pet not found"));
+
+        repository.delete(pet);
     }
 }
