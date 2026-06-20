@@ -2,8 +2,7 @@ package pet_link.enums;
 
 public enum AppointmentStatus {
 
-    PENDENTE,
-    CONFIRMADO,
+    AGENDADO,
     FINALIZADO,
     CANCELADO
 

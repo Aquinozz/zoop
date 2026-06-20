@@ -1,5 +1,6 @@
 package pet_link.controllers;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -13,6 +14,7 @@ import pet_link.services.PetService;
 
 import java.util.List;
 
+@Tag(name = "Pets")
 @RestController
 @RequestMapping("/pets")
 @RequiredArgsConstructor
