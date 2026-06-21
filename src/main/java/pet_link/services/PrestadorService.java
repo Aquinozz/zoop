@@ -27,6 +27,7 @@ public class PrestadorService {
         prestador.setType(dto.getType());
         prestador.setCidade(dto.getCidade());
         prestador.setDescricao(dto.getDescricao());
+        prestador.setServicos(dto.getServicos());
         prestador.setAvaliacaoMedia(0.0);
 
         PrestadorModel prestadorSalvo = repository.save(prestador);
@@ -37,6 +38,7 @@ public class PrestadorService {
         response.setType(prestadorSalvo.getType());
         response.setNomePrestador(prestadorSalvo.getNome());
         response.setDescricao(prestadorSalvo.getDescricao());
+        response.setServicos(prestadorSalvo.getServicos());
         response.setCidade(prestadorSalvo.getCidade());
         response.setBairro(prestadorSalvo.getBairro());
         response.setAvaliacaoMedia(prestadorSalvo.getAvaliacaoMedia());
