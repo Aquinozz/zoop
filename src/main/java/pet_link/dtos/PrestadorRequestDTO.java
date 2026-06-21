@@ -8,11 +8,15 @@ import pet_link.enums.PrestadorType;
 @Data
 public class PrestadorRequestDTO {
 
-    @NotNull
-    private Long userId;
 
     @NotNull
     private PrestadorType type;
+
+    @NotBlank
+    private String nomePrestador;
+
+    @NotBlank
+    private String servicos;
 
     private String descricao;
 

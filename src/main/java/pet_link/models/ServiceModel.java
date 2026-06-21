@@ -20,9 +20,6 @@ public class ServiceModel {
     private String name;
 
     @Column(nullable = false)
-    private BigDecimal price;
+    private Double price;
 
-    @ManyToOne
-    @JoinColumn(name = "prestador_id")
-    private PrestadorModel prestador;
 }

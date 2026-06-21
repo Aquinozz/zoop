@@ -11,27 +11,20 @@ import pet_link.enums.PrestadorType;
 public class PrestadorModel {
 
     @Id
-    @GeneratedValue (strategy = GenerationType.IDENTITY)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @OneToOne
-    @JoinColumn(name = "user_id")
-    private UserModel user;
+    private String nome;
 
-    @Enumerated(EnumType.STRING)
     private PrestadorType type;
 
-    @Column(length = 500)
     private String descricao;
 
-    @Column(nullable = false)
     private String cidade;
 
-    @Column(nullable = false)
     private String bairro;
 
+    private String servicos;
+
     private Double avaliacaoMedia;
-
-
-
 }
