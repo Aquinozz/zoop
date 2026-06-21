@@ -6,9 +6,7 @@ import pet_link.dtos.PrestadorRequestDTO;
 import pet_link.dtos.PrestadorResponseDTO;
 import pet_link.enums.PrestadorType;
 import pet_link.models.PrestadorModel;
-import pet_link.models.UserModel;
 import pet_link.repositories.PrestadorRepository;
-import pet_link.repositories.UserRepository;
 
 import java.util.List;
 

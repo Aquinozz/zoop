@@ -25,5 +25,5 @@ public class PetModel {
 
     @ManyToOne
     @JoinColumn(name = "tutor_id")
-    private UserModel tutor;
+    private Users tutor;
 }

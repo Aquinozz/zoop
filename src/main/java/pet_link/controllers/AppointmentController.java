@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import pet_link.dtos.AppointmentRequestDTO;
+import pet_link.dtos.AppointmentResponseDTO;
 import pet_link.models.AppointmentModel;
 import pet_link.services.AppointmentService;
 
@@ -21,9 +22,9 @@ public class AppointmentController {
     private final AppointmentService service;
 
     @PostMapping
-    public ResponseEntity<AppointmentModel> criar (@Valid @RequestBody AppointmentRequestDTO dto){
+    public ResponseEntity<AppointmentResponseDTO> criar (@Valid @RequestBody AppointmentRequestDTO dto){
 
-        AppointmentModel appointmentCriado = service.criar(dto);
+        AppointmentResponseDTO appointmentCriado = service.criar(dto);
 
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(appointmentCriado);

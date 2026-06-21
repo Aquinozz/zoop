@@ -16,7 +16,7 @@ public class ReviewModel {
 
     @ManyToOne
     @JoinColumn(name = "tutor_id", nullable = false)
-    private UserModel tutor;
+    private Users tutor;
 
     @ManyToOne
     @JoinColumn(name = "prestador_id", nullable = false)

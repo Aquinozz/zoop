@@ -3,7 +3,8 @@ package pet_link.services;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import pet_link.dtos.AppointmentRequestDTO;
+import org.springframework.transaction.annotation.Transactional;
+import pet_link.dtos.*;
 import pet_link.enums.AppointmentStatus;
 import pet_link.models.*;
 import pet_link.repositories.*;
@@ -16,14 +17,13 @@ import java.util.List;
 @RequiredArgsConstructor
 public class AppointmentService {
 
-   private final AppointmentRepository repository;
-   private final UserRepository userRepository;
-   private final PetRepository petRepository;
-   private final PrestadorRepository prestadorRepository;
+    private final AppointmentRepository repository;
+    private final UserRepository userRepository;
+    private final PetRepository petRepository;
+    private final PrestadorRepository prestadorRepository;
 
-
-    public AppointmentModel criar(AppointmentRequestDTO dto){
-
+    @Transactional
+    public AppointmentResponseDTO criar(AppointmentRequestDTO dto){
 
         log.info("Iniciando criação de agendamento");
         log.info("Tutor ID: {}", dto.getTutorId());
@@ -31,7 +31,7 @@ public class AppointmentService {
         log.info("Prestador ID: {}", dto.getPrestadorId());
         log.info("Data/Hora: {}", dto.getDataHora());
 
-        UserModel tutor = userRepository.findById(dto.getTutorId())
+        Users tutor = userRepository.findById(dto.getTutorId())
                 .orElseThrow(() -> {
                     log.error("Tutor {} não encontrado", dto.getTutorId());
                     return new RuntimeException("Tutor não encontrado");
@@ -73,23 +73,42 @@ public class AppointmentService {
 
         log.info("Agendamento salvo com ID {}", salvo.getId());
 
-        return salvo;
+        AppointmentResponseDTO response = new AppointmentResponseDTO();
+        response.setId(salvo.getId());
+        response.setDataHora(salvo.getDataHora());
+        response.setStatus(salvo.getStatus().name());
+
+        if (salvo.getTutor() != null) {
+            response.setTutor(new TutorResponseDTO(salvo.getTutor()));
+        }
+        if (salvo.getPet() != null) {
+            response.setPet(new PetResponseDTO(salvo.getPet()));
+        }
+        if (salvo.getPrestador() != null) {
+            response.setPrestador(new PrestadorResponseDTO(salvo.getPrestador()));
+        }
+
+        return response;
     }
-   public List<AppointmentModel> listarTodos (){ return repository.findAll();}
+
+    public List<AppointmentModel> listarTodos (){
+        return repository.findAll();
+    }
 
     public void deletar(Long id){
-       AppointmentModel appointment = repository.findById(id)
-        .orElseThrow(() -> new RuntimeException("Appoint not found"));
+        AppointmentModel appointment = repository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Appoint not found"));
 
-       repository.delete(appointment);
+        repository.delete(appointment);
     }
 
+    @Transactional
     public AppointmentModel atualizar(Long id, AppointmentModel dadosAtualizados){
 
         AppointmentModel appointment = repository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Appoint not found"));
 
-        if ( dadosAtualizados.getDataHora() != null) {
+        if (dadosAtualizados.getDataHora() != null) {
             appointment.setDataHora(dadosAtualizados.getDataHora());
         }
         if (dadosAtualizados.getTutor() != null){
@@ -98,12 +117,10 @@ public class AppointmentService {
         if (dadosAtualizados.getPet() != null){
             appointment.setPet(dadosAtualizados.getPet());
         }
-
         if (dadosAtualizados.getPrestador() != null){
             appointment.setPrestador(dadosAtualizados.getPrestador());
         }
 
         return repository.save(appointment);
-   }
-
+    }
 }
