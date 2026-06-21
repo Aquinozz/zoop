@@ -2,7 +2,8 @@ package pet_link.enums;
 
 public enum UserRole {
 
-    TUTOR,
-    PROFISSIONAL,
-    ADMIN
+    ROLE_TUTOR,
+    ROLE_PROFISSIONAL,
+    ROLE_ADMIN;
+
 }
