@@ -20,7 +20,7 @@ public class AppointmentService {
    private final UserRepository userRepository;
    private final PetRepository petRepository;
    private final PrestadorRepository prestadorRepository;
-   private final ServiceRepository serviceRepository;
+
 
     public AppointmentModel criar(AppointmentRequestDTO dto){
 
