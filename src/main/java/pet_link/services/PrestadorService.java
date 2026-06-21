@@ -17,16 +17,12 @@ import java.util.List;
 public class PrestadorService {
 
     private final PrestadorRepository repository;
-    private final UserRepository userRepository;
-
     public PrestadorResponseDTO criar(PrestadorRequestDTO dto) {
 
-        UserModel user = userRepository.findById(dto.getUserId())
-                .orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
 
         PrestadorModel prestador = new PrestadorModel();
 
-        prestador.setUser(user);
+        prestador.setNome(dto.getNomePrestador());
         prestador.setBairro(dto.getBairro());
         prestador.setType(dto.getType());
         prestador.setCidade(dto.getCidade());
@@ -38,8 +34,8 @@ public class PrestadorService {
         PrestadorResponseDTO response = new PrestadorResponseDTO();
 
         response.setId(prestadorSalvo.getId());
-        response.setNomePrestador(prestadorSalvo.getUser().getName());
         response.setType(prestadorSalvo.getType());
+        response.setNomePrestador(prestadorSalvo.getNome());
         response.setDescricao(prestadorSalvo.getDescricao());
         response.setCidade(prestadorSalvo.getCidade());
         response.setBairro(prestadorSalvo.getBairro());

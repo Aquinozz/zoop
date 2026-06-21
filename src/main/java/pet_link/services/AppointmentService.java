@@ -1,14 +1,17 @@
 package pet_link.services;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import pet_link.dtos.AppointmentRequestDTO;
 import pet_link.enums.AppointmentStatus;
 import pet_link.models.*;
 import pet_link.repositories.*;
+import pet_link.utils.DataUtils;
 
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AppointmentService {
@@ -19,32 +22,59 @@ public class AppointmentService {
    private final PrestadorRepository prestadorRepository;
    private final ServiceRepository serviceRepository;
 
-   public AppointmentModel criar (AppointmentRequestDTO dto){
+    public AppointmentModel criar(AppointmentRequestDTO dto){
 
-       UserModel tutor = userRepository.findById(dto.getTutorId())
-               .orElseThrow(() -> new RuntimeException("Tutor não encontrado"));
 
-       PetModel pet = petRepository.findById(dto.getPetId())
-               .orElseThrow(() -> new RuntimeException("Pet não encontrado"));
+        log.info("Iniciando criação de agendamento");
+        log.info("Tutor ID: {}", dto.getTutorId());
+        log.info("Pet ID: {}", dto.getPetId());
+        log.info("Prestador ID: {}", dto.getPrestadorId());
+        log.info("Data/Hora: {}", dto.getDataHora());
 
-       PrestadorModel prestador = prestadorRepository.findById(dto.getPrestadorId())
-               .orElseThrow(() -> new RuntimeException("Prestador não encontrado"));
+        UserModel tutor = userRepository.findById(dto.getTutorId())
+                .orElseThrow(() -> {
+                    log.error("Tutor {} não encontrado", dto.getTutorId());
+                    return new RuntimeException("Tutor não encontrado");
+                });
 
-       ServiceModel servico = serviceRepository.findById(dto.getServicoId())
-               .orElseThrow(() -> new RuntimeException("Serviço não encontrado"));
+        log.info("Tutor encontrado: {}", tutor.getId());
 
-       AppointmentModel appointment = new AppointmentModel();
+        PetModel pet = petRepository.findById(dto.getPetId())
+                .orElseThrow(() -> {
+                    log.error("Pet {} não encontrado", dto.getPetId());
+                    return new RuntimeException("Pet não encontrado");
+                });
 
-       appointment.setPet(pet);
-       appointment.setServico(servico);
-       appointment.setTutor(tutor);
-       appointment.setPrestador(prestador);
-       appointment.setDataHora(dto.getDataHora());
-       appointment.setStatus(AppointmentStatus.AGENDADO);
+        log.info("Pet encontrado: {}", pet.getId());
 
-       return repository.save(appointment);
-   }
+        PrestadorModel prestador = prestadorRepository.findById(dto.getPrestadorId())
+                .orElseThrow(() -> {
+                    log.error("Prestador {} não encontrado", dto.getPrestadorId());
+                    return new RuntimeException("Prestador não encontrado");
+                });
 
+        log.info("Prestador encontrado: {}", prestador.getId());
+
+        if (!DataUtils.isFuture(dto.getDataHora())) {
+            log.error("Data inválida: {}", dto.getDataHora());
+            throw new RuntimeException("A data do agendamento deve ser futura");
+        }
+
+        AppointmentModel appointment = new AppointmentModel();
+        appointment.setTutor(tutor);
+        appointment.setPet(pet);
+        appointment.setPrestador(prestador);
+        appointment.setDataHora(dto.getDataHora());
+        appointment.setStatus(AppointmentStatus.AGENDADO);
+
+        log.info("Salvando agendamento");
+
+        AppointmentModel salvo = repository.save(appointment);
+
+        log.info("Agendamento salvo com ID {}", salvo.getId());
+
+        return salvo;
+    }
    public List<AppointmentModel> listarTodos (){ return repository.findAll();}
 
     public void deletar(Long id){
@@ -68,10 +98,7 @@ public class AppointmentService {
         if (dadosAtualizados.getPet() != null){
             appointment.setPet(dadosAtualizados.getPet());
         }
-        if (dadosAtualizados.getServico() != null){
-            appointment.setServico(dadosAtualizados.getServico());
 
-        }
         if (dadosAtualizados.getPrestador() != null){
             appointment.setPrestador(dadosAtualizados.getPrestador());
         }

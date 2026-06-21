@@ -1,9 +1,11 @@
 package pet_link.models;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 import pet_link.enums.AppointmentStatus;
+import pet_link.utils.DataUtils;
 
 import java.time.LocalDateTime;
 
@@ -24,9 +26,6 @@ public class AppointmentModel {
 
     @ManyToOne
     private PrestadorModel prestador;
-
-    @ManyToOne
-    private ServiceModel servico;
 
     private LocalDateTime dataHora;
 
