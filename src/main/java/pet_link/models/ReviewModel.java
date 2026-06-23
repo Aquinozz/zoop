@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.time.LocalDateTime;
+
 @Getter
 @Setter
 @Entity
@@ -26,4 +28,6 @@ public class ReviewModel {
     private Integer nota;
 
     private String comentario;
+
+    private LocalDateTime dataCriacao;
 }

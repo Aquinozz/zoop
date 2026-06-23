@@ -39,6 +39,9 @@ public class Users implements UserDetails {
             inverseJoinColumns = @JoinColumn(name = "role_id")
     )
 
+    @OneToOne(mappedBy = "user", cascade = CascadeType.ALL)
+    private PrestadorModel prestador;
+
     @Builder.Default
     private Set<RolesEntity> roles = new HashSet<>();
 
