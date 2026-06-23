@@ -3,12 +3,10 @@ package pet_link.services;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
-import org.springframework.web.bind.annotation.RequestBody;
 import pet_link.dtos.ReviewRequestDTO;
 import pet_link.dtos.ReviewResponseDTO;
+import pet_link.exceptions.ResourceNotFoundException;
 import pet_link.models.PrestadorModel;
 import pet_link.models.ReviewModel;
 import pet_link.models.Users;
@@ -29,14 +27,13 @@ public class ReviewService {
     private final PrestadorRepository prestadorRepository;
 
     public ReviewResponseDTO criar(@Valid ReviewRequestDTO dto) {
-
         log.info("Criando avaliação para prestador {}", dto.getPrestadorId());
 
         Users tutor = userRepository.findById(dto.getTutorId())
-                .orElseThrow(() -> new RuntimeException("Tutor não encontrado"));
+                .orElseThrow(() -> new ResourceNotFoundException("Tutor com ID " + dto.getTutorId() + " não encontrado."));
 
         PrestadorModel prestador = prestadorRepository.findById(dto.getPrestadorId())
-                .orElseThrow(() -> new RuntimeException("Prestador não encontrado"));
+                .orElseThrow(() -> new ResourceNotFoundException("Prestador com ID " + dto.getPrestadorId() + " não encontrado."));
 
         ReviewModel review = new ReviewModel();
         review.setTutor(tutor);
@@ -51,30 +48,29 @@ public class ReviewService {
 
         log.info("Review criada com sucesso. Id={}", reviewSalva.getId());
 
-
         return new ReviewResponseDTO(reviewSalva);
     }
 
-    public List<ReviewModel> listarTodos() {
-        return reviewRepository.findAll();
+    public List<ReviewResponseDTO> listarTodos() {
+        return reviewRepository.findAll().stream()
+                .map(ReviewResponseDTO::new)
+                .toList();
     }
 
     public void deletar(Long id) {
-
         ReviewModel review = reviewRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Review não encontrada"));
+                .orElseThrow(() -> new ResourceNotFoundException("Avaliação com ID " + id + " não encontrada."));
 
         PrestadorModel prestador = review.getPrestador();
 
         reviewRepository.delete(review);
 
         atualizarMediaPrestador(prestador);
+        log.info("Review ID {} deletada com sucesso.", id);
     }
 
     private void atualizarMediaPrestador(PrestadorModel prestador) {
-
-        List<ReviewModel> reviews =
-                reviewRepository.findByPrestadorId(prestador.getId());
+        List<ReviewModel> reviews = reviewRepository.findByPrestadorId(prestador.getId());
 
         double media = reviews.stream()
                 .mapToInt(ReviewModel::getNota)
@@ -82,10 +78,8 @@ public class ReviewService {
                 .orElse(0.0);
 
         prestador.setAvaliacaoMedia(media);
-
         prestadorRepository.save(prestador);
 
-        log.info("Média do prestador {} atualizada para {}",
-                prestador.getId(), media);
+        log.info("Média do prestador {} atualizada para {}", prestador.getId(), media);
     }
 }

@@ -33,13 +33,13 @@ public class PetController {
     }
 
     @GetMapping
-    public List<PetModel> listar(){
-        return service.listarTodos();
+    public ResponseEntity<List<PetResponseDTO>> listar() {
+        return ResponseEntity.ok(service.listarTodos());
     }
 
     @GetMapping("/{id}")
-    public PetModel buscar(@PathVariable Long id){
-        return service.buscarPorId(id);
+    public ResponseEntity<PetResponseDTO> buscar(@PathVariable Long id){
+        return ResponseEntity.ok(service.buscarPorId(id));
     }
 
     @DeleteMapping("/{id}")

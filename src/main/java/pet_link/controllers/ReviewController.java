@@ -26,9 +26,9 @@ public class ReviewController {
     }
 
     @GetMapping
-    public ResponseEntity<List<ReviewModel>> listarTodos() {
-
-        return ResponseEntity.ok(service.listarTodos());
+    public ResponseEntity<List<ReviewResponseDTO>> listarTodos() {
+        List<ReviewResponseDTO> reviews = service.listarTodos();
+        return ResponseEntity.ok(reviews);
     }
 
     @DeleteMapping("/{id}")

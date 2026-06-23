@@ -31,8 +31,9 @@ public class AppointmentController {
     }
 
     @GetMapping
-    public List<AppointmentModel> listarTodos (){
-        return service.listarTodos();
+    public ResponseEntity<List<AppointmentResponseDTO>> listarTodos() {
+        List<AppointmentResponseDTO> agendamentos = service.listarTodos();
+        return ResponseEntity.ok(agendamentos);
     }
 
     @PutMapping("/{id}")
