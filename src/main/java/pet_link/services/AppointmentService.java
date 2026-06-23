@@ -20,43 +20,20 @@ public class AppointmentService {
     private final AppointmentRepository repository;
     private final UserRepository userRepository;
     private final PetRepository petRepository;
-    private final PrestadorRepository prestadorRepository;
 
     @Transactional
     public AppointmentResponseDTO criar(AppointmentRequestDTO dto){
 
-        log.info("Iniciando criação de agendamento");
-        log.info("Tutor ID: {}", dto.getTutorId());
-        log.info("Pet ID: {}", dto.getPetId());
-        log.info("Prestador ID: {}", dto.getPrestadorId());
-        log.info("Data/Hora: {}", dto.getDataHora());
-
         Users tutor = userRepository.findById(dto.getTutorId())
-                .orElseThrow(() -> {
-                    log.error("Tutor {} não encontrado", dto.getTutorId());
-                    return new RuntimeException("Tutor não encontrado");
-                });
-
-        log.info("Tutor encontrado: {}", tutor.getId());
+                .orElseThrow(() -> new RuntimeException("Tutor não encontrado"));
 
         PetModel pet = petRepository.findById(dto.getPetId())
-                .orElseThrow(() -> {
-                    log.error("Pet {} não encontrado", dto.getPetId());
-                    return new RuntimeException("Pet não encontrado");
-                });
+                .orElseThrow(() -> new RuntimeException("Pet não encontrado"));
 
-        log.info("Pet encontrado: {}", pet.getId());
-
-        PrestadorModel prestador = prestadorRepository.findById(dto.getPrestadorId())
-                .orElseThrow(() -> {
-                    log.error("Prestador {} não encontrado", dto.getPrestadorId());
-                    return new RuntimeException("Prestador não encontrado");
-                });
-
-        log.info("Prestador encontrado: {}", prestador.getId());
+        Users prestador = userRepository.findById(dto.getPrestadorId())
+                .orElseThrow(() -> new RuntimeException("Profissional não encontrado"));
 
         if (!DataUtils.isFuture(dto.getDataHora())) {
-            log.error("Data inválida: {}", dto.getDataHora());
             throw new RuntimeException("A data do agendamento deve ser futura");
         }
 
@@ -67,11 +44,7 @@ public class AppointmentService {
         appointment.setDataHora(dto.getDataHora());
         appointment.setStatus(AppointmentStatus.AGENDADO);
 
-        log.info("Salvando agendamento");
-
         AppointmentModel salvo = repository.save(appointment);
-
-        log.info("Agendamento salvo com ID {}", salvo.getId());
 
         AppointmentResponseDTO response = new AppointmentResponseDTO();
         response.setId(salvo.getId());
@@ -97,30 +70,53 @@ public class AppointmentService {
 
     public void deletar(Long id){
         AppointmentModel appointment = repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Appoint not found"));
+                .orElseThrow(() -> new RuntimeException("Agendamento não encontrado"));
 
         repository.delete(appointment);
     }
 
     @Transactional
-    public AppointmentModel atualizar(Long id, AppointmentModel dadosAtualizados){
+    public AppointmentResponseDTO atualizar(Long id, AppointmentRequestDTO dto){
 
         AppointmentModel appointment = repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Appoint not found"));
+                .orElseThrow(() -> new RuntimeException("Agendamento não encontrado"));
 
-        if (dadosAtualizados.getDataHora() != null) {
-            appointment.setDataHora(dadosAtualizados.getDataHora());
-        }
-        if (dadosAtualizados.getTutor() != null){
-            appointment.setTutor(dadosAtualizados.getTutor());
-        }
-        if (dadosAtualizados.getPet() != null){
-            appointment.setPet(dadosAtualizados.getPet());
-        }
-        if (dadosAtualizados.getPrestador() != null){
-            appointment.setPrestador(dadosAtualizados.getPrestador());
+        if (dto.getDataHora() != null) {
+            if (!DataUtils.isFuture(dto.getDataHora())) {
+                throw new RuntimeException("A data do agendamento deve ser futura");
+            }
+            appointment.setDataHora(dto.getDataHora());
         }
 
-        return repository.save(appointment);
+        if (dto.getTutorId() != null) {
+            Users tutor = userRepository.findById(dto.getTutorId())
+                    .orElseThrow(() -> new RuntimeException("Tutor não encontrado"));
+            appointment.setTutor(tutor);
+        }
+
+        if (dto.getPetId() != null) {
+            PetModel pet = petRepository.findById(dto.getPetId())
+                    .orElseThrow(() -> new RuntimeException("Pet não encontrado"));
+            appointment.setPet(pet);
+        }
+
+        if (dto.getPrestadorId() != null) {
+            Users prestador = userRepository.findById(dto.getPrestadorId())
+                    .orElseThrow(() -> new RuntimeException("Profissional não encontrado"));
+            appointment.setPrestador(prestador);
+        }
+
+        AppointmentModel salvo = repository.save(appointment);
+
+        AppointmentResponseDTO response = new AppointmentResponseDTO();
+        response.setId(salvo.getId());
+        response.setDataHora(salvo.getDataHora());
+        response.setStatus(salvo.getStatus().name());
+
+        if (salvo.getTutor() != null) response.setTutor(new TutorResponseDTO(salvo.getTutor()));
+        if (salvo.getPet() != null) response.setPet(new PetResponseDTO(salvo.getPet()));
+        if (salvo.getPrestador() != null) response.setPrestador(new PrestadorResponseDTO(salvo.getPrestador()));
+
+        return response;
     }
 }

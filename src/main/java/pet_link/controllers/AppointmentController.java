@@ -36,7 +36,7 @@ public class AppointmentController {
     }
 
     @PutMapping("/{id}")
-    public AppointmentModel atualizar(@PathVariable Long id, @RequestBody AppointmentModel appointment){
+    public AppointmentResponseDTO atualizar(@PathVariable Long id, @RequestBody AppointmentRequestDTO appointment){
         return service.atualizar(id, appointment);
     }
 

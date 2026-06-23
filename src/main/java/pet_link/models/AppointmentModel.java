@@ -4,7 +4,6 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 import pet_link.enums.AppointmentStatus;
-
 import java.time.LocalDateTime;
 
 @Entity
@@ -26,7 +25,7 @@ public class AppointmentModel {
 
     @ManyToOne
     @JoinColumn(name = "prestador_id")
-    private PrestadorModel prestador;
+    private Users prestador;
 
     private LocalDateTime dataHora;
 
