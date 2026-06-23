@@ -13,6 +13,7 @@ public class PrestadorResponseDTO {
     private Long id;
     private String nomePrestador;
     private String email;
+    private String telefone;
     private Double avaliacaoMedia;
 
     public PrestadorResponseDTO(Users prestador) {
@@ -23,8 +24,10 @@ public class PrestadorResponseDTO {
 
             if (prestador.getPrestador() != null) {
                 this.avaliacaoMedia = prestador.getPrestador().getAvaliacaoMedia();
+                this.telefone = prestador.getPrestador().getTelefone();
             } else {
                 this.avaliacaoMedia = 0.0;
+                this.telefone = null;
             }
         }
     }

@@ -27,6 +27,8 @@ public class PrestadorModel {
 
     private String servicos;
 
+    private String telefone;
+
     private Double avaliacaoMedia;
 
     @OneToOne
