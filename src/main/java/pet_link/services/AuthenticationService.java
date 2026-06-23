@@ -33,15 +33,13 @@ public class AuthenticationService {
     private final AuthenticationManager authenticationManager;
     private final TokenProvider tokenProvider;
 
-    // Boa prática: Tornar constantes ou atributos de configuração 'final' ou organizados
     private final long expiration = 900000;
 
-    @Transactional // Garante consistência ao salvar no banco (caso falte a role ou o user)
+    @Transactional
     public void register(RegisterRequestDto registerRequestDto) throws BadRequestException {
 
         log.info("Tentando registrar usuário com email: {}", registerRequestDto.getEmail());
 
-        // Otimização: existsByEmail evita carregar todo o objeto do banco só para checar se ele existe
         if (userRepository.existsByEmail(registerRequestDto.getEmail())) {
             log.warn("Tentativa de registro com email já existente: {}", registerRequestDto.getEmail());
             throw new BadRequestException("Usuário já cadastrado");
@@ -86,7 +84,7 @@ public class AuthenticationService {
 
         } catch (BadCredentialsException e) {
             log.warn("Falha no login (credenciais inválidas) para: {}", dto.getEmail());
-            throw new BadRequestException("Credenciais inválidas"); // Corrigido maiúscula inicial
+            throw new BadRequestException("Credenciais inválidas");
         } catch (Exception e) {
             log.error("Erro inesperado no login para: {}", dto.getEmail(), e);
             throw e;
