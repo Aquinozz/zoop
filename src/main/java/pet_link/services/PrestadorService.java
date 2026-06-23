@@ -50,6 +50,7 @@ public class PrestadorService {
         prestador.setCidade(dto.getCidade());
         prestador.setBairro(dto.getBairro());
         prestador.setServicos(dto.getServicos());
+        prestador.setTelefone(dto.getTelefone());
         prestador.setAvaliacaoMedia(0.0);
         prestador.setUser(usuarioSalvo);
         prestadorRepository.save(prestador);

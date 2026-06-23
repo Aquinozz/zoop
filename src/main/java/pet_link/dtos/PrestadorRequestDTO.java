@@ -23,6 +23,9 @@ public class PrestadorRequestDTO {
     private String senha;
 
     @NotBlank
+    private String telefone;
+
+    @NotBlank
     private String servicos;
 
     private String descricao;

@@ -48,8 +48,8 @@ public class DataInitializer implements CommandLineRunner {
                 .orElseThrow(() -> new RuntimeException("ROLE_PROFISSIONAL não encontrada"));
 
         Users tutor = new Users();
-        tutor.setNome("Murilo");
-        tutor.setEmail("murilo@email.com");
+        tutor.setNome("Bianca");
+        tutor.setEmail("bianca@email.com");
         tutor.setSenha(passwordEncoder.encode("123456"));
         tutor.getRoles().add(roleTutor);
         tutor = userRepository.save(tutor);
@@ -77,6 +77,7 @@ public class DataInitializer implements CommandLineRunner {
         prestador.setBairro("Cajazeiras");
         prestador.setServicos("Consulta, Vacinação, Cirurgia, Banho e Tosa");
         prestador.setAvaliacaoMedia(0.0);
+        prestador.setTelefone("71 98459613");
         prestador.setUser(usuarioPrestador);
         prestadorRepository.save(prestador);
     }
