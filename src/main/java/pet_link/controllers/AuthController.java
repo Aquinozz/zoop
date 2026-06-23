@@ -1,14 +1,16 @@
 package pet_link.controllers;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
 import pet_link.dtos.LoginRequestDto;
 import pet_link.dtos.RegisterRequestDto;
 import pet_link.dtos.TokenResponseDto;
@@ -16,25 +18,35 @@ import pet_link.services.AuthenticationService;
 
 @Slf4j
 @RestController
-@Tag(name = "Autentication", description = "Operações relacionadas ao login e registros")
+@Tag(name = "Authentication", description = "Operações relacionadas a controle de acesso, login e registros de novos usuários")
 @RequestMapping("/auth")
 @RequiredArgsConstructor
 public class AuthController {
 
     private final AuthenticationService authenticationService;
 
-    @Operation(summary = "Registrar usuário")
     @PostMapping("/register")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Registrar um novo usuário", description = "Cria uma nova conta no sistema (Tutor ou Administrador) com base nos dados fornecidos.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "201", description = "Usuário registrado com sucesso"),
+            @ApiResponse(responseCode = "400", description = "Dados cadastrais inválidos ou e-mail já em uso")
+    })
     public void register(@RequestBody @Valid RegisterRequestDto registerRequestDto) throws Exception {
+        log.info("Recebendo requisição de registro para o e-mail: {}", registerRequestDto.getEmail());
         authenticationService.register(registerRequestDto);
-
     }
 
-    @Operation(summary = "Realizar login")
     @PostMapping("/login")
+    @Operation(summary = "Realizar login / Autenticação", description = "Valida as credenciais enviadas e gera um Token JWT válido para autenticar as próximas requisições.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Autenticação bem-sucedida. Retorna o token de acesso.",
+                    content = @Content(schema = @Schema(implementation = TokenResponseDto.class))),
+            @ApiResponse(responseCode = "401", description = "Credenciais inválidas (E-mail ou senha incorretos)"),
+            @ApiResponse(responseCode = "400", description = "Formato de requisição inválido")
+    })
     public TokenResponseDto login(@RequestBody @Valid LoginRequestDto loginRequestDto) throws Exception {
+        log.info("Iniciando tentativa de login para o usuário: {}", loginRequestDto.getEmail());
         return authenticationService.login(loginRequestDto);
-
     }
-
 }
