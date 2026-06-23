@@ -16,6 +16,7 @@ public class PrestadorModel {
 
     private String nome;
 
+    @Enumerated(EnumType.STRING)
     private PrestadorType type;
 
     private String descricao;
@@ -27,4 +28,8 @@ public class PrestadorModel {
     private String servicos;
 
     private Double avaliacaoMedia;
+
+    @OneToOne
+    @JoinColumn(name = "user_id", unique = true)
+    private Users user;
 }
