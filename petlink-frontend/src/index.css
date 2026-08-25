@@ -109,3 +109,11 @@ section[id],
   background-size: 200% 100%;
   animation: skeleton-shimmer 1.6s linear infinite;
 }
+
+.hscroll {
+  scrollbar-width: none;
+}
+
+.hscroll::-webkit-scrollbar {
+  display: none;
+}
