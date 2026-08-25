@@ -25,7 +25,7 @@ export function EmptyState({ icon, title, description, children }: EmptyStatePro
             height: 66,
             margin: '0 auto 16px',
             borderRadius: '50%',
-            border: `1.5px dashed ${colors.brand[300]}`,
+            border: `1.5px dashed ${colors.brand[200]}`,
             padding: 6,
           }}
         >
