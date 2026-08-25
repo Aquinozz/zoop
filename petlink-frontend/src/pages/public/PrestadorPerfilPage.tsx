@@ -2,23 +2,24 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   ArrowLeft, ArrowRight, Building, Calendar, Clock, Mail, MapPin,
-  MessageCircle, PawPrint, Phone, Star,
+  MessageCircle, PawPrint, Phone, Plus,
 } from 'lucide-react'
 import { API_URL } from '../../api/axiosInstance'
 import { petService } from '../../api/petService'
 import { prestadorService } from '../../api/prestadorService'
 import { agendamentoService } from '../../api/agendamentoService'
+import { reviewService } from '../../api/reviewService'
 import { useAuth } from '../../contexts/useAuth'
-import type { PrestadorResponseDto, PetResponseDto } from '../../types'
+import type { PrestadorResponseDto, PetResponseDto, ReviewResponseDto } from '../../types'
 import { BrandLogo } from '../../components/BrandLogo'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { Select, Input } from '../../components/ui/Input'
-import { Badge } from '../../components/ui/Badge'
-import { StarRating } from '../../components/ui/StarRating'
 import { Skeleton } from '../../components/ui/Skeleton'
 import { EmptyState } from '../../components/ui/EmptyState'
-import { colors, shadow } from '../../theme/tokens'
+import { RatingPill } from '../../components/ui/RatingPill'
+import { StarRating } from '../../components/ui/StarRating'
+import { colors, shadow, transition } from '../../theme/tokens'
 import { useIsMobile } from '../../hooks/useMediaQuery'
 
 const tipoLabel: Record<string, string> = {
@@ -35,6 +36,8 @@ const whatsappLink = (tel: string) =>
   `https://api.whatsapp.com/send?phone=55${tel.replace(/\D/g, '')}&text=${encodeURIComponent('Olá! Vi seu perfil no PetLink e gostaria de agendar um serviço.')}`
 
 const container: React.CSSProperties = { maxWidth: 960, margin: '0 auto', padding: '0 20px' }
+
+type Aba = 'servicos' | 'avaliacoes' | 'sobre'
 
 function BannerPattern() {
   const paws = [
@@ -63,6 +66,10 @@ function BannerPattern() {
   )
 }
 
+const formatarData = (dt: string) => {
+  try { return new Date(dt).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }) } catch { return dt }
+}
+
 export default function PrestadorPerfilPage() {
   const isMobile = useIsMobile()
   const { id } = useParams()
@@ -72,6 +79,10 @@ export default function PrestadorPerfilPage() {
   const [prestador, setPrestador] = useState<PrestadorResponseDto | null>(null)
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
+
+  const [aba, setAba] = useState<Aba>('servicos')
+  const [reviews, setReviews] = useState<ReviewResponseDto[]>([])
+  const [loadingReviews, setLoadingReviews] = useState(true)
 
   const [pets, setPets] = useState<PetResponseDto[]>([])
   const [loadingPets, setLoadingPets] = useState(true)
@@ -93,6 +104,15 @@ export default function PrestadorPerfilPage() {
   }, [id])
 
   useEffect(() => {
+    if (!id) return
+    setLoadingReviews(true)
+    reviewService.listar()
+      .then(data => setReviews(data.filter(r => r.prestadorId === Number(id))))
+      .catch(() => {})
+      .finally(() => setLoadingReviews(false))
+  }, [id])
+
+  useEffect(() => {
     if (!tutorId) { setPets([]); setLoadingPets(false); return }
     setLoadingPets(true)
     petService.listar()
@@ -100,6 +120,12 @@ export default function PrestadorPerfilPage() {
       .catch(() => {})
       .finally(() => setLoadingPets(false))
   }, [tutorId])
+
+  const irParaFormulario = (servico?: string) => {
+    if (servico) setAgForm(f => ({ ...f, servico }))
+    setAba('servicos')
+    setTimeout(() => agendarRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
+  }
 
   if (loading) {
     return (
@@ -173,6 +199,12 @@ export default function PrestadorPerfilPage() {
 
   const ehTutorLogado = Boolean(tutorId) && user?.role === 'ROLE_TUTOR'
 
+  const abas: { key: Aba; label: string; contador?: number }[] = [
+    { key: 'servicos', label: 'Serviços', contador: servicos.length },
+    { key: 'avaliacoes', label: 'Avaliações', contador: reviews.length },
+    { key: 'sobre', label: 'Sobre' },
+  ]
+
   return (
     <div style={{ minHeight: '100vh', backgroundColor: colors.bg }}>
       {/* Topbar */}
@@ -204,12 +236,7 @@ export default function PrestadorPerfilPage() {
           <img
             src={`${API_URL}${prestador.bannerUrl}`}
             alt={prestador.nomePrestador}
-            style={{
-              width: '100%',
-              height: '100%',
-              objectFit: 'cover',
-              display: 'block',
-            }}
+            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
           />
         ) : (
           <>
@@ -229,8 +256,8 @@ export default function PrestadorPerfilPage() {
       </div>
 
       <main style={container}>
-        {/* Cabeçalho sobreposto (só o avatar invade o banner) */}
-        <div style={{ display: 'flex', alignItems: 'flex-start', flexWrap: 'wrap', gap: '20px 20px', padding: '0 8px', marginTop: -64, marginBottom: 28, position: 'relative' }}>
+        {/* Cabeçalho sobreposto */}
+        <div style={{ display: 'flex', alignItems: 'flex-start', flexWrap: 'wrap', gap: '20px 20px', padding: '0 8px', marginTop: -64, marginBottom: 20, position: 'relative' }}>
           <div style={{
             width: 112, height: 112, borderRadius: '50%',
             border: `4px solid ${colors.white}`,
@@ -247,22 +274,18 @@ export default function PrestadorPerfilPage() {
               </div>
             )}
           </div>
-          <div style={{ flex: 1, minWidth: 280, paddingTop: 72 }}>
-            <h1 style={{ fontSize: 26, fontWeight: 800, color: colors.gray[900], margin: '0 0 6px', lineHeight: 1.2 }}>
+          <div style={{ flex: 1, minWidth: 260, paddingTop: 72 }}>
+            <h1 style={{ fontSize: 24, fontWeight: 700, color: colors.gray[900], margin: '0 0 6px', lineHeight: 1.2 }}>
               {prestador.nomePrestador}
             </h1>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-              {prestador.type && <Badge>{tipoLabel[prestador.type] ?? prestador.type}</Badge>}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              <RatingPill value={prestador.avaliacaoMedia} size="md" />
+              {prestador.type && (
+                <span style={{ fontSize: 13.5, fontWeight: 600, color: colors.gray[700] }}>{tipoLabel[prestador.type] ?? prestador.type}</span>
+              )}
               {(prestador.cidade || prestador.bairro) && (
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 13, color: colors.gray[500] }}>
                   <MapPin size={13} /> {[prestador.bairro, prestador.cidade].filter(Boolean).join(', ')}
-                </span>
-              )}
-              {prestador.avaliacaoMedia != null && prestador.avaliacaoMedia > 0 && (
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 13, fontWeight: 600, color: colors.gray[700] }}>
-                  <Star size={14} fill="#F59E0B" color="#F59E0B" />
-                  {prestador.avaliacaoMedia.toFixed(1)}
-                  <StarRating value={Math.round(prestador.avaliacaoMedia)} size={13} />
                 </span>
               )}
             </div>
@@ -270,19 +293,17 @@ export default function PrestadorPerfilPage() {
         </div>
 
         {/* Ações */}
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', padding: '0 8px', marginBottom: 32 }}>
-          <Button onClick={() => agendarRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
-            Agendar serviço <ArrowRight size={15} />
-          </Button>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', padding: '0 8px', marginBottom: 20 }}>
+          <Button onClick={() => irParaFormulario()}>Agendar <ArrowRight size={14} /></Button>
           {prestador.telefone && (
-            <a href={whatsappLink(prestador.telefone)} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none' }}>
-              <Button variant="secondary"><MessageCircle size={15} color={colors.brand[600]} /> WhatsApp</Button>
-            </a>
-          )}
-          {prestador.telefone && (
-            <a href={`tel:${prestador.telefone.replace(/\D/g, '')}`} style={{ textDecoration: 'none' }}>
-              <Button variant="secondary"><Phone size={15} color={colors.brand[600]} /> Ligar</Button>
-            </a>
+            <>
+              <a href={whatsappLink(prestador.telefone)} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none' }}>
+                <Button variant="secondary"><MessageCircle size={15} color={colors.brand[600]} /> WhatsApp</Button>
+              </a>
+              <a href={`tel:${prestador.telefone.replace(/\D/g, '')}`} style={{ textDecoration: 'none' }}>
+                <Button variant="secondary"><Phone size={15} color={colors.brand[600]} /> Ligar</Button>
+              </a>
+            </>
           )}
           {prestador.email && (
             <a href={`mailto:${prestador.email}`} style={{ textDecoration: 'none' }}>
@@ -291,134 +312,232 @@ export default function PrestadorPerfilPage() {
           )}
         </div>
 
-        {/* Corpo */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 20, padding: '0 8px' }}>
-          <Card padding={24}>
-            <h2 style={{ fontSize: 15, fontWeight: 700, color: colors.gray[900], margin: '0 0 10px', display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Building size={16} color={colors.brand[600]} /> Sobre
-            </h2>
-            <p style={{ fontSize: 14, color: colors.gray[600], lineHeight: 1.7, margin: 0 }}>
-              {prestador.descricao?.trim() || 'Este profissional ainda não adicionou uma descrição.'}
-            </p>
-          </Card>
+        {/* Abas */}
+        <div style={{ padding: '0 8px', borderBottom: `1px solid ${colors.border}`, marginBottom: 20, display: 'flex', gap: 4 }}>
+          {abas.map(t => {
+            const active = aba === t.key
+            return (
+              <button
+                key={t.key}
+                onClick={() => setAba(t.key)}
+                aria-current={active ? 'true' : undefined}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  borderBottom: active ? `2.5px solid ${colors.brand[600]}` : '2.5px solid transparent',
+                  padding: '12px 14px',
+                  fontSize: 14,
+                  fontWeight: active ? 700 : 500,
+                  color: active ? colors.brand[700] : colors.gray[500],
+                  cursor: 'pointer',
+                  fontFamily: 'inherit',
+                  transition,
+                }}
+              >
+                {t.label}
+                {t.contador != null && t.contador > 0 && (
+                  <span style={{
+                    marginLeft: 6, fontSize: 11.5, fontWeight: 700,
+                    backgroundColor: active ? colors.brand[100] : colors.gray[100],
+                    color: active ? colors.brand[700] : colors.gray[500],
+                    borderRadius: 10, padding: '1px 7px',
+                  }}>{t.contador}</span>
+                )}
+              </button>
+            )
+          })}
+        </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 20 }}>
-            <Card padding={24}>
-              <h2 style={{ fontSize: 15, fontWeight: 700, color: colors.gray[900], margin: '0 0 14px', display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Calendar size={16} color={colors.brand[600]} /> Serviços
-              </h2>
+        {/* Conteúdo das abas */}
+        <div style={{ padding: '0 8px' }}>
+          {aba === 'servicos' && (
+            <div>
               {servicos.length > 0 ? (
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                  {servicos.map(s => <Badge key={s}>{s}</Badge>)}
-                </div>
+                <Card padding={0} style={{ marginBottom: 20, overflow: 'hidden' }}>
+                  {servicos.map((s, i) => (
+                    <div
+                      key={s}
+                      style={{
+                        display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
+                        padding: '15px 20px',
+                        borderBottom: i < servicos.length - 1 ? `1px solid ${colors.border}` : 'none',
+                      }}
+                    >
+                      <span style={{ fontSize: 14, fontWeight: 600, color: colors.gray[900] }}>{s}</span>
+                      {ehTutorLogado && (
+                        <Button size="sm" variant="secondary" onClick={() => irParaFormulario(s)}>
+                          <Plus size={13} /> Agendar
+                        </Button>
+                      )}
+                    </div>
+                  ))}
+                </Card>
               ) : (
-                <p style={{ fontSize: 13.5, color: colors.gray[500], margin: 0 }}>Serviços não informados.</p>
+                <Card padding={20} style={{ marginBottom: 20 }}>
+                  <p style={{ fontSize: 13.5, color: colors.gray[500], margin: 0 }}>Este profissional não informou os serviços.</p>
+                </Card>
               )}
-            </Card>
 
-            <Card padding={24}>
-              <h2 style={{ fontSize: 15, fontWeight: 700, color: colors.gray[900], margin: '0 0 14px', display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Clock size={16} color={colors.brand[600]} /> Horário de funcionamento
-              </h2>
-              <p style={{ fontSize: 14, color: colors.gray[600], lineHeight: 1.7, margin: 0 }}>
-                {prestador.horarioFuncionamento?.trim() || 'Não informado.'}
-              </p>
-            </Card>
-          </div>
+              {/* Formulário de agendamento */}
+              <div ref={agendarRef} style={{ scrollMarginTop: 80 }}>
+                <Card padding={24}>
+                  <h2 style={{ fontSize: 15, fontWeight: 700, color: colors.gray[900], margin: '0 0 18px', display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <Calendar size={16} color={colors.brand[600]} /> Agendar serviço
+                  </h2>
 
-          <Card padding={24}>
-            <h2 style={{ fontSize: 15, fontWeight: 700, color: colors.gray[900], margin: '0 0 10px', display: 'flex', alignItems: 'center', gap: 8 }}>
-              <MapPin size={16} color={colors.brand[600]} /> Localização
-            </h2>
-            {prestador.cidade || prestador.bairro ? (
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
-                <p style={{ fontSize: 14, color: colors.gray[600], margin: 0 }}>
-                  {[prestador.bairro, prestador.cidade].filter(Boolean).join(', ')}
-                </p>
-                <a
-                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${prestador.nomePrestador} ${prestador.bairro ?? ''} ${prestador.cidade ?? ''}`)}`}
-                  target="_blank" rel="noopener noreferrer"
-                  style={{ fontSize: 13, fontWeight: 600, color: colors.brand[700], textDecoration: 'none' }}
-                >
-                  Ver no mapa →
-                </a>
+                  {!ehTutorLogado ? (
+                    <div style={{ textAlign: 'center', padding: '20px 0' }}>
+                      <p style={{ fontSize: 14, color: colors.gray[600], margin: '0 0 16px' }}>
+                        Entre na sua conta de tutor para agendar com {prestador.nomePrestador}.
+                      </p>
+                      <Link to="/login" style={{ textDecoration: 'none' }}>
+                        <Button>Entrar</Button>
+                      </Link>
+                    </div>
+                  ) : (
+                    <>
+                      {successAg && (
+                        <div style={{ backgroundColor: colors.success[50], border: `1px solid ${colors.success[100]}`, borderRadius: 8, padding: '10px 14px', marginBottom: 16, fontSize: 13, color: colors.success[600] }}>
+                          Agendamento criado com sucesso! Acompanhe em Agendamentos.
+                        </div>
+                      )}
+                      {errorAg && (
+                        <div style={{ backgroundColor: colors.danger[50], border: `1px solid ${colors.danger[100]}`, borderRadius: 8, padding: '10px 14px', marginBottom: 16, fontSize: 13, color: colors.danger[600] }}>{errorAg}</div>
+                      )}
+                      <form onSubmit={handleAgendar} style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 16 }}>
+                        <Select label="Pet" value={agForm.petId} onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setAgForm(f => ({ ...f, petId: e.target.value }))} required disabled={loadingPets}>
+                          <option value="">{loadingPets ? 'Carregando...' : 'Selecione um pet'}</option>
+                          {pets.map(pet => <option key={pet.id} value={pet.id}>{pet.nome}</option>)}
+                        </Select>
+                        <Select label="Serviço" value={agForm.servico} onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setAgForm(f => ({ ...f, servico: e.target.value }))}>
+                          <option value="">Selecione um serviço</option>
+                          {servicos.map(s => <option key={s} value={s}>{s}</option>)}
+                        </Select>
+                        <Input label="Data e hora" type="datetime-local" value={agForm.dataHora} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setAgForm(f => ({ ...f, dataHora: e.target.value }))} required />
+                        <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
+                          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 14, fontWeight: 500, color: colors.gray[700], padding: '12px 0' }}>
+                            <input
+                              type="checkbox"
+                              checked={agForm.domicilio}
+                              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setAgForm(f => ({ ...f, domicilio: e.target.checked }))}
+                              style={{ width: 16, height: 16, accentColor: colors.brand[600], cursor: 'pointer' }}
+                            />
+                            Atendimento em domicílio <MapPin size={15} color={colors.brand[600]} />
+                          </label>
+                        </div>
+                        {agForm.domicilio && (
+                          <div style={{ gridColumn: '1/-1' }}>
+                            <Input
+                              label="Endereço do atendimento"
+                              value={agForm.endereco}
+                              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setAgForm(f => ({ ...f, endereco: e.target.value }))}
+                              placeholder="Ex.: Rua das Flores, 123 - Centro"
+                              maxLength={300}
+                            />
+                            <p style={{ fontSize: 12, color: colors.gray[500], marginTop: 6, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                              <PawPrint size={12} /> O profissional verá este endereço para ter uma noção da distância.
+                            </p>
+                          </div>
+                        )}
+                        <div style={{ gridColumn: '1/-1' }}>
+                          <Button type="submit" disabled={savingAg || loadingPets} style={{ width: '100%' }}>
+                            {savingAg ? 'Agendando...' : 'Confirmar agendamento'}
+                          </Button>
+                        </div>
+                      </form>
+                    </>
+                  )}
+                </Card>
               </div>
-            ) : (
-              <p style={{ fontSize: 13.5, color: colors.gray[500], margin: 0 }}>Localização não informada.</p>
-            )}
-          </Card>
+            </div>
+          )}
 
-          {/* Agendar */}
-          <div ref={agendarRef} style={{ scrollMarginTop: 80 }}>
-            <Card padding={24}>
-              <h2 style={{ fontSize: 15, fontWeight: 700, color: colors.gray[900], margin: '0 0 18px', display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Calendar size={16} color={colors.brand[600]} /> Agendar serviço
-              </h2>
-
-              {!ehTutorLogado ? (
-                <div style={{ textAlign: 'center', padding: '20px 0' }}>
-                  <p style={{ fontSize: 14, color: colors.gray[600], margin: '0 0 16px' }}>
-                    Entre na sua conta de tutor para agendar com {prestador.nomePrestador}.
+          {aba === 'avaliacoes' && (
+            <div>
+              <Card padding={20} style={{ marginBottom: 16, display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+                <span style={{ fontSize: 34, fontWeight: 800, color: colors.gray[900], lineHeight: 1 }}>
+                  {prestador.avaliacaoMedia != null && prestador.avaliacaoMedia > 0 ? prestador.avaliacaoMedia.toFixed(1).replace('.', ',') : '—'}
+                </span>
+                <div>
+                  <StarRating value={Math.round(prestador.avaliacaoMedia ?? 0)} size={16} />
+                  <p style={{ fontSize: 12.5, color: colors.gray[500], margin: '4px 0 0' }}>
+                    {reviews.length > 0 ? `${reviews.length} avaliação(ões) de tutores` : 'Nenhuma avaliação ainda'}
                   </p>
-                  <Link to="/login" style={{ textDecoration: 'none' }}>
-                    <Button>Entrar</Button>
-                  </Link>
                 </div>
+              </Card>
+
+              {loadingReviews ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} height={84} />)}
+                </div>
+              ) : reviews.length === 0 ? (
+                <EmptyState
+                  icon={<StarRating value={5} size={18} />}
+                  title="Ainda sem avaliações"
+                  description="As avaliações aparecem aqui depois que tutores atendidos avaliarem este profissional."
+                />
               ) : (
-                <>
-                  {successAg && (
-                    <div style={{ backgroundColor: colors.success[50], border: `1px solid ${colors.success[100]}`, borderRadius: 8, padding: '10px 14px', marginBottom: 16, fontSize: 13, color: colors.success[600] }}>
-                      Agendamento criado com sucesso! Acompanhe em Agendamentos.
-                    </div>
-                  )}
-                  {errorAg && (
-                    <div style={{ backgroundColor: colors.danger[50], border: `1px solid ${colors.danger[100]}`, borderRadius: 8, padding: '10px 14px', marginBottom: 16, fontSize: 13, color: colors.danger[600] }}>{errorAg}</div>
-                  )}
-                  <form onSubmit={handleAgendar} style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 16 }}>
-                    <Select label="Pet" value={agForm.petId} onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setAgForm(f => ({ ...f, petId: e.target.value }))} required disabled={loadingPets}>
-                      <option value="">{loadingPets ? 'Carregando...' : 'Selecione um pet'}</option>
-                      {pets.map(pet => <option key={pet.id} value={pet.id}>{pet.nome}</option>)}
-                    </Select>
-                    <Select label="Serviço" value={agForm.servico} onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setAgForm(f => ({ ...f, servico: e.target.value }))}>
-                      <option value="">Selecione um serviço</option>
-                      {servicos.map(s => <option key={s} value={s}>{s}</option>)}
-                    </Select>
-                    <Input label="Data e hora" type="datetime-local" value={agForm.dataHora} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setAgForm(f => ({ ...f, dataHora: e.target.value }))} required />
-                    <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
-                      <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 14, fontWeight: 500, color: colors.gray[700], padding: '12px 0' }}>
-                        <input
-                          type="checkbox"
-                          checked={agForm.domicilio}
-                          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setAgForm(f => ({ ...f, domicilio: e.target.checked }))}
-                          style={{ width: 16, height: 16, accentColor: colors.brand[600], cursor: 'pointer' }}
-                        />
-                        Atendimento em domicílio <MapPin size={15} color={colors.brand[600]} />
-                      </label>
-                    </div>
-                    {agForm.domicilio && (
-                      <div style={{ gridColumn: '1/-1' }}>
-                        <Input
-                          label="Endereço do atendimento"
-                          value={agForm.endereco}
-                          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setAgForm(f => ({ ...f, endereco: e.target.value }))}
-                          placeholder="Ex.: Rua das Flores, 123 - Centro"
-                          maxLength={300}
-                        />
-                        <p style={{ fontSize: 12, color: colors.gray[500], marginTop: 6, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                          <PawPrint size={12} /> O profissional verá este endereço para ter uma noção da distância.
-                        </p>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  {reviews.map(r => (
+                    <Card key={r.id} padding={16}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 8, flexWrap: 'wrap' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                          <span style={{ fontSize: 14, fontWeight: 700, color: colors.gray[900] }}>{r.tutorNome}</span>
+                          <StarRating value={r.nota} size={13} />
+                        </div>
+                        <span style={{ fontSize: 12, color: colors.gray[400] }}>{formatarData(r.dataCriacao)}</span>
                       </div>
-                    )}
-                    <div style={{ gridColumn: '1/-1' }}>
-                      <Button type="submit" disabled={savingAg || loadingPets} style={{ width: '100%' }}>
-                        {savingAg ? 'Agendando...' : 'Confirmar agendamento'}
-                      </Button>
-                    </div>
-                  </form>
-                </>
+                      {r.comentario?.trim() && (
+                        <p style={{ fontSize: 13.5, color: colors.gray[600], lineHeight: 1.6, margin: 0 }}>{r.comentario}</p>
+                      )}
+                    </Card>
+                  ))}
+                </div>
               )}
-            </Card>
-          </div>
+            </div>
+          )}
+
+          {aba === 'sobre' && (
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 16 }}>
+              <Card padding={20}>
+                <h2 style={{ fontSize: 15, fontWeight: 700, color: colors.gray[900], margin: '0 0 10px' }}>Sobre</h2>
+                <p style={{ fontSize: 14, color: colors.gray[600], lineHeight: 1.7, margin: 0 }}>
+                  {prestador.descricao?.trim() || 'Este profissional ainda não adicionou uma descrição.'}
+                </p>
+              </Card>
+
+              <Card padding={20}>
+                <h2 style={{ fontSize: 15, fontWeight: 700, color: colors.gray[900], margin: '0 0 10px', display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <Clock size={16} color={colors.brand[600]} /> Horário de funcionamento
+                </h2>
+                <p style={{ fontSize: 14, color: colors.gray[600], lineHeight: 1.7, margin: 0 }}>
+                  {prestador.horarioFuncionamento?.trim() || 'Não informado.'}
+                </p>
+              </Card>
+
+              <Card padding={20}>
+                <h2 style={{ fontSize: 15, fontWeight: 700, color: colors.gray[900], margin: '0 0 10px', display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <MapPin size={16} color={colors.brand[600]} /> Localização
+                </h2>
+                {prestador.cidade || prestador.bairro ? (
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+                    <p style={{ fontSize: 14, color: colors.gray[600], margin: 0 }}>
+                      {[prestador.bairro, prestador.cidade].filter(Boolean).join(', ')}
+                    </p>
+                    <a
+                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${prestador.nomePrestador} ${prestador.bairro ?? ''} ${prestador.cidade ?? ''}`)}`}
+                      target="_blank" rel="noopener noreferrer"
+                      style={{ fontSize: 13, fontWeight: 600, color: colors.brand[700], textDecoration: 'none' }}
+                    >
+                      Ver no mapa →
+                    </a>
+                  </div>
+                ) : (
+                  <p style={{ fontSize: 13.5, color: colors.gray[500], margin: 0 }}>Localização não informada.</p>
+                )}
+              </Card>
+            </div>
+          )}
         </div>
 
         <div style={{ height: 48 }} />
