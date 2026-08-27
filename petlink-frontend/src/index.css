@@ -4,6 +4,23 @@
   --font-display: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
   --font-body: 'Figtree Variable', -apple-system, 'Segoe UI', sans-serif;
 
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --font-weight-display: 640;
+  --font-weight-emphasis: 560;
+  --font-weight-extrabold: 800;
+
+  --line-height-tight: 1.2;
+  --line-height-snug: 1.35;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.65;
+
+  --letter-spacing-tight: -0.01em;
+  --letter-spacing-normal: 0;
+  --letter-spacing-wide: 0.02em;
+
   --brand-950: #0a1f17;
   --brand-900: #123528;
   --brand-800: #1a4636;
@@ -53,12 +70,14 @@ body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   font-feature-settings: 'ss01';
+  font-variation-settings: 'wght' 400, 'wdth' 100;
 }
 
 h1, h2, h3 {
   font-family: var(--font-display);
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-weight: var(--font-weight-display);
+  letter-spacing: var(--letter-spacing-tight);
+  font-variation-settings: 'wght' 640, 'wdth' 100;
 }
 
 ::selection {

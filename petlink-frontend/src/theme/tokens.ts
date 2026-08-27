@@ -93,5 +93,28 @@ export const transition = 'all 0.15s ease'
 
 export const breakpoints = { sm: 640, md: 768, lg: 1023 }
 
-export const tokens = { colors, fontFamily, radius, shadow, fontSize, spacing, breakpoints, stateColors, transition }
+export const fontWeight = {
+  regular: 400,
+  medium: 500,
+  semibold: 600,
+  bold: 700,
+  display: 640,
+  emphasis: 560,
+  extrabold: 800,
+}
+
+export const lineHeight = {
+  tight: 1.2,
+  snug: 1.35,
+  normal: 1.5,
+  relaxed: 1.65,
+}
+
+export const letterSpacing = {
+  tight: '-0.01em',
+  normal: '0',
+  wide: '0.02em',
+}
+
+export const tokens = { colors, fontFamily, fontWeight, lineHeight, letterSpacing, radius, shadow, fontSize, spacing, breakpoints, stateColors, transition }
 export default tokens
