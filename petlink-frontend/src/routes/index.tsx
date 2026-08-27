@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/useAuth'
 import { authService } from '../api/authService'
@@ -24,7 +24,6 @@ function RoleRoute({ children, roles }: { children: React.ReactNode; roles: stri
 function RedirectByRole() {
   const { user, isAuthenticated, setTutorId, setPrestadorId, setFotoUrl } = useAuth()
   const navigate = useNavigate()
-  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     if (!isAuthenticated) { navigate('/login'); return }
@@ -43,15 +42,14 @@ function RedirectByRole() {
       navigateByRole()
     }).catch(() => {
       navigateByRole()
-    }).finally(() => setLoading(false))
+    })
   }, [isAuthenticated, user?.role, setTutorId, setPrestadorId, setFotoUrl, navigate])
 
-  if (loading) return (
+  return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
       <p style={{ color: '#6b7280' }}>Carregando...</p>
     </div>
   )
-  return null
 }
 
 export function AppRoutes() {
