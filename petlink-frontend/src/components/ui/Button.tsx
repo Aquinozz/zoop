@@ -1,5 +1,5 @@
 import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from 'react'
-import { colors, radius } from '../../theme/tokens'
+import { colors, radius, fontWeight } from '../../theme/tokens'
 import { useHover } from './useHover'
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
@@ -27,6 +27,32 @@ const variantColor = (variant: Variant, hovered: boolean, disabled: boolean) => 
   return { backgroundColor: hovered ? colors.gray[100] : 'transparent', color: colors.gray[700] }
 }
 
+function Spinner({ size = 16 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      style={{ animation: 'spin 1s linear infinite', display: 'block' }}
+    >
+      <circle
+        cx="12"
+        cy="12"
+        r="10"
+        stroke="currentColor"
+        strokeWidth="3"
+        fill="none"
+        strokeDasharray="31.4 31.4"
+        strokeDashoffset="0"
+        strokeLinecap="round"
+        style={{
+          animation: 'dash 1.5s ease-in-out infinite',
+        }}
+      />
+    </svg>
+  )
+}
+
 export function Button({
   variant = 'primary',
   size = 'md',
@@ -48,13 +74,15 @@ export function Button({
       disabled={isDisabled}
       onMouseEnter={(e) => { onMouseEnter?.(e); hoverProps.onMouseEnter() }}
       onMouseLeave={(e) => { onMouseLeave?.(e); hoverProps.onMouseLeave() }}
+      aria-busy={loading}
+      aria-disabled={isDisabled}
       style={{
         display: 'inline-flex',
         alignItems: 'center',
         justifyContent: 'center',
         gap: 8,
         fontFamily: 'inherit',
-        fontWeight: 600,
+        fontWeight: fontWeight.semibold,
         fontSize: baseFont[size],
         borderRadius: radius.md,
         cursor: isDisabled ? 'not-allowed' : 'pointer',
@@ -66,6 +94,7 @@ export function Button({
       }}
       {...rest}
     >
+      {loading && <Spinner size={baseFont[size]} />}
       {children}
     </button>
   )

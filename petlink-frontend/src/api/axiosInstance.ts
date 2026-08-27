@@ -7,6 +7,7 @@ const api = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
+  timeout: 30000, // 30s timeout
 })
 
 api.interceptors.request.use(
@@ -23,9 +24,46 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (res) => res,
   (error) => {
-    if (error.response?.status === 401) {
-      localStorage.removeItem('petlink_token')
+    if (!error.response) {
+      // Network error / timeout
+      const networkError = new Error('Erro de conexão. Verifique sua internet e tente novamente.')
+      networkError.name = 'NetworkError'
+      ;(networkError as any).status = 0
+      return Promise.reject(networkError)
     }
+
+    const { status, data: _data } = error.response
+
+    switch (status) {
+      case 400:
+        // Validation errors - will be handled by components
+        break
+      case 401:
+        localStorage.removeItem('petlink_token')
+        break
+      case 403:
+        // Permission denied - will be handled by components
+        break
+      case 404:
+        // Not found - will be handled by components
+        break
+      case 429:
+        // Rate limited
+        const rateLimitError = new Error('Muitas tentativas. Aguarde um momento e tente novamente.')
+        rateLimitError.name = 'RateLimitError'
+        ;(rateLimitError as any).status = 429
+        ;(rateLimitError as any).retryAfter = error.response.headers['retry-after']
+        return Promise.reject(rateLimitError)
+      case 500:
+      case 502:
+      case 503:
+      case 504:
+        const serverError = new Error('Erro no servidor. Tente novamente mais tarde.')
+        serverError.name = 'ServerError'
+        ;(serverError as any).status = status
+        return Promise.reject(serverError)
+    }
+
     return Promise.reject(error)
   }
 )
