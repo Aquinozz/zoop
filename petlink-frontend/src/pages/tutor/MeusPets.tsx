@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, useRef } from 'react'
-import { Camera, PawPrint, Trash2 } from 'lucide-react'
+import { Camera, Trash2 } from 'lucide-react'
 import DashboardLayout from '../../components/layout/DashboardLayout'
 import { API_URL } from '../../api/axiosInstance'
 import { petService } from '../../api/petService'
@@ -13,7 +13,7 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { EspecieIcon } from '../../components/ui/EspecieIcon'
 import { Skeleton } from '../../components/ui/Skeleton'
 import ImageCropModal from '../../components/ui/ImageCropModal'
-import { colors, radius, fontSize } from '../../theme/tokens'
+import { colors, radius, fontSize, fontWeight } from '../../theme/tokens'
 import { useIsMobile } from '../../hooks/useMediaQuery'
 
 const especies = ['Cachorro', 'Gato', 'Coelho', 'Pássaro', 'Peixe', 'Outro']
@@ -107,7 +107,7 @@ export default function MeusPets() {
 
       {showForm && (
         <Card padding={24} style={{ marginBottom: 24 }}>
-          <h2 style={{ fontSize: 16, fontWeight: 700, color: colors.gray[900], marginBottom: 20 }}>Cadastrar novo pet</h2>
+          <h2 style={{ fontSize: 16, fontWeight: fontWeight.bold, color: colors.gray[900], marginBottom: 20 }}>Cadastrar novo pet</h2>
           <form onSubmit={handleSave} style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: '0 16px' }}>
             <Input label="Nome do pet" value={form.nome} onChange={e => setForm(f => ({ ...f, nome: e.target.value }))} required placeholder="Rex" />
             <Input label="Raça" value={form.raca} onChange={e => setForm(f => ({ ...f, raca: e.target.value }))} placeholder="Labrador" />
@@ -137,11 +137,7 @@ export default function MeusPets() {
           ))}
         </div>
       ) : pets.length === 0 ? (
-        <EmptyState
-          icon={<PawPrint size={28} />}
-          title="Nenhum pet cadastrado ainda"
-          description="Clique em 'Novo pet' para cadastrar seu primeiro pet."
-        />
+        <EmptyState variant="pets" />
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 16 }}>
           {pets.map(pet => (
@@ -205,7 +201,7 @@ export default function MeusPets() {
                   style={{ display: 'none' }}
                 />
               </div>
-              <p style={{ fontSize: 17, fontWeight: 700, color: colors.gray[900], marginBottom: 4 }}>{pet.nome}</p>
+              <p style={{ fontSize: 17, fontWeight: fontWeight.bold, color: colors.gray[900], marginBottom: 4 }}>{pet.nome}</p>
               <p style={{ fontSize: 13, color: colors.gray[500], marginBottom: 2 }}>{pet.especie} • {pet.raca}</p>
               <p style={{ fontSize: fontSize.sm, color: colors.gray[500] }}>{pet.idade} ano(s)</p>
             </Card>

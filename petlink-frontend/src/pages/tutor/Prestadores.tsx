@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { MapPin, Clock, MessageCircle, Building, Navigation, ChevronRight, Search } from 'lucide-react'
+import { MapPin, Clock, MessageCircle, Building, Navigation, ChevronRight } from 'lucide-react'
 import DashboardLayout from '../../components/layout/DashboardLayout'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { API_URL } from '../../api/axiosInstance'
@@ -15,7 +15,7 @@ import { StarRating } from '../../components/ui/StarRating'
 import { Skeleton } from '../../components/ui/Skeleton'
 import { useHover } from '../../components/ui/useHover'
 import { useIsMobile } from '../../hooks/useMediaQuery'
-import { colors, radius, shadow } from '../../theme/tokens'
+import { colors, radius, shadow, fontWeight, lineHeight } from '../../theme/tokens'
 
 const whatsappLink = (tel: string) =>
   `https://api.whatsapp.com/send?phone=55${tel.replace(/\D/g, '')}&text=${encodeURIComponent('Olá! Vi seu perfil no PetLink e gostaria de agendar um serviço.')}`
@@ -72,11 +72,11 @@ function PrestadorRow({ prestador: p, onOpen }: { prestador: PrestadorResponseDt
 
       <div style={{ flex: 1, minWidth: isMobile ? 0 : 260 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 6 }}>
-          <p style={{ fontSize: 18, fontWeight: 800, color: colors.gray[900], margin: 0 }}>{p.nomePrestador}</p>
+          <p style={{ fontSize: 18, fontWeight: fontWeight.extrabold, color: colors.gray[900], margin: 0 }}>{p.nomePrestador}</p>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
             <StarRating value={p.avaliacaoMedia ?? 0} />
             {p.avaliacaoMedia != null && p.avaliacaoMedia > 0 && (
-              <span style={{ fontSize: 13, fontWeight: 700, color: colors.gray[600] }}>{p.avaliacaoMedia.toFixed(1)}</span>
+              <span style={{ fontSize: 13, fontWeight: fontWeight.bold, color: colors.gray[600] }}>{p.avaliacaoMedia.toFixed(1)}</span>
             )}
           </span>
           {p.type && <Badge tone="green">{tipoLabel[p.type] ?? p.type}</Badge>}
@@ -84,7 +84,7 @@ function PrestadorRow({ prestador: p, onOpen }: { prestador: PrestadorResponseDt
 
         {p.descricao && (
           <p style={{
-            fontSize: 14, color: colors.gray[500], lineHeight: 1.55, margin: '0 0 10px',
+            fontSize: 14, color: colors.gray[500], lineHeight: lineHeight.normal, margin: '0 0 10px',
             display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
           }}>
             {p.descricao}
@@ -99,7 +99,7 @@ function PrestadorRow({ prestador: p, onOpen }: { prestador: PrestadorResponseDt
             </span>
           )}
           {!p.cidade && !p.bairro && p.distanciaKm != null && (
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 13, fontWeight: 600, color: colors.brand[600] }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 13, fontWeight: fontWeight.semibold, color: colors.brand[600] }}>
               <MapPin size={13} /> {p.distanciaKm} km de distância
             </span>
           )}
@@ -113,7 +113,7 @@ function PrestadorRow({ prestador: p, onOpen }: { prestador: PrestadorResponseDt
         {p.servicos && (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {p.servicos.split(',').map(s => s.trim()).filter(Boolean).slice(0, 5).map(s => (
-              <span key={s} style={{ fontSize: 11.5, backgroundColor: colors.brand[50], color: colors.brand[800], padding: '3px 10px', borderRadius: 20, fontWeight: 600, border: `1px solid ${colors.border}` }}>
+              <span key={s} style={{ fontSize: 11.5, backgroundColor: colors.brand[50], color: colors.brand[800], padding: '3px 10px', borderRadius: 20, fontWeight: fontWeight.semibold, border: `1px solid ${colors.border}` }}>
                 {s}
               </span>
             ))}
@@ -272,9 +272,7 @@ export default function Prestadores() {
           ))}
           {filtrados.length === 0 && (
             <EmptyState
-              icon={<Search size={26} />}
-              title="Nenhum prestador encontrado"
-              description="Tente outro termo de busca ou limpe os filtros para ver todos."
+              variant="search"
             >
               <Button
                 variant="secondary"

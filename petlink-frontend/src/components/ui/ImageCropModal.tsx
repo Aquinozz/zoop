@@ -3,7 +3,7 @@ import Cropper from 'react-easy-crop'
 import type { Area, Point } from 'react-easy-crop'
 import { getCroppedImg } from '../../utils/cropImage'
 import { Button } from './Button'
-import { colors, radius, shadow } from '../../theme/tokens'
+import { colors, radius, shadow, fontWeight } from '../../theme/tokens'
 
 function CropPreview({ imageSrc, crop }: { imageSrc: string; crop: Area }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -67,7 +67,7 @@ export default function ImageCropModal({
       <div onClick={e => e.stopPropagation()}
         style={{ backgroundColor: colors.white, borderRadius: radius.xl, boxShadow: shadow.md, width: '100%', maxWidth: 480, padding: 28 }}>
 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
-            <h3 style={{ fontSize: 18, fontWeight: 800, color: colors.gray[900], margin: 0 }}>Ajustar imagem</h3>
+            <h3 style={{ fontSize: 18, fontWeight: fontWeight.extrabold, color: colors.gray[900], margin: 0 }}>Ajustar imagem</h3>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <span style={{ fontSize: 12, color: colors.gray[400] }}>Prévia</span>
             {croppedAreaPixels && <CropPreview imageSrc={imageSrc} crop={croppedAreaPixels} />}

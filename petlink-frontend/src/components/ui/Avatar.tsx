@@ -1,4 +1,4 @@
-import { colors } from '../../theme/tokens'
+import { colors, fontWeight } from '../../theme/tokens'
 
 const initials = (name: string) => {
   const parts = name.trim().split(/\s+/).filter(Boolean).slice(0, 2)
@@ -22,7 +22,7 @@ export function Avatar({ name, src, size = 32 }: AvatarProps) {
     alignItems: 'center',
     justifyContent: 'center',
     fontSize: size * 0.4,
-    fontWeight: 700,
+    fontWeight: fontWeight.bold,
     color: colors.white,
     backgroundColor: colors.brand[800],
   }

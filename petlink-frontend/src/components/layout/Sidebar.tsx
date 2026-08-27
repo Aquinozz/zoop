@@ -4,7 +4,7 @@ import { useAuth } from '../../contexts/useAuth'
 import { BrandLogo } from '../BrandLogo'
 import { Calendar, LayoutDashboard, PawPrint, Search, Settings, X } from 'lucide-react'
 import { useIsTablet } from '../../hooks/useMediaQuery'
-import { colors, radius, shadow, transition } from '../../theme/tokens'
+import { colors, radius, shadow, transition, fontWeight } from '../../theme/tokens'
 
 const menuTutor = [
   { path: '/tutor/dashboard', label: 'Dashboard', icon: <LayoutDashboard size={18} strokeWidth={2} /> },
@@ -94,7 +94,7 @@ export default function Sidebar({ open = true, onClose }: SidebarProps) {
           <p
             style={{
               fontSize: 11,
-              fontWeight: 600,
+              fontWeight: fontWeight.semibold,
               color: colors.gray[400],
               textTransform: 'uppercase',
               letterSpacing: '0.08em',
@@ -120,7 +120,7 @@ export default function Sidebar({ open = true, onClose }: SidebarProps) {
                   marginBottom: 2,
                   textDecoration: 'none',
                   fontSize: 14,
-                  fontWeight: active ? 600 : 500,
+                  fontWeight: active ? fontWeight.semibold : fontWeight.medium,
                   color: active ? colors.brand[700] : colors.gray[500],
                   backgroundColor: active ? colors.brand[50] : 'transparent',
                   borderLeft: active ? `3px solid ${colors.brand[600]}` : '3px solid transparent',
@@ -143,7 +143,7 @@ export default function Sidebar({ open = true, onClose }: SidebarProps) {
               border: `1px solid ${colors.border}`,
             }}
           >
-            <p style={{ fontSize: 12, fontWeight: 600, color: colors.brand[900] }}>
+            <p style={{ fontSize: 12, fontWeight: fontWeight.semibold, color: colors.brand[900] }}>
               {user?.role === 'ROLE_PROFISSIONAL' ? 'Conta Prestador' : 'Conta Tutor'}
             </p>
             <p style={{ fontSize: 11, color: colors.gray[500], marginTop: 2 }}>{user?.email}</p>

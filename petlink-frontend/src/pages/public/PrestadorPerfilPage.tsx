@@ -18,7 +18,7 @@ import { Badge } from '../../components/ui/Badge'
 import { StarRating } from '../../components/ui/StarRating'
 import { Skeleton } from '../../components/ui/Skeleton'
 import { EmptyState } from '../../components/ui/EmptyState'
-import { colors, shadow } from '../../theme/tokens'
+import { colors, shadow, fontWeight, lineHeight } from '../../theme/tokens'
 import { useIsMobile } from '../../hooks/useMediaQuery'
 
 const tipoLabel: Record<string, string> = {
@@ -125,7 +125,7 @@ export default function PrestadorPerfilPage() {
       <div style={{ minHeight: '100vh', backgroundColor: colors.bg }}>
         <div style={{ ...container, paddingTop: 120 }}>
           <EmptyState
-            icon={<Building size={28} />}
+            variant="providers"
             title="Profissional não encontrado"
             description="Este perfil não existe ou foi removido."
           >
@@ -183,7 +183,7 @@ export default function PrestadorPerfilPage() {
             style={{
               display: 'inline-flex', alignItems: 'center', gap: 6,
               background: 'none', border: 'none', cursor: 'pointer',
-              fontSize: 14, fontWeight: 600, color: colors.gray[600], fontFamily: 'inherit',
+              fontSize: 14, fontWeight: fontWeight.semibold, color: colors.gray[600], fontFamily: 'inherit',
               padding: '8px 4px',
             }}
           >
@@ -248,7 +248,7 @@ export default function PrestadorPerfilPage() {
             )}
           </div>
           <div style={{ flex: 1, minWidth: 280, paddingTop: 72 }}>
-            <h1 style={{ fontSize: 26, fontWeight: 800, color: colors.gray[900], margin: '0 0 6px', lineHeight: 1.2 }}>
+            <h1 style={{ fontSize: 26, fontWeight: fontWeight.extrabold, color: colors.gray[900], margin: '0 0 6px', lineHeight: lineHeight.tight }}>
               {prestador.nomePrestador}
             </h1>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
@@ -259,7 +259,7 @@ export default function PrestadorPerfilPage() {
                 </span>
               )}
               {prestador.avaliacaoMedia != null && prestador.avaliacaoMedia > 0 && (
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 13, fontWeight: 600, color: colors.gray[700] }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 13, fontWeight: fontWeight.semibold, color: colors.gray[700] }}>
                   <Star size={14} fill="#F59E0B" color="#F59E0B" />
                   {prestador.avaliacaoMedia.toFixed(1)}
                   <StarRating value={Math.round(prestador.avaliacaoMedia)} size={13} />
@@ -294,17 +294,17 @@ export default function PrestadorPerfilPage() {
         {/* Corpo */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 20, padding: '0 8px' }}>
           <Card padding={24}>
-            <h2 style={{ fontSize: 15, fontWeight: 700, color: colors.gray[900], margin: '0 0 10px', display: 'flex', alignItems: 'center', gap: 8 }}>
+            <h2 style={{ fontSize: 15, fontWeight: fontWeight.bold, color: colors.gray[900], margin: '0 0 10px', display: 'flex', alignItems: 'center', gap: 8 }}>
               <Building size={16} color={colors.brand[600]} /> Sobre
             </h2>
-            <p style={{ fontSize: 14, color: colors.gray[600], lineHeight: 1.7, margin: 0 }}>
+            <p style={{ fontSize: 14, color: colors.gray[600], lineHeight: lineHeight.relaxed, margin: 0 }}>
               {prestador.descricao?.trim() || 'Este profissional ainda não adicionou uma descrição.'}
             </p>
           </Card>
 
           <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 20 }}>
             <Card padding={24}>
-              <h2 style={{ fontSize: 15, fontWeight: 700, color: colors.gray[900], margin: '0 0 14px', display: 'flex', alignItems: 'center', gap: 8 }}>
+              <h2 style={{ fontSize: 15, fontWeight: fontWeight.bold, color: colors.gray[900], margin: '0 0 14px', display: 'flex', alignItems: 'center', gap: 8 }}>
                 <Calendar size={16} color={colors.brand[600]} /> Serviços
               </h2>
               {servicos.length > 0 ? (
@@ -317,17 +317,17 @@ export default function PrestadorPerfilPage() {
             </Card>
 
             <Card padding={24}>
-              <h2 style={{ fontSize: 15, fontWeight: 700, color: colors.gray[900], margin: '0 0 14px', display: 'flex', alignItems: 'center', gap: 8 }}>
+              <h2 style={{ fontSize: 15, fontWeight: fontWeight.bold, color: colors.gray[900], margin: '0 0 14px', display: 'flex', alignItems: 'center', gap: 8 }}>
                 <Clock size={16} color={colors.brand[600]} /> Horário de funcionamento
               </h2>
-              <p style={{ fontSize: 14, color: colors.gray[600], lineHeight: 1.7, margin: 0 }}>
+              <p style={{ fontSize: 14, color: colors.gray[600], lineHeight: lineHeight.relaxed, margin: 0 }}>
                 {prestador.horarioFuncionamento?.trim() || 'Não informado.'}
               </p>
             </Card>
           </div>
 
           <Card padding={24}>
-            <h2 style={{ fontSize: 15, fontWeight: 700, color: colors.gray[900], margin: '0 0 10px', display: 'flex', alignItems: 'center', gap: 8 }}>
+            <h2 style={{ fontSize: 15, fontWeight: fontWeight.bold, color: colors.gray[900], margin: '0 0 10px', display: 'flex', alignItems: 'center', gap: 8 }}>
               <MapPin size={16} color={colors.brand[600]} /> Localização
             </h2>
             {prestador.cidade || prestador.bairro ? (
@@ -338,7 +338,7 @@ export default function PrestadorPerfilPage() {
                 <a
                   href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${prestador.nomePrestador} ${prestador.bairro ?? ''} ${prestador.cidade ?? ''}`)}`}
                   target="_blank" rel="noopener noreferrer"
-                  style={{ fontSize: 13, fontWeight: 600, color: colors.brand[700], textDecoration: 'none' }}
+                  style={{ fontSize: 13, fontWeight: fontWeight.semibold, color: colors.brand[700], textDecoration: 'none' }}
                 >
                   Ver no mapa →
                 </a>
@@ -351,7 +351,7 @@ export default function PrestadorPerfilPage() {
           {/* Agendar */}
           <div ref={agendarRef} style={{ scrollMarginTop: 80 }}>
             <Card padding={24}>
-              <h2 style={{ fontSize: 15, fontWeight: 700, color: colors.gray[900], margin: '0 0 18px', display: 'flex', alignItems: 'center', gap: 8 }}>
+              <h2 style={{ fontSize: 15, fontWeight: fontWeight.bold, color: colors.gray[900], margin: '0 0 18px', display: 'flex', alignItems: 'center', gap: 8 }}>
                 <Calendar size={16} color={colors.brand[600]} /> Agendar serviço
               </h2>
 
@@ -385,7 +385,7 @@ export default function PrestadorPerfilPage() {
                     </Select>
                     <Input label="Data e hora" type="datetime-local" value={agForm.dataHora} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setAgForm(f => ({ ...f, dataHora: e.target.value }))} required />
                     <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
-                      <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 14, fontWeight: 500, color: colors.gray[700], padding: '12px 0' }}>
+                      <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 14, fontWeight: fontWeight.medium, color: colors.gray[700], padding: '12px 0' }}>
                         <input
                           type="checkbox"
                           checked={agForm.domicilio}

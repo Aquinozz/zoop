@@ -1,4 +1,4 @@
-import { colors, fontFamily } from '../theme/tokens'
+import { colors, fontFamily, fontWeight, letterSpacing } from '../theme/tokens'
 
 interface BrandLogoProps {
   size?: number
@@ -27,7 +27,7 @@ export function BrandLogo({ size = 28, colorText = colors.brand[800] }: BrandLog
         />
         <path d="M26 24c0 2 1 4 2 4s2-2 2-4-1-4-2-4-2 2-2 4Z" fill="#FAF7F2" />
       </svg>
-      <span style={{ fontFamily: fontFamily.display, fontSize: size * 0.72, fontWeight: 620, letterSpacing: '-0.01em', color: colorText }}>
+      <span style={{ fontFamily: fontFamily.display, fontSize: size * 0.72, fontWeight: fontWeight.display, letterSpacing: letterSpacing.tight, color: colorText }}>
         Pet<span style={{ color: colors.brand[600] }}>Link</span>
       </span>
     </div>

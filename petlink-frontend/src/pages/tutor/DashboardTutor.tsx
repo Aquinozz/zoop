@@ -16,7 +16,7 @@ import { EspecieIcon } from '../../components/ui/EspecieIcon'
 import { Skeleton } from '../../components/ui/Skeleton'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { StatusBadge } from '../../components/ui/StatusBadge'
-import { colors, stateColors, shadow, transition } from '../../theme/tokens'
+import { colors, stateColors, shadow, transition, fontWeight } from '../../theme/tokens'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 
 const formatData = (dt: string) => {
@@ -74,7 +74,7 @@ export default function DashboardTutor() {
               </div>
             ) : proximos.length === 0 ? (
               <EmptyState
-                icon={<Calendar size={26} />}
+                variant="appointments"
                 title="Nenhum agendamento por aqui"
                 description="Encontre um prestador e agende o próximo cuidado do seu pet."
               >
@@ -87,7 +87,7 @@ export default function DashboardTutor() {
                 {proximos.map((a) => (
                   <Link key={a.id} to="/tutor/agendamentos" style={{ textDecoration: 'none', display: 'block', padding: '12px 10px', borderRadius: 8, marginBottom: 4, transition, cursor: 'pointer' }} onMouseEnter={e => { (e.currentTarget as HTMLElement).style.backgroundColor = colors.gray[50] }} onMouseLeave={e => { (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                      <p style={{ fontSize: 14, fontWeight: 700, color: colors.gray[900], margin: 0 }}>{a.prestador?.nomePrestador}</p>
+                      <p style={{ fontSize: 14, fontWeight: fontWeight.bold, color: colors.gray[900], margin: 0 }}>{a.prestador?.nomePrestador}</p>
                       <StatusBadge status={a.status} />
                     </div>
                     <p style={{ fontSize: 13, color: colors.gray[500], margin: 0 }}>
@@ -129,8 +129,8 @@ export default function DashboardTutor() {
                   return (
                     <Link key={r.label} to={r.to} style={{ textDecoration: 'none', display: 'block' }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px', borderRadius: 8, backgroundColor: sc.bg, border: `1px solid ${sc.border}`, transition, cursor: 'pointer' }} onMouseEnter={e => { (e.currentTarget as HTMLElement).style.boxShadow = shadow.sm }} onMouseLeave={e => { (e.currentTarget as HTMLElement).style.boxShadow = 'none' }}>
-                        <span style={{ fontSize: 14, fontWeight: 500, color: sc.text }}>{r.label}</span>
-                        <span style={{ fontSize: 22, fontWeight: 800, color: sc.text }}>{r.value}</span>
+                        <span style={{ fontSize: 14, fontWeight: fontWeight.medium, color: sc.text }}>{r.label}</span>
+                        <span style={{ fontSize: 22, fontWeight: fontWeight.extrabold, color: sc.text }}>{r.value}</span>
                       </div>
                     </Link>
                   )
@@ -147,9 +147,7 @@ export default function DashboardTutor() {
               </div>
             ) : pets.length === 0 ? (
               <EmptyState
-                icon={<PawPrint size={26} />}
-                title="Cadastre seu primeiro pet"
-                description="Adicione nome, espécie e raça para facilitar os agendamentos."
+                variant="pets"
               >
                 <Link to="/tutor/pets" style={{ textDecoration: 'none' }}>
                   <Button size="sm">Adicionar pet</Button>
@@ -163,7 +161,7 @@ export default function DashboardTutor() {
                       <EspecieIcon especie={p.especie} size={20} />
                     </div>
                     <div>
-                      <p style={{ fontSize: 14, fontWeight: 700, color: colors.gray[900], margin: 0 }}>{p.nome}</p>
+                      <p style={{ fontSize: 14, fontWeight: fontWeight.bold, color: colors.gray[900], margin: 0 }}>{p.nome}</p>
                       <p style={{ fontSize: 12, color: colors.gray[500], margin: 0 }}>{p.especie} • {p.raca}</p>
                     </div>
                   </div>

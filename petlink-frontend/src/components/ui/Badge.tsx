@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { colors, radius, fontSize } from '../../theme/tokens'
+import { colors, radius, fontSize, fontWeight } from '../../theme/tokens'
 
 export type Tone = 'green' | 'gray' | 'yellow' | 'red' | 'dark'
 
@@ -25,7 +25,7 @@ export function Badge({ children, tone = 'green', style }: BadgeProps) {
         alignItems: 'center',
         gap: 4,
         fontSize: fontSize.xs,
-        fontWeight: 600,
+        fontWeight: fontWeight.semibold,
         padding: '2px 8px',
         borderRadius: radius.sm,
         whiteSpace: 'nowrap',

@@ -10,7 +10,7 @@ import { StarRating } from '../../components/ui/StarRating'
 import { Badge } from '../../components/ui/Badge'
 import { Avatar } from '../../components/ui/Avatar'
 import { StatusBadge } from '../../components/ui/StatusBadge'
-import { colors, radius, shadow, fontFamily } from '../../theme/tokens'
+import { colors, radius, shadow, fontFamily, fontWeight, lineHeight } from '../../theme/tokens'
 import { useHover } from '../../components/ui/useHover'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { heroPhotos, stepPhotos, testimonialPhotos, ctaPhoto } from './landingPhotos'
@@ -50,7 +50,7 @@ function Reveal({ children, style }: { children: React.ReactNode; style?: React.
 
 function Eyebrow({ children, color = colors.brand[600] }: { children: React.ReactNode; color?: string }) {
   return (
-    <p style={{ fontFamily: fontFamily.display, fontStyle: 'italic', fontSize: 18, fontWeight: 500, color, marginBottom: 14 }}>
+    <p style={{ fontFamily: fontFamily.display, fontStyle: 'italic', fontSize: 18, fontWeight: fontWeight.medium, color, marginBottom: 14 }}>
       {children}
     </p>
   )
@@ -64,7 +64,7 @@ function NavLink({ href, children }: { href: string; children: string }) {
     <a
       href={href}
       {...hoverProps}
-      style={{ fontSize: 14, fontWeight: 500, color: hovered ? colors.brand[600] : colors.gray[500], textDecoration: 'none' }}
+      style={{ fontSize: 14, fontWeight: fontWeight.medium, color: hovered ? colors.brand[600] : colors.gray[500], textDecoration: 'none' }}
     >
       {children}
     </a>
@@ -105,7 +105,7 @@ function Navbar() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           {!isMobile && (
             <>
-              <Link to="/login" style={{ fontSize: 14, color: colors.gray[700], textDecoration: 'none', fontWeight: 500 }}>Entrar</Link>
+              <Link to="/login" style={{ fontSize: 14, color: colors.gray[700], textDecoration: 'none', fontWeight: fontWeight.medium }}>Entrar</Link>
               <Link to="/cadastro" style={{ textDecoration: 'none' }}>
                 <Button size="sm">Cadastrar grátis</Button>
               </Link>
@@ -128,7 +128,7 @@ function Navbar() {
           <nav style={{ display: 'flex', flexDirection: 'column', marginBottom: 16 }}>
             {links.map(l => (
               <a key={l.href} href={l.href} onClick={() => setOpen(false)}
-                style={{ padding: '12px 0', borderBottom: `1px solid ${colors.border}`, fontSize: 15, color: colors.gray[700], textDecoration: 'none', fontWeight: 500 }}>
+                style={{ padding: '12px 0', borderBottom: `1px solid ${colors.border}`, fontSize: 15, color: colors.gray[700], textDecoration: 'none', fontWeight: fontWeight.medium }}>
                 {l.label}
               </a>
             ))}
@@ -171,7 +171,7 @@ function ProvidersMock() {
   return (
     <div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-        <p style={{ fontSize: 14, fontWeight: 700, color: colors.gray[900] }}>Prestadores</p>
+        <p style={{ fontSize: 14, fontWeight: fontWeight.bold, color: colors.gray[900] }}>Prestadores</p>
         <span style={{ fontSize: 12, color: colors.gray[400] }}>128 disponíveis</span>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', borderRadius: radius.md, border: `1px solid ${colors.border}`, backgroundColor: colors.gray[50], color: colors.gray[400], fontSize: 12, marginBottom: 12 }}>
@@ -182,7 +182,7 @@ function ProvidersMock() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
             <Avatar name={p.name} size={36} />
             <div style={{ flex: 1 }}>
-              <p style={{ fontSize: 13, fontWeight: 700, color: colors.gray[900] }}>{p.name}</p>
+              <p style={{ fontSize: 13, fontWeight: fontWeight.bold, color: colors.gray[900] }}>{p.name}</p>
               <p style={{ fontSize: 11, color: colors.gray[400] }}>{p.city}</p>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
@@ -192,10 +192,10 @@ function ProvidersMock() {
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             {p.tags.map(t => (
-              <span key={t} style={{ fontSize: 10, backgroundColor: colors.brand[50], color: colors.brand[800], padding: '2px 8px', borderRadius: 20, fontWeight: 600, border: `1px solid ${colors.border}` }}>{t}</span>
+              <span key={t} style={{ fontSize: 10, backgroundColor: colors.brand[50], color: colors.brand[800], padding: '2px 8px', borderRadius: 20, fontWeight: fontWeight.semibold, border: `1px solid ${colors.border}` }}>{t}</span>
             ))}
             {i === 0 && (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, marginLeft: 'auto', padding: '5px 10px', borderRadius: radius.md, backgroundColor: colors.brand[600], color: colors.white, fontSize: 11, fontWeight: 600 }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, marginLeft: 'auto', padding: '5px 10px', borderRadius: radius.md, backgroundColor: colors.brand[600], color: colors.white, fontSize: 11, fontWeight: fontWeight.semibold }}>
                 <MessageCircle size={11} /> WhatsApp
               </span>
             )}
@@ -214,8 +214,8 @@ function PetsMock() {
   return (
     <div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-        <p style={{ fontSize: 14, fontWeight: 700, color: colors.gray[900] }}>Meus Pets</p>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 10px', borderRadius: radius.md, backgroundColor: colors.brand[600], color: colors.white, fontSize: 11, fontWeight: 600 }}>+ Novo pet</span>
+        <p style={{ fontSize: 14, fontWeight: fontWeight.bold, color: colors.gray[900] }}>Meus Pets</p>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 10px', borderRadius: radius.md, backgroundColor: colors.brand[600], color: colors.white, fontSize: 11, fontWeight: fontWeight.semibold }}>+ Novo pet</span>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
         {pets.map(p => (
@@ -226,7 +226,7 @@ function PetsMock() {
                 <Camera size={11} />
               </span>
             </div>
-            <p style={{ fontSize: 13, fontWeight: 700, color: colors.gray[900] }}>{p.name}</p>
+            <p style={{ fontSize: 13, fontWeight: fontWeight.bold, color: colors.gray[900] }}>{p.name}</p>
             <p style={{ fontSize: 11, color: colors.gray[400] }}>{p.meta}</p>
           </div>
         ))}
@@ -243,21 +243,21 @@ function AgendaMock() {
   return (
     <div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-        <p style={{ fontSize: 14, fontWeight: 700, color: colors.gray[900] }}>Minha agenda</p>
+        <p style={{ fontSize: 14, fontWeight: fontWeight.bold, color: colors.gray[900] }}>Minha agenda</p>
         <span style={{ fontSize: 12, color: colors.gray[400] }}>Próximos</span>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {rows.map(r => (
           <div key={r.name} style={{ padding: 12, border: `1px solid ${colors.border}`, borderRadius: radius.lg }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-              <p style={{ fontSize: 13, fontWeight: 700, color: colors.gray[900] }}>{r.name}</p>
+              <p style={{ fontSize: 13, fontWeight: fontWeight.bold, color: colors.gray[900] }}>{r.name}</p>
               <StatusBadge status={r.status} />
             </div>
             <p style={{ fontSize: 12, color: colors.gray[500], marginBottom: 8 }}>{r.meta}</p>
             {r.status === 'AGENDADO' && (
               <div style={{ display: 'flex', gap: 6 }}>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 10px', borderRadius: radius.sm, backgroundColor: colors.brand[600], color: colors.white, fontSize: 11, fontWeight: 600 }}><Check size={11} /> Confirmar</span>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 10px', borderRadius: radius.sm, border: `1px solid ${colors.border}`, color: colors.gray[500], fontSize: 11, fontWeight: 600 }}>Cancelar</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 10px', borderRadius: radius.sm, backgroundColor: colors.brand[600], color: colors.white, fontSize: 11, fontWeight: fontWeight.semibold }}><Check size={11} /> Confirmar</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 10px', borderRadius: radius.sm, border: `1px solid ${colors.border}`, color: colors.gray[500], fontSize: 11, fontWeight: fontWeight.semibold }}>Cancelar</span>
               </div>
             )}
           </div>
@@ -277,10 +277,10 @@ function Hero() {
         <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1.05fr 0.95fr', gap: isMobile ? 48 : 64, alignItems: 'center' }}>
           <div className="landing-fade-up">
             <Eyebrow>Plataforma de serviços pet</Eyebrow>
-            <h1 style={{ fontSize: isMobile ? 36 : 52, fontWeight: 620, color: colors.gray[900], lineHeight: 1.08, marginBottom: 20, letterSpacing: '-0.015em' }}>
-              Encontre o <em style={{ fontStyle: 'italic', fontWeight: 560 }}>profissional certo</em> para cuidar do seu pet
+            <h1 style={{ fontSize: isMobile ? 36 : 52, fontWeight: fontWeight.display, color: colors.gray[900], lineHeight: lineHeight.tight, marginBottom: 20, letterSpacing: '-0.015em' }}>
+              Encontre o <em style={{ fontStyle: 'italic', fontWeight: fontWeight.emphasis }}>profissional certo</em> para cuidar do seu pet
             </h1>
-            <p style={{ fontSize: 17, color: colors.gray[500], lineHeight: 1.7, marginBottom: 32, maxWidth: 480 }}>
+            <p style={{ fontSize: 17, color: colors.gray[500], lineHeight: lineHeight.relaxed, marginBottom: 32, maxWidth: 480 }}>
               Veterinário, banho e tosa, passeio ou creche — com avaliação de quem já levou o pet antes de você. Compare perfis, converse pelo WhatsApp e marque em minutos.
             </p>
 
@@ -352,7 +352,7 @@ function Problema() {
         <div>
           <Reveal>
             <Eyebrow>O problema</Eyebrow>
-            <h2 style={{ fontSize: isMobile ? 26 : 34, fontWeight: 640, color: colors.gray[900], lineHeight: 1.2, margin: 0 }}>
+            <h2 style={{ fontSize: isMobile ? 26 : 34, fontWeight: fontWeight.display, color: colors.gray[900], lineHeight: lineHeight.tight, margin: 0 }}>
               Cuidar de um pet é uma responsabilidade de todo dia
             </h2>
           </Reveal>
@@ -362,9 +362,9 @@ function Problema() {
             <div style={{ display: 'flex', flexDirection: 'column' }}>
               {dores.map(d => (
                 <div key={d.num} style={{ padding: '22px 0', borderBottom: `1px solid ${colors.border}` }}>
-                  <p style={{ fontSize: 12, fontWeight: 700, color: colors.brand[600], marginBottom: 6 }}>{d.num}</p>
-                  <p style={{ fontSize: 16, fontWeight: 700, color: colors.gray[900], marginBottom: 4 }}>{d.title}</p>
-                  <p style={{ fontSize: 14, color: colors.gray[500], margin: 0, lineHeight: 1.6 }}>{d.desc}</p>
+                  <p style={{ fontSize: 12, fontWeight: fontWeight.bold, color: colors.brand[600], marginBottom: 6 }}>{d.num}</p>
+                  <p style={{ fontSize: 16, fontWeight: fontWeight.bold, color: colors.gray[900], marginBottom: 4 }}>{d.title}</p>
+                  <p style={{ fontSize: 14, color: colors.gray[500], margin: 0, lineHeight: lineHeight.normal }}>{d.desc}</p>
                 </div>
               ))}
             </div>
@@ -389,7 +389,7 @@ function ComoFunciona() {
       <div style={container}>
         <Reveal style={{ textAlign: 'center', marginBottom: 56 }}>
           <Eyebrow>Como funciona</Eyebrow>
-          <h2 style={{ fontSize: isMobile ? 26 : 34, fontWeight: 640, color: colors.gray[900], lineHeight: 1.2, margin: 0 }}>
+          <h2 style={{ fontSize: isMobile ? 26 : 34, fontWeight: fontWeight.display, color: colors.gray[900], lineHeight: lineHeight.tight, margin: 0 }}>
             Três passos até o cuidado ideal
           </h2>
         </Reveal>
@@ -406,10 +406,10 @@ function ComoFunciona() {
                 }}>
                   <img src={stepPhotos[i].src} alt={stepPhotos[i].alt} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                 </div>
-                <p style={{ fontFamily: fontFamily.display, fontStyle: 'italic', fontSize: 40, fontWeight: 600, color: colors.brand[200], lineHeight: 1, marginBottom: 12, fontFeatureSettings: '"tnum"' }}>{s.num}</p>
+                <p style={{ fontFamily: fontFamily.display, fontStyle: 'italic', fontSize: 40, fontWeight: fontWeight.semibold, color: colors.brand[200], lineHeight: lineHeight.tight, marginBottom: 12, fontFeatureSettings: '"tnum"' }}>{s.num}</p>
                 <div style={{ width: 32, height: 3, borderRadius: 2, backgroundColor: colors.brand[600], marginBottom: 16 }} />
-                <h3 style={{ fontSize: 18, fontWeight: 700, color: colors.gray[900], marginBottom: 8 }}>{s.title}</h3>
-                <p style={{ fontSize: 14, color: colors.gray[500], lineHeight: 1.6, margin: 0, maxWidth: 260 }}>{s.desc}</p>
+                <h3 style={{ fontSize: 18, fontWeight: fontWeight.bold, color: colors.gray[900], marginBottom: 8 }}>{s.title}</h3>
+                <p style={{ fontSize: 14, color: colors.gray[500], lineHeight: lineHeight.normal, margin: 0, maxWidth: 260 }}>{s.desc}</p>
                 {!isMobile && i < steps.length - 1 && (
                   <div style={{ position: 'absolute', right: -24, top: 12, color: colors.brand[400] }}>
                     <ArrowRight size={20} />
@@ -456,10 +456,10 @@ function Produto() {
       <div style={container}>
         <Reveal style={{ maxWidth: 640, marginBottom: 64 }}>
           <Eyebrow>O produto</Eyebrow>
-          <h2 style={{ fontSize: isMobile ? 26 : 34, fontWeight: 640, color: colors.gray[900], lineHeight: 1.2, marginBottom: 12 }}>
+          <h2 style={{ fontSize: isMobile ? 26 : 34, fontWeight: fontWeight.display, color: colors.gray[900], lineHeight: lineHeight.tight, marginBottom: 12 }}>
             Feito para facilitar o cuidado no dia a dia
           </h2>
-          <p style={{ fontSize: 16, color: colors.gray[500], lineHeight: 1.7, margin: 0 }}>
+          <p style={{ fontSize: 16, color: colors.gray[500], lineHeight: lineHeight.relaxed, margin: 0 }}>
             Tudo o que você precisa para encontrar, agendar e acompanhar — em uma interface simples.
           </p>
         </Reveal>
@@ -477,8 +477,8 @@ function Produto() {
                 )}
                 <div>
                   <Eyebrow>{row.eyebrow}</Eyebrow>
-                  <h3 style={{ fontSize: isMobile ? 22 : 26, fontWeight: 640, color: colors.gray[900], lineHeight: 1.25, marginBottom: 12 }}>{row.title}</h3>
-                  <p style={{ fontSize: 15, color: colors.gray[500], lineHeight: 1.7, margin: 0, maxWidth: 420 }}>{row.desc}</p>
+                  <h3 style={{ fontSize: isMobile ? 22 : 26, fontWeight: fontWeight.display, color: colors.gray[900], lineHeight: lineHeight.snug, marginBottom: 12 }}>{row.title}</h3>
+                  <p style={{ fontSize: 15, color: colors.gray[500], lineHeight: lineHeight.relaxed, margin: 0, maxWidth: 420 }}>{row.desc}</p>
                 </div>
                 {row.flip && !isMobile && (
                   <div>
@@ -514,10 +514,10 @@ function Servicos() {
         <div>
           <Reveal>
             <Eyebrow color={colors.brand[200]}>Cuidado completo</Eyebrow>
-            <h2 style={{ fontSize: isMobile ? 26 : 34, fontWeight: 640, color: colors.white, lineHeight: 1.2, marginBottom: 16 }}>
+            <h2 style={{ fontSize: isMobile ? 26 : 34, fontWeight: fontWeight.display, color: colors.white, lineHeight: lineHeight.tight, marginBottom: 16 }}>
               Profissionais para cada necessidade
             </h2>
-            <p style={{ fontSize: 16, color: colors.brand[200], lineHeight: 1.7, margin: 0, maxWidth: 400 }}>
+            <p style={{ fontSize: 16, color: colors.brand[200], lineHeight: lineHeight.relaxed, margin: 0, maxWidth: 400 }}>
               Do cuidado rotineiro às emergências, encontre quem entende do seu pet e do seu momento.
             </p>
           </Reveal>
@@ -530,8 +530,8 @@ function Servicos() {
                   <div style={{ width: 40, height: 40, borderRadius: radius.md, backgroundColor: colors.brand[50], display: 'flex', alignItems: 'center', justifyContent: 'center', color: colors.brand[800], marginBottom: 12 }}>
                     {s.icon}
                   </div>
-                  <p style={{ fontSize: 14, fontWeight: 700, color: colors.white, marginBottom: 4 }}>{s.name}</p>
-                  <p style={{ fontSize: 12, color: colors.brand[200], margin: 0, lineHeight: 1.5 }}>{s.desc}</p>
+                  <p style={{ fontSize: 14, fontWeight: fontWeight.bold, color: colors.white, marginBottom: 4 }}>{s.name}</p>
+                  <p style={{ fontSize: 12, color: colors.brand[200], margin: 0, lineHeight: lineHeight.normal }}>{s.desc}</p>
                 </div>
               ))}
             </div>
@@ -559,7 +559,7 @@ function Avaliacoes() {
       <div style={container}>
         <Reveal style={{ maxWidth: 560, marginBottom: 48 }}>
           <Eyebrow>Depoimentos</Eyebrow>
-          <h2 style={{ fontSize: isMobile ? 26 : 34, fontWeight: 640, color: colors.gray[900], lineHeight: 1.2, margin: 0 }}>
+          <h2 style={{ fontSize: isMobile ? 26 : 34, fontWeight: fontWeight.display, color: colors.gray[900], lineHeight: lineHeight.tight, margin: 0 }}>
             Tutores que já confiam no PetLink
           </h2>
         </Reveal>
@@ -568,11 +568,11 @@ function Avaliacoes() {
           <Reveal>
             <div style={{ backgroundColor: colors.white, borderRadius: radius.xl, padding: 32, border: `1px solid ${colors.border}`, boxShadow: shadow.sm, display: 'flex', flexDirection: 'column', gap: 20, height: '100%' }}>
               <StarRating value={featured.nota} size={16} />
-              <p style={{ fontSize: 20, fontWeight: 600, color: colors.gray[900], lineHeight: 1.55, margin: 0, flex: 1 }}>“{featured.texto}”</p>
+              <p style={{ fontSize: 20, fontWeight: fontWeight.semibold, color: colors.gray[900], lineHeight: lineHeight.normal, margin: 0, flex: 1 }}>“{featured.texto}”</p>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, paddingTop: 20, borderTop: `1px solid ${colors.border}` }}>
                 <Avatar name={featured.nome} src={testimonialPhotos.ana} size={44} />
                 <div>
-                  <p style={{ fontSize: 14, fontWeight: 700, color: colors.gray[900], margin: 0 }}>{featured.nome}</p>
+                  <p style={{ fontSize: 14, fontWeight: fontWeight.bold, color: colors.gray[900], margin: 0 }}>{featured.nome}</p>
                   <p style={{ fontSize: 12, color: colors.gray[500], margin: 0 }}>{featured.pet}</p>
                 </div>
               </div>
@@ -584,11 +584,11 @@ function Avaliacoes() {
               <Reveal key={o.nome}>
                 <div style={{ backgroundColor: colors.white, borderRadius: radius.lg, padding: 24, border: `1px solid ${colors.border}`, display: 'flex', flexDirection: 'column', gap: 12, flex: 1 }}>
                   <StarRating value={o.nota} size={14} />
-                  <p style={{ fontSize: 14, color: colors.gray[700], lineHeight: 1.6, margin: 0, flex: 1 }}>“{o.texto}”</p>
+                  <p style={{ fontSize: 14, color: colors.gray[700], lineHeight: lineHeight.normal, margin: 0, flex: 1 }}>“{o.texto}”</p>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                     <Avatar name={o.nome} src={o.nome === 'Carlos Mendes' ? testimonialPhotos.carlos : testimonialPhotos.juliana} size={32} />
                     <div>
-                      <p style={{ fontSize: 13, fontWeight: 700, color: colors.gray[900], margin: 0 }}>{o.nome}</p>
+                      <p style={{ fontSize: 13, fontWeight: fontWeight.bold, color: colors.gray[900], margin: 0 }}>{o.nome}</p>
                       <p style={{ fontSize: 11, color: colors.gray[500], margin: 0 }}>{o.pet}</p>
                     </div>
                   </div>
@@ -622,8 +622,8 @@ function Confianca() {
                 <div style={{ width: 44, height: 44, borderRadius: radius.lg, backgroundColor: colors.brand[100], display: 'flex', alignItems: 'center', justifyContent: 'center', color: colors.brand[700], marginBottom: 14 }}>
                   {item.icon}
                 </div>
-                <p style={{ fontSize: 15, fontWeight: 700, color: colors.gray[900], marginBottom: 6 }}>{item.title}</p>
-                <p style={{ fontSize: 13, color: colors.gray[500], lineHeight: 1.6, margin: 0 }}>{item.desc}</p>
+                <p style={{ fontSize: 15, fontWeight: fontWeight.bold, color: colors.gray[900], marginBottom: 6 }}>{item.title}</p>
+                <p style={{ fontSize: 13, color: colors.gray[500], lineHeight: lineHeight.normal, margin: 0 }}>{item.desc}</p>
               </div>
             ))}
           </div>
@@ -652,15 +652,15 @@ function CTA() {
           </div>
         </Reveal>
         <Reveal style={isMobile ? { textAlign: 'center' } : undefined}>
-          <h2 style={{ fontSize: isMobile ? 28 : 36, fontWeight: 640, color: colors.white, lineHeight: 1.2, marginBottom: 16 }}>
-            Seu pet merece um cuidado de <em style={{ fontStyle: 'italic', fontWeight: 560 }}>confiança</em>
+          <h2 style={{ fontSize: isMobile ? 28 : 36, fontWeight: fontWeight.display, color: colors.white, lineHeight: lineHeight.tight, marginBottom: 16 }}>
+            Seu pet merece um cuidado de <em style={{ fontStyle: 'italic', fontWeight: fontWeight.emphasis }}>confiança</em>
           </h2>
-          <p style={{ fontSize: 16, color: colors.brand[200], lineHeight: 1.7, marginBottom: 32 }}>
+          <p style={{ fontSize: 16, color: colors.brand[200], lineHeight: lineHeight.relaxed, marginBottom: 32 }}>
             Cadastre-se grátis e encontre quem cuida bem, perto de você — em poucos minutos.
           </p>
           <div style={{ display: 'flex', gap: 12, justifyContent: isMobile ? 'center' : 'flex-start', flexWrap: 'wrap', marginBottom: 20 }}>
             <Link to="/cadastro" style={{ textDecoration: 'none' }}>
-              <Button size="lg" variant="secondary" style={{ backgroundColor: colors.white, color: colors.brand[900], fontWeight: 700 }}>Cadastrar grátis <ArrowRight size={16} /></Button>
+              <Button size="lg" variant="secondary" style={{ backgroundColor: colors.white, color: colors.brand[900], fontWeight: fontWeight.bold }}>Cadastrar grátis <ArrowRight size={16} /></Button>
             </Link>
             <Link to="/login" style={{ textDecoration: 'none' }}>
               <Button size="lg" variant="secondary" style={{ backgroundColor: 'transparent', color: colors.white, borderColor: colors.brand[700] }}>Já tenho conta</Button>
@@ -693,7 +693,7 @@ function Footer() {
 
 export default function LandingPage() {
   return (
-    <div style={{ minHeight: '100vh', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' }}>
+    <div style={{ minHeight: '100vh' }}>
       <Navbar />
       <Hero />
       <Problema />

@@ -12,7 +12,7 @@ import { Button } from '../../components/ui/Button'
 import { Input, Textarea } from '../../components/ui/Input'
 import { Skeleton } from '../../components/ui/Skeleton'
 import ImageCropModal from '../../components/ui/ImageCropModal'
-import { colors, radius } from '../../theme/tokens'
+import { colors, radius, fontWeight } from '../../theme/tokens'
 import { useIsMobile } from '../../hooks/useMediaQuery'
 
 export default function MeuPerfil() {
@@ -173,13 +173,13 @@ await prestadorService.removerBanner()
           )}
         </div>
         <div>
-          <h3 style={{ fontSize: 15, fontWeight: 700, color: colors.gray[900], margin: '0 0 4px' }}>Foto de perfil</h3>
+          <h3 style={{ fontSize: 15, fontWeight: fontWeight.bold, color: colors.gray[900], margin: '0 0 4px' }}>Foto de perfil</h3>
           <p style={{ fontSize: 12, color: colors.gray[400], marginBottom: 12 }}>PNG, JPG ou JPEG. Máx 10MB.</p>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <Button variant={fotoUploading ? 'secondary' : 'primary'} size="sm" onClick={() => fileInputRef.current?.click()} disabled={fotoUploading}>
               {fotoUploading ? 'Enviando...' : <><Camera size={14} /> Escolher foto</>}
             </Button>
-            {fotoSuccess && <span style={{ fontSize: 13, color: colors.success[600], fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4 }}><Check size={14} /> Foto salva</span>}
+            {fotoSuccess && <span style={{ fontSize: 13, color: colors.success[600], fontWeight: fontWeight.semibold, display: 'flex', alignItems: 'center', gap: 4 }}><Check size={14} /> Foto salva</span>}
           </div>
           <input ref={fileInputRef} type="file" accept="image/png,image/jpeg,image/jpg" onChange={handleSelectFoto} style={{ display: 'none' }} />
         </div>
@@ -198,13 +198,13 @@ await prestadorService.removerBanner()
           )}
         </div>
         <div>
-          <h3 style={{ fontSize: 15, fontWeight: 700, color: colors.gray[900], margin: '0 0 4px' }}>Banner do perfil</h3>
+          <h3 style={{ fontSize: 15, fontWeight: fontWeight.bold, color: colors.gray[900], margin: '0 0 4px' }}>Banner do perfil</h3>
           <p style={{ fontSize: 12, color: colors.gray[400], marginBottom: 12 }}>PNG, JPG ou JPEG. Máx 10MB. Proporção 16:5 recomendada.</p>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
             <Button variant={bannerUploading ? 'secondary' : 'primary'} size="sm" onClick={() => bannerInputRef.current?.click()} disabled={bannerUploading || !!cropBanner}>
               {bannerUploading ? 'Enviando...' : <><Image size={14} /> Escolher banner</>}
             </Button>
-            {bannerSuccess && <span style={{ fontSize: 13, color: colors.success[600], fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4 }}><Check size={14} /> Banner salvo</span>}
+            {bannerSuccess && <span style={{ fontSize: 13, color: colors.success[600], fontWeight: fontWeight.semibold, display: 'flex', alignItems: 'center', gap: 4 }}><Check size={14} /> Banner salvo</span>}
             {perfil?.bannerUrl && !bannerUploading && (
               <Button variant="secondary" size="sm" onClick={handleRemoveBanner}><Trash2 size={14} /> Remover</Button>
             )}
@@ -215,7 +215,7 @@ await prestadorService.removerBanner()
 
       <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 24 }}>
         <Card padding={24}>
-          <h2 style={{ fontSize: 16, fontWeight: 700, color: colors.gray[900], marginBottom: 20 }}>Informações do perfil</h2>
+          <h2 style={{ fontSize: 16, fontWeight: fontWeight.bold, color: colors.gray[900], marginBottom: 20 }}>Informações do perfil</h2>
           <form onSubmit={handleSave}>
             <Input label="Telefone" value={form.telefone} onChange={e => setForm(f => ({ ...f, telefone: e.target.value }))} placeholder="71 99999-9999" />
             <Input label="Cidade" value={form.cidade} onChange={e => setForm(f => ({ ...f, cidade: e.target.value }))} placeholder="Salvador" />
@@ -232,7 +232,7 @@ await prestadorService.removerBanner()
         </Card>
 
         <Card padding={24}>
-          <h2 style={{ fontSize: 16, fontWeight: 700, color: colors.gray[900], marginBottom: 20 }}>Meus serviços</h2>
+          <h2 style={{ fontSize: 16, fontWeight: fontWeight.bold, color: colors.gray[900], marginBottom: 20 }}>Meus serviços</h2>
           <p style={{ fontSize: 13, color: colors.gray[500], marginBottom: 16 }}>
             Adicione ou remova os serviços que você oferece. Os tutores poderão filtrar por esses serviços.
           </p>
@@ -242,7 +242,7 @@ await prestadorService.removerBanner()
               <p style={{ fontSize: 13, color: colors.gray[400] }}>Nenhum serviço cadastrado ainda.</p>
             ) : servicos.map(s => (
               <div key={s} style={{ display: 'flex', alignItems: 'center', gap: 6, backgroundColor: colors.brand[50], border: `1px solid ${colors.border}`, borderRadius: 20, padding: '4px 12px' }}>
-                <span style={{ fontSize: 12, fontWeight: 600, color: colors.brand[800] }}>{s}</span>
+                <span style={{ fontSize: 12, fontWeight: fontWeight.semibold, color: colors.brand[800] }}>{s}</span>
                 <button onClick={() => removerServico(s)} aria-label={`Remover ${s}`}
                   style={{ background: 'none', border: 'none', cursor: 'pointer', color: colors.gray[400], display: 'flex', padding: 2 }}>
                   <X size={13} />

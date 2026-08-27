@@ -15,7 +15,7 @@ import { StatusBadge } from '../../components/ui/StatusBadge'
 import { StarRatingInput } from '../../components/ui/StarRating'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { Skeleton } from '../../components/ui/Skeleton'
-import { colors, radius, transition } from '../../theme/tokens'
+import { colors, radius, transition, fontWeight } from '../../theme/tokens'
 import { useIsMobile } from '../../hooks/useMediaQuery'
 
 type Aba = 'proximos' | 'concluidos' | 'cancelados'
@@ -172,7 +172,7 @@ export default function Agendamentos() {
 
       {showForm && (
         <Card padding={24} style={{ marginBottom: 24 }}>
-          <h2 style={{ fontSize: 16, fontWeight: 700, color: colors.gray[900], marginBottom: 20 }}>Novo agendamento</h2>
+          <h2 style={{ fontSize: 16, fontWeight: fontWeight.bold, color: colors.gray[900], marginBottom: 20 }}>Novo agendamento</h2>
           <form onSubmit={handleSave} style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: '0 16px' }}>
             <Select label="Pet" value={form.petId} onChange={e => setForm(f => ({ ...f, petId: e.target.value }))} required>
               <option value="">Selecione o pet</option>
@@ -186,7 +186,7 @@ export default function Agendamentos() {
                   {prestadorSuggestions.length > 0 ? prestadorSuggestions.map(p => (
                     <button key={p.id} type="button" onClick={() => selectPrestador(p.id, p.nomePrestador)}
                       style={{ width: '100%', textAlign: 'left', padding: '12px 14px', border: 'none', borderBottom: `1px solid ${colors.border}`, background: 'transparent', cursor: 'pointer', fontFamily: 'inherit' }}>
-                      <div style={{ fontSize: 14, fontWeight: 600, color: colors.gray[900] }}>{p.nomePrestador}</div>
+                      <div style={{ fontSize: 14, fontWeight: fontWeight.semibold, color: colors.gray[900] }}>{p.nomePrestador}</div>
                       <div style={{ fontSize: 12, color: colors.gray[500] }}>{[p.bairro, p.cidade].filter(Boolean).join(', ')}</div>
                       <div style={{ fontSize: 12, color: colors.brand[600], marginTop: 4 }}>{p.servicos?.split(',').slice(0, 2).map(s => s.trim()).join(', ')}</div>
                     </button>
@@ -198,7 +198,7 @@ export default function Agendamentos() {
               <input type="hidden" value={form.prestadorId} />
               {selectedPrestador && (
                 <div style={{ marginBottom: 16, padding: '12px 14px', borderRadius: radius.lg, backgroundColor: colors.bg, border: `1px solid ${colors.border}` }}>
-                  <p style={{ fontSize: 14, fontWeight: 700, color: colors.gray[900], marginBottom: 4 }}>{selectedPrestador.nomePrestador}</p>
+                  <p style={{ fontSize: 14, fontWeight: fontWeight.bold, color: colors.gray[900], marginBottom: 4 }}>{selectedPrestador.nomePrestador}</p>
                   <p style={{ fontSize: 12, color: colors.gray[500] }}>{[selectedPrestador.bairro, selectedPrestador.cidade].filter(Boolean).join(', ')}</p>
                   <p style={{ fontSize: 12, color: colors.brand[600], marginTop: 6 }}>{selectedPrestador.servicos}</p>
                 </div>
@@ -212,7 +212,7 @@ export default function Agendamentos() {
             )}
             <Input label="Data e hora" type="datetime-local" value={form.dataHora} onChange={e => setForm(f => ({ ...f, dataHora: e.target.value }))} required />
             <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
-              <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 14, fontWeight: 500, color: colors.gray[700], padding: '12px 0' }}>
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 14, fontWeight: fontWeight.medium, color: colors.gray[700], padding: '12px 0' }}>
                 <input
                   type="checkbox"
                   checked={form.domicilio}
@@ -253,11 +253,7 @@ export default function Agendamentos() {
           </div>
         </Card>
       ) : agendamentos.length === 0 ? (
-        <EmptyState
-          icon={<Calendar size={28} />}
-          title="Nenhum agendamento ainda"
-          description="Crie um novo agendamento para acompanhar aqui."
-        >
+        <EmptyState variant="appointments">
           <Button onClick={() => setShowForm(true)}>+ Novo agendamento</Button>
         </EmptyState>
       ) : (
@@ -283,7 +279,7 @@ export default function Agendamentos() {
               >
                 {t.label}
                 <span style={{
-                  fontSize: 11.5, fontWeight: 700,
+                  fontSize: 11.5, fontWeight: fontWeight.bold,
                   padding: '1px 8px', borderRadius: 999,
                   backgroundColor: aba === t.key ? colors.brand[100] : colors.gray[100],
                   color: aba === t.key ? colors.brand[700] : colors.gray[500],
@@ -297,7 +293,7 @@ export default function Agendamentos() {
           <Card padding={24}>
             {listaAtual.length === 0 ? (
               <EmptyState
-                icon={<Calendar size={26} />}
+                variant={aba === 'concluidos' ? 'appointments' : aba === 'cancelados' ? 'appointments' : 'appointments'}
                 title={aba === 'concluidos' ? 'Nenhuma consulta concluída ainda' : aba === 'cancelados' ? 'Nenhum agendamento cancelado' : 'Nenhum agendamento próximo'}
                 description={
                   aba === 'concluidos'
@@ -312,10 +308,10 @@ export default function Agendamentos() {
                 {listaAtual.map((a) => (
                   <div key={a.id} style={{ padding: '16px 12px', borderRadius: 10, marginBottom: 8, transition, cursor: 'default' }} onMouseEnter={e => { (e.currentTarget as HTMLElement).style.backgroundColor = colors.gray[50] }} onMouseLeave={e => { (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6, flexWrap: 'wrap' }}>
-                      <p style={{ fontSize: 15, fontWeight: 700, color: colors.gray[900], margin: 0 }}>{a.prestador?.nomePrestador}</p>
+                      <p style={{ fontSize: 15, fontWeight: fontWeight.bold, color: colors.gray[900], margin: 0 }}>{a.prestador?.nomePrestador}</p>
                       <StatusBadge status={a.status} />
                       {aba === 'concluidos' && avaliados.has(a.id) && (
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11.5, fontWeight: 600, padding: '3px 10px', borderRadius: radius.sm, backgroundColor: colors.success[50], color: colors.success[600], border: `1px solid ${colors.success[100]}` }}>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11.5, fontWeight: fontWeight.semibold, padding: '3px 10px', borderRadius: radius.sm, backgroundColor: colors.success[50], color: colors.success[600], border: `1px solid ${colors.success[100]}` }}>
                           <Check size={12} /> Avaliado
                         </span>
                       )}
@@ -326,7 +322,7 @@ export default function Agendamentos() {
                     {a.atendimentoDomiciliar && a.enderecoAtendimento && (
                       <p style={{ fontSize: 12.5, color: colors.gray[500], margin: '6px 0 0', display: 'flex', alignItems: 'center', gap: 5 }}>
                         <MapPin size={13} color={colors.brand[600]} />
-                        <span style={{ color: colors.gray[700], fontWeight: 500 }}>Domicílio:</span> {a.enderecoAtendimento}
+                        <span style={{ color: colors.gray[700], fontWeight: fontWeight.medium }}>Domicílio:</span> {a.enderecoAtendimento}
                       </p>
                     )}
                     {aba === 'concluidos' && !avaliados.has(a.id) && avaliandoId !== a.id && (
@@ -341,7 +337,7 @@ export default function Agendamentos() {
                         {errorAv && (
                           <div style={{ backgroundColor: colors.danger[50], border: `1px solid ${colors.danger[100]}`, borderRadius: 8, padding: '10px 14px', marginBottom: 12, fontSize: 13, color: colors.danger[600] }}>{errorAv}</div>
                         )}
-                        <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: colors.gray[700], marginBottom: 8 }}>Como foi o atendimento de {a.prestador?.nomePrestador}?</label>
+                        <label style={{ display: 'block', fontSize: 13, fontWeight: fontWeight.semibold, color: colors.gray[700], marginBottom: 8 }}>Como foi o atendimento de {a.prestador?.nomePrestador}?</label>
                         <StarRatingInput value={avForm.nota} onChange={n => setAvForm(f => ({ ...f, nota: n }))} />
                         <Textarea
                           label="Comentário"

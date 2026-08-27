@@ -4,7 +4,7 @@ import { LogOut, ChevronDown, Menu } from 'lucide-react'
 import { useAuth } from '../../contexts/useAuth'
 import { API_URL } from '../../api/axiosInstance'
 import { Avatar } from '../ui/Avatar'
-import { colors, radius, shadow } from '../../theme/tokens'
+import { colors, radius, shadow, fontWeight, lineHeight } from '../../theme/tokens'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 
 interface TopbarProps {
@@ -83,8 +83,8 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
           <Avatar name={username} src={fotoUrl ? `${API_URL}${fotoUrl}` : undefined} size={32} />
           {!isTiny && (
             <div style={{ textAlign: 'left' }}>
-              <p style={{ fontSize: 13, fontWeight: 600, color: colors.gray[900], lineHeight: 1.1 }}>{username}</p>
-              <p style={{ fontSize: 11, color: colors.gray[400], lineHeight: 1.2 }}>{user?.role === 'ROLE_PROFISSIONAL' ? 'Prestador' : 'Tutor'}</p>
+              <p style={{ fontSize: 13, fontWeight: fontWeight.semibold, color: colors.gray[900], lineHeight: lineHeight.tight }}>{username}</p>
+              <p style={{ fontSize: 11, color: colors.gray[400], lineHeight: lineHeight.tight }}>{user?.role === 'ROLE_PROFISSIONAL' ? 'Prestador' : 'Tutor'}</p>
             </div>
           )}
           <ChevronDown size={16} color={colors.gray[400]} />
@@ -120,7 +120,7 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
                 border: 'none',
                 background: 'transparent',
                 fontSize: 13,
-                fontWeight: 500,
+                fontWeight: fontWeight.medium,
                 color: colors.gray[700],
                 cursor: 'pointer',
                 fontFamily: 'inherit',

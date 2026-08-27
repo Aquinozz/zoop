@@ -13,7 +13,7 @@ import { StatusBadge } from '../../components/ui/StatusBadge'
 import { StarRating } from '../../components/ui/StarRating'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { Skeleton } from '../../components/ui/Skeleton'
-import { colors, stateColors, transition } from '../../theme/tokens'
+import { colors, stateColors, transition, fontWeight } from '../../theme/tokens'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 
 export default function DashboardPrestador() {
@@ -73,7 +73,7 @@ export default function DashboardPrestador() {
             </div>
           ) : agendamentos.length === 0 ? (
             <EmptyState
-              icon={<Calendar size={26} />}
+              variant="appointments"
               title="Nenhum agendamento recebido ainda"
               description="Quando um tutor agendar um serviço com você, ele aparecerá aqui."
             />
@@ -82,7 +82,7 @@ export default function DashboardPrestador() {
               {agendamentos.map((a) => (
                 <div key={a.id} style={{ padding: '14px 10px', borderRadius: 8, marginBottom: 4, transition, cursor: 'pointer' }} onMouseEnter={e => { (e.currentTarget as HTMLElement).style.backgroundColor = colors.gray[50] }} onMouseLeave={e => { (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                    <p style={{ fontSize: 15, fontWeight: 700, color: colors.gray[900], margin: 0 }}>{a.tutor?.nome}</p>
+                    <p style={{ fontSize: 15, fontWeight: fontWeight.bold, color: colors.gray[900], margin: 0 }}>{a.tutor?.nome}</p>
                     <StatusBadge status={a.status} />
                   </div>
                   <p style={{ fontSize: 13, color: colors.gray[500], margin: 0 }}>
@@ -91,14 +91,14 @@ export default function DashboardPrestador() {
                   {a.atendimentoDomiciliar && a.enderecoAtendimento && (
                     <div style={{ marginTop: 8, padding: '8px 12px', borderRadius: 8, backgroundColor: colors.brand[50], border: `1px solid ${colors.brand[100]}`, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                       <MapPin size={14} color={colors.brand[600]} />
-                      <span style={{ fontSize: 12.5, color: colors.gray[700], fontWeight: 600 }}>Domicílio:</span>
+                      <span style={{ fontSize: 12.5, color: colors.gray[700], fontWeight: fontWeight.semibold }}>Domicílio:</span>
                       <span style={{ fontSize: 12.5, color: colors.gray[600] }}>{a.enderecoAtendimento}</span>
                       <a
                         href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a.enderecoAtendimento)}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={e => e.stopPropagation()}
-                        style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 600, color: colors.brand[700], textDecoration: 'none' }}
+                        style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: fontWeight.semibold, color: colors.brand[700], textDecoration: 'none' }}
                       >
                         Ver no mapa <ExternalLink size={12} />
                       </a>
@@ -129,8 +129,8 @@ export default function DashboardPrestador() {
                   const sc = [stateColors.info, stateColors.warning, stateColors.success][i]
                   return (
                     <div key={r.label} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px', borderRadius: 8, backgroundColor: sc.bg, border: `1px solid ${sc.border}`, transition }}>
-                      <span style={{ fontSize: 14, fontWeight: 500, color: sc.text }}>{r.label}</span>
-                      <span style={{ fontSize: 22, fontWeight: 800, color: sc.text }}>{r.value}</span>
+                      <span style={{ fontSize: 14, fontWeight: fontWeight.medium, color: sc.text }}>{r.label}</span>
+                      <span style={{ fontSize: 22, fontWeight: fontWeight.extrabold, color: sc.text }}>{r.value}</span>
                     </div>
                   )
                 })}
@@ -145,7 +145,7 @@ export default function DashboardPrestador() {
                 {reviews.slice(0, 4).map((r) => (
                   <div key={r.id} style={{ padding: '12px 10px', borderRadius: 8, marginBottom: 4, transition, cursor: 'default' }} onMouseEnter={e => { (e.currentTarget as HTMLElement).style.backgroundColor = colors.gray[50] }} onMouseLeave={e => { (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent' }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
-                      <p style={{ fontSize: 14, fontWeight: 600, color: colors.gray[700], margin: 0 }}>{r.tutorNome}</p>
+                      <p style={{ fontSize: 14, fontWeight: fontWeight.semibold, color: colors.gray[700], margin: 0 }}>{r.tutorNome}</p>
                       <StarRating value={r.nota} size={13} />
                     </div>
                     {r.comentario && <p style={{ fontSize: 13, color: colors.gray[500], margin: 0 }}>{r.comentario}</p>}
