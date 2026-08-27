@@ -5,11 +5,14 @@ import '@fontsource-variable/figtree'
 import './index.css'
 import { AuthProvider } from './contexts/AuthContext'
 import { AppRoutes } from './routes'
+import { ErrorBoundary } from './components/ErrorBoundary'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <AuthProvider>
-      <AppRoutes />
-    </AuthProvider>
+    <ErrorBoundary>
+      <AuthProvider>
+        <AppRoutes />
+      </AuthProvider>
+    </ErrorBoundary>
   </StrictMode>,
 )
