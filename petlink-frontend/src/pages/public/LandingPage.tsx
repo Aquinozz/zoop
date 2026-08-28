@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   ArrowRight, Bath, Building2, Camera, Check, Dog, Heart,
-  MapPin, Menu, MessageCircle, PawPrint, Search, ShieldCheck, Star, Stethoscope, Store, X,
+  LayoutDashboard, LogOut, MapPin, Menu, MessageCircle, PawPrint, Search, ShieldCheck, Star, Stethoscope, Store, X,
+  ChevronDown,
 } from 'lucide-react'
 import { BrandLogo } from '../../components/BrandLogo'
 import { Button } from '../../components/ui/Button'
@@ -14,11 +15,14 @@ import { colors, radius, shadow, fontFamily } from '../../theme/tokens'
 import { useHover } from '../../components/ui/useHover'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { heroPhotos, stepPhotos, testimonialPhotos, ctaPhoto } from './landingPhotos'
+import { prestadorService } from '../../api/prestadorService'
+import type { PrestadorResponseDto } from '../../types'
+import { useAuth } from '../../contexts/useAuth'
 
 const container: React.CSSProperties = { maxWidth: 1120, margin: '0 auto' }
 const sectionPad = (isMobile: boolean) => (isMobile ? '64px 20px' : '96px 32px')
 
-function Reveal({ children, style }: { children: React.ReactNode; style?: React.CSSProperties }) {
+function Reveal({ children, style, delay }: { children: React.ReactNode; style?: React.CSSProperties; delay?: number }) {
   const ref = useRef<HTMLDivElement>(null)
   const [visible, setVisible] = useState(false)
   useEffect(() => {
@@ -30,9 +34,13 @@ function Reveal({ children, style }: { children: React.ReactNode; style?: React.
         obs.disconnect()
       }
     }, { threshold: 0.12 })
-    obs.observe(el)
+    if (delay) {
+      setTimeout(() => obs.observe(el), delay)
+    } else {
+      obs.observe(el)
+    }
     return () => obs.disconnect()
-  }, [])
+  }, [delay])
   return (
     <div
       ref={ref}
@@ -72,14 +80,41 @@ function NavLink({ href, children }: { href: string; children: string }) {
 }
 
 function Navbar() {
+  const { isAuthenticated, user, signOut, fotoUrl } = useAuth()
+  const navigate = useNavigate()
   const isMobile = useMediaQuery('(max-width: 767px)')
   const [open, setOpen] = useState(false)
+  const [userMenuOpen, setUserMenuOpen] = useState(false)
+  const userMenuRef = useRef<HTMLDivElement>(null)
   const links = [
     { href: '#como-funciona', label: 'Como funciona' },
     { href: '#produto', label: 'O produto' },
     { href: '#servicos', label: 'Serviços' },
     { href: '#depoimentos', label: 'Depoimentos' },
   ]
+
+  const getDashboardPath = () => {
+    if (user?.role === 'ROLE_PROFISSIONAL') return '/prestador/dashboard'
+    if (user?.role === 'ROLE_ADMIN') return '/admin/dashboard'
+    return '/tutor/dashboard'
+  }
+
+  const handleLogout = () => {
+    setUserMenuOpen(false)
+    signOut()
+    navigate('/login')
+  }
+
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) setUserMenuOpen(false)
+    }
+    document.addEventListener('mousedown', onClick)
+    return () => document.removeEventListener('mousedown', onClick)
+  }, [])
+
+  const username = user?.email?.split('@')[0] ?? ''
+
   return (
     <header style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 50, backgroundColor: colors.white, borderBottom: `1px solid ${colors.border}` }}>
       <div style={{ ...container, padding: '0 20px', height: 64, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -105,10 +140,43 @@ function Navbar() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           {!isMobile && (
             <>
-              <Link to="/login" style={{ fontSize: 14, color: colors.gray[700], textDecoration: 'none', fontWeight: 500 }}>Entrar</Link>
-              <Link to="/cadastro" style={{ textDecoration: 'none' }}>
-                <Button size="sm">Cadastrar grátis</Button>
-              </Link>
+              {isAuthenticated ? (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <Link to={getDashboardPath()} style={{ textDecoration: 'none' }}>
+                    <Button variant="secondary" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <LayoutDashboard size={16} /> Dashboard
+                    </Button>
+                  </Link>
+                  <div style={{ position: 'relative' }} ref={userMenuRef}>
+                    <button
+                      onClick={() => setUserMenuOpen(o => !o)}
+                      aria-label="Menu do usuário"
+                      style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', border: `1px solid ${colors.border}`, borderRadius: radius.md, backgroundColor: colors.white, cursor: 'pointer' }}
+                    >
+                      <Avatar src={fotoUrl ?? undefined} name={username} size={32} />
+                      <ChevronDown size={16} />
+                    </button>
+                    {userMenuOpen && (
+                      <div style={{ position: 'absolute', top: '100%', right: 0, marginTop: 8, minWidth: 200, backgroundColor: colors.white, border: `1px solid ${colors.border}`, borderRadius: radius.lg, boxShadow: shadow.md, padding: 8, zIndex: 20 }}>
+                        <div style={{ padding: '8px 12px', borderBottom: `1px solid ${colors.border}`, marginBottom: 4 }}>
+                          <p style={{ fontSize: 14, fontWeight: 600, color: colors.gray[900], margin: 0 }}>{username}</p>
+                          <p style={{ fontSize: 12, color: colors.gray[500], margin: 0 }}>{user?.role?.replace('ROLE_', '')}</p>
+                        </div>
+                        <button onClick={handleLogout} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', border: 'none', background: 'transparent', borderRadius: radius.md, cursor: 'pointer', fontSize: 14, color: colors.danger[600] }} onMouseEnter={e => { e.currentTarget.style.backgroundColor = colors.danger[50] }} onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent' }}>
+                          <LogOut size={16} /> Sair
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <Link to="/login" style={{ fontSize: 14, color: colors.gray[700], textDecoration: 'none', fontWeight: 500 }}>Entrar</Link>
+                  <Link to="/cadastro" style={{ textDecoration: 'none' }}>
+                    <Button size="sm">Cadastrar grátis</Button>
+                  </Link>
+                </>
+              )}
             </>
           )}
           {isMobile && (
@@ -133,13 +201,35 @@ function Navbar() {
               </a>
             ))}
           </nav>
-          <div style={{ display: 'flex', gap: 10 }}>
-            <Link to="/login" style={{ flex: 1, textDecoration: 'none' }}>
-              <Button variant="secondary" style={{ width: '100%' }}>Entrar</Button>
-            </Link>
-            <Link to="/cadastro" style={{ flex: 1, textDecoration: 'none' }}>
-              <Button style={{ width: '100%' }}>Cadastrar grátis</Button>
-            </Link>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {isAuthenticated ? (
+              <>
+                <Link to={getDashboardPath()} onClick={() => setOpen(false)} style={{ textDecoration: 'none' }}>
+                  <Button variant="secondary" style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+                    <LayoutDashboard size={18} /> Dashboard
+                  </Button>
+                </Link>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0', borderTop: `1px solid ${colors.border}` }}>
+                  <Avatar src={fotoUrl ?? undefined} name={username} size={36} />
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <p style={{ fontSize: 14, fontWeight: 600, color: colors.gray[900], margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{username}</p>
+                    <p style={{ fontSize: 12, color: colors.gray[500], margin: 0 }}>{user?.role?.replace('ROLE_', '')}</p>
+                  </div>
+                  <button onClick={handleLogout} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', border: 'none', background: 'transparent', borderRadius: radius.md, cursor: 'pointer', fontSize: 14, color: colors.danger[600] }} onMouseEnter={e => { e.currentTarget.style.backgroundColor = colors.danger[50] }} onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent' }}>
+                    <LogOut size={16} /> Sair
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <Link to="/login" onClick={() => setOpen(false)} style={{ flex: 1, textDecoration: 'none' }}>
+                  <Button variant="secondary" style={{ width: '100%' }}>Entrar</Button>
+                </Link>
+                <Link to="/cadastro" onClick={() => setOpen(false)} style={{ flex: 1, textDecoration: 'none' }}>
+                  <Button style={{ width: '100%' }}>Cadastrar grátis</Button>
+                </Link>
+              </>
+            )}
           </div>
         </div>
       )}
@@ -602,6 +692,102 @@ function Avaliacoes() {
   )
 }
 
+/* ---------------------------- TOP AVALIADOS ---------------------------- */
+
+function TopAvaliados() {
+  const isMobile = useMediaQuery('(max-width: 1023px)')
+  const [topAvaliados, setTopAvaliados] = useState<PrestadorResponseDto[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    prestadorService.listarTopAvaliados(10)
+      .then(data => {
+        setTopAvaliados(data)
+        setLoading(false)
+      })
+      .catch(() => setLoading(false))
+  }, [])
+
+  return (
+    <section data-anchor style={{ padding: sectionPad(isMobile), backgroundColor: colors.brand[50], borderTop: `1px solid ${colors.border}`, borderBottom: `1px solid ${colors.border}` }}>
+      <div style={container}>
+        <Reveal>
+          <Eyebrow>Destaque</Eyebrow>
+          <h2 style={{ fontSize: isMobile ? 26 : 34, fontWeight: 640, color: colors.gray[900], lineHeight: 1.2, marginBottom: 8 }}>
+            Top 10 melhores prestadores
+          </h2>
+          <p style={{ fontSize: 16, color: colors.gray[500], lineHeight: 1.7, margin: 0, maxWidth: 560 }}>
+            Os profissionais com as melhores avaliações de tutores que já usaram o PetLink.
+          </p>
+        </Reveal>
+
+        <Reveal delay={100} style={{ marginTop: 32 }}>
+          {loading ? (
+            <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(5, 1fr)', gap: 16 }}>
+              {Array.from({ length: 10 }).map((_, i) => (
+                <Skeleton key={i} />
+              ))}
+            </div>
+          ) : topAvaliados.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: 40, color: colors.gray[500] }}>
+              Nenhum profissional avaliado ainda.
+            </div>
+          ) : (
+            <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(5, 1fr)', gap: 16 }}>
+              {topAvaliados.map((p, idx) => (
+                <Link key={p.id} to={`/prestadores/${p.id}`} style={{ textDecoration: 'none', display: 'block', borderRadius: radius.xl, overflow: 'hidden', backgroundColor: colors.white, border: `1px solid ${colors.border}`, transition: 'box-shadow 0.2s ease, transform 0.2s ease, border-color 0.2s ease', boxShadow: shadow.sm }} onMouseEnter={e => { (e.currentTarget as HTMLElement).style.boxShadow = shadow.md; (e.currentTarget as HTMLElement).style.transform = 'translateY(-4px)'; (e.currentTarget as HTMLElement).style.borderColor = colors.brand[300] }} onMouseLeave={e => { (e.currentTarget as HTMLElement).style.boxShadow = shadow.sm; (e.currentTarget as HTMLElement).style.transform = 'none'; (e.currentTarget as HTMLElement).style.borderColor = colors.border }}>
+                  {p.bannerUrl && (
+                    <div style={{ aspectRatio: '4 / 1', width: '100%', backgroundColor: colors.brand[100], overflow: 'hidden' }}>
+                      <img src={`${p.bannerUrl.startsWith('http') ? '' : 'http://localhost:8080'}${p.bannerUrl}`} alt={p.nomePrestador} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', transition: 'transform 0.3s ease' }} onMouseEnter={e => { (e.currentTarget as HTMLElement).style.transform = 'scale(1.05)' }} onMouseLeave={e => { (e.currentTarget as HTMLElement).style.transform = 'none' }} />
+                    </div>
+                  )}
+                  <div style={{ padding: 16 }}>
+                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: 8 }}>
+                      <div style={{ width: 28, height: 28, borderRadius: '50%', backgroundColor: colors.brand[100], display: 'flex', alignItems: 'center', justifyContent: 'center', color: colors.brand[700], fontWeight: 700, fontSize: 12, flexShrink: 0 }}>{idx + 1}</div>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <p style={{ fontSize: 14, fontWeight: 700, color: colors.gray[900], margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.nomePrestador}</p>
+                        <p style={{ fontSize: 11, color: colors.gray[400], margin: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.cidade} - {p.bairro}</p>
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      <StarRating value={Math.round(p.avaliacaoMedia || 0)} size={12} />
+                      <span style={{ fontSize: 13, fontWeight: 600, color: colors.brand[600] }}>{p.avaliacaoMedia?.toFixed(1)}</span>
+                      <Badge tone="green">{p.type}</Badge>
+                    </div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </Reveal>
+
+        <Reveal delay={200} style={{ marginTop: 24, textAlign: 'center' }}>
+          <Link to="/tutor/prestadores" style={{ textDecoration: 'none' }}>
+            <Button variant="secondary" size="lg">Ver todos os profissionais</Button>
+          </Link>
+        </Reveal>
+      </div>
+    </section>
+  )
+}
+
+function Skeleton() {
+  return (
+    <div style={{ borderRadius: radius.xl, overflow: 'hidden', backgroundColor: colors.white, border: `1px solid ${colors.border}`, boxShadow: shadow.sm }}>
+      <div style={{ aspectRatio: '4 / 1', background: `linear-gradient(90deg, ${colors.gray[100]} 25%, ${colors.gray[200]} 50%, ${colors.gray[100]} 75%)`, backgroundSize: '200% 100%', animation: 'skeleton-shimmer 1.5s infinite' }} />
+      <div style={{ padding: 16 }}>
+        <div style={{ height: 18, borderRadius: 4, background: `linear-gradient(90deg, ${colors.gray[100]} 25%, ${colors.gray[200]} 50%, ${colors.gray[100]} 75%)`, backgroundSize: '200% 100%', animation: 'skeleton-shimmer 1.5s infinite', marginBottom: 8, width: '60%' }} />
+        <div style={{ height: 12, borderRadius: 4, background: `linear-gradient(90deg, ${colors.gray[100]} 25%, ${colors.gray[200]} 50%, ${colors.gray[100]} 75%)`, backgroundSize: '200% 100%', animation: 'skeleton-shimmer 1.5s infinite', marginBottom: 8, width: '40%' }} />
+        <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+          <div style={{ height: 14, width: 50, borderRadius: 4, background: `linear-gradient(90deg, ${colors.gray[100]} 25%, ${colors.gray[200]} 50%, ${colors.gray[100]} 75%)`, backgroundSize: '200% 100%', animation: 'skeleton-shimmer 1.5s infinite' }} />
+          <div style={{ height: 14, width: 50, borderRadius: 4, background: `linear-gradient(90deg, ${colors.gray[100]} 25%, ${colors.gray[200]} 50%, ${colors.gray[100]} 75%)`, backgroundSize: '200% 100%', animation: 'skeleton-shimmer 1.5s infinite' }} />
+          <div style={{ height: 14, width: 80, borderRadius: 4, background: `linear-gradient(90deg, ${colors.gray[100]} 25%, ${colors.gray[200]} 50%, ${colors.gray[100]} 75%)`, backgroundSize: '200% 100%', animation: 'skeleton-shimmer 1.5s infinite' }} />
+        </div>
+      </div>
+    </div>
+  )
+}
+
 /* ------------------------------- CONFIANÇA ------------------------------- */
 
 function Confianca() {
@@ -700,6 +886,7 @@ export default function LandingPage() {
       <ComoFunciona />
       <Produto />
       <Servicos />
+      <TopAvaliados />
       <Avaliacoes />
       <Confianca />
       <CTA />
