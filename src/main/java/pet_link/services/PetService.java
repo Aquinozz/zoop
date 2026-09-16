@@ -1,6 +1,7 @@
 package pet_link.services;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +24,7 @@ import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class PetService {
@@ -50,6 +52,7 @@ public class PetService {
 
     @Transactional
     public PetResponseDTO criar(PetRequestDTO dto, String email) {
+        log.info("Criando pet para o usuário {}", email);
         Users current = usuarioAtual(email);
 
         if (!isTutor(current) && !isAdmin(current)) {
@@ -68,6 +71,7 @@ public class PetService {
         pet.setIdade(dto.getIdade());
 
         PetModel petSalvo = repository.save(pet);
+        log.info("Pet criado com sucesso. ID={} tutor={}", petSalvo.getId(), email);
 
         PetResponseDTO response = new PetResponseDTO();
         response.setId(petSalvo.getId());
@@ -85,6 +89,7 @@ public class PetService {
     }
 
     public List<PetResponseDTO> listarTodos(String email) {
+        log.debug("Listando pets para o usuário {}", email);
         Users current = usuarioAtual(email);
         List<PetModel> pets = isAdmin(current)
                 ? repository.findAll()
@@ -106,6 +111,7 @@ public class PetService {
     }
 
     public PetResponseDTO buscarPorId(Long id, String email) {
+        log.debug("Buscando pet ID {} para o usuário {}", id, email);
         petDoAutenticadoOu404(id, email);
         PetModel pet = repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Pet com ID " + id + " não encontrado."));
@@ -127,6 +133,7 @@ public class PetService {
 
     @Transactional
     public PetResponseDTO uploadFoto(Long petId, MultipartFile file, String email) {
+        log.info("Enviando foto para o pet ID {} pelo usuário {}", petId, email);
         petDoAutenticadoOu404(petId, email);
 
         PetModel pet = repository.findById(petId)
@@ -143,6 +150,7 @@ public class PetService {
             String fotoUrl = "/uploads/pets/" + filename;
             pet.setFotoUrl(fotoUrl);
             repository.save(pet);
+            log.info("Foto do pet {} salva em {}", pet.getId(), fotoUrl);
 
             PetResponseDTO response = new PetResponseDTO();
             response.setId(pet.getId());
@@ -156,14 +164,17 @@ public class PetService {
             }
             return response;
         } catch (IOException e) {
+            log.error("Erro ao salvar a foto do pet {}: {}", petId, e.getMessage(), e);
             throw new RuntimeException("Erro ao salvar arquivo de foto.", e);
         }
     }
 
     @Transactional
     public void deletar(Long id, String email) {
+        log.info("Deletando pet ID {} pelo usuário {}", id, email);
         petDoAutenticadoOu404(id, email);
         repository.deleteById(id);
+        log.info("Pet ID {} deletado com sucesso pelo usuário {}", id, email);
     }
 
     private void petDoAutenticadoOu404(Long petId, String email) {

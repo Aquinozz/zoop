@@ -47,6 +47,8 @@ public class PrestadorService {
 
     @Transactional
     public PrestadorResponseDTO criar(PrestadorRequestDTO dto) {
+        log.info("Criando prestador: {}", dto.getNomePrestador());
+
         RolesEntity roleProfissional = rolesRepository.findByNome(UserRole.ROLE_PROFISSIONAL.name())
                 .orElseThrow(() -> new ResourceNotFoundException("Role ROLE_PROFISSIONAL não encontrada no sistema."));
 
@@ -78,10 +80,13 @@ public class PrestadorService {
 
         prestadorRepository.save(prestador);
 
+        log.info("Prestador criado com sucesso. ID={} email={}", prestador.getId(), emailGerado);
+
         return new PrestadorResponseDTO(usuarioSalvo);
     }
 
     public PrestadorResponseDTO buscarPorId(Long id) {
+        log.debug("Buscando prestador pelo usuário ID {}", id);
         Users profissional = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Profissional com ID " + id + " não foi encontrado."));
 
@@ -102,6 +107,7 @@ public class PrestadorService {
     }
 
     public List<PrestadorResponseDTO> listarTopAvaliados(int limit) {
+        log.debug("Listando top {} prestadores avaliados", limit);
         return prestadorRepository.findTopByAvaliacaoMediaDesc(limit).stream()
                 .map(PrestadorResponseDTO::from)
                 .filter(Objects::nonNull)
@@ -110,6 +116,7 @@ public class PrestadorService {
 
     @Transactional
     public PrestadorResponseDTO atualizarPerfil(AtualizarPrestadorDto dto, String email) {
+        log.info("Atualizando perfil do prestador {}", email);
         Users usuario = userRepository.findByEmail(email)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado."));
 
@@ -130,11 +137,13 @@ public class PrestadorService {
         geocodePrestador(prestador, cidade, bairro, dto.getLatitude(), dto.getLongitude());
 
         prestadorRepository.save(prestador);
+        log.info("Perfil do prestador {} atualizado com sucesso", email);
         return new PrestadorResponseDTO(usuario);
     }
 
     @Transactional
     public PrestadorResponseDTO uploadFoto(String email, MultipartFile file) {
+        log.info("Enviando foto para o prestador {}", email);
         Users usuario = userRepository.findByEmail(email)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado."));
 
@@ -146,12 +155,14 @@ public class PrestadorService {
 
         prestador.setFotoUrl("/uploads/prestadores/" + filename);
         prestadorRepository.save(prestador);
+        log.info("Foto do prestador {} salva em {}", prestador.getId(), prestador.getFotoUrl());
 
         return new PrestadorResponseDTO(usuario);
     }
 
     @Transactional
     public PrestadorResponseDTO uploadBanner(String email, MultipartFile file) {
+        log.info("Enviando banner para o prestador {}", email);
         Users usuario = userRepository.findByEmail(email)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado."));
 
@@ -164,12 +175,14 @@ public class PrestadorService {
 
         prestador.setBannerUrl("/uploads/prestadores/banners/" + filename);
         prestadorRepository.save(prestador);
+        log.info("Banner do prestador {} salvo em {}", prestador.getId(), prestador.getBannerUrl());
 
         return new PrestadorResponseDTO(usuario);
     }
 
     @Transactional
     public PrestadorResponseDTO removerBanner(String email) {
+        log.info("Removendo banner do prestador {}", email);
         Users usuario = userRepository.findByEmail(email)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado."));
 
@@ -184,6 +197,7 @@ public class PrestadorService {
             }
             prestador.setBannerUrl(null);
             prestadorRepository.save(prestador);
+            log.info("Banner do prestador {} removido com sucesso", prestador.getId());
         }
 
         return new PrestadorResponseDTO(usuario);
@@ -209,12 +223,15 @@ public class PrestadorService {
         try {
             Files.createDirectories(dir);
             Files.copy(file.getInputStream(), dir.resolve(filename), StandardCopyOption.REPLACE_EXISTING);
+            log.debug("Arquivo salvo: {}", dir.resolve(filename));
         } catch (IOException e) {
+            log.error("Erro ao salvar arquivo {}: {}", filename, e.getMessage(), e);
             throw new RuntimeException("Erro ao salvar arquivo.", e);
         }
     }
 
     public List<PrestadorResponseDTO> listarProximos(double lat, double lng, double raioKm) {
+        log.debug("Buscando prestadores próximos: lat={} lng={} raio={}km", lat, lng, raioKm);
         // 1. Bounding box aproximado (1 deg lat ~ 111km; lon ajusta por cos(lat))
         double latDelta = raioKm / 111.0;
         double lngDelta = raioKm / (111.0 * Math.cos(Math.toRadians(lat)));
@@ -244,7 +261,9 @@ public class PrestadorService {
 
     @Transactional
     public int backfillCoords() {
+        log.info("Iniciando backfill de coordenadas para prestadores sem geolocalização");
         List<PrestadorModel> semCoords = prestadorRepository.findByLatitudeIsNull();
+        log.info("Encontrados {} prestadores sem coordenadas", semCoords.size());
         int atualizados = 0;
 
         for (PrestadorModel p : semCoords) {
@@ -254,9 +273,13 @@ public class PrestadorService {
                 p.setLongitude(coords.get()[1]);
                 prestadorRepository.save(p);
                 atualizados++;
+                log.debug("Coordenadas atualizadas para prestador {}: lat={} lng={}", p.getId(), coords.get()[0], coords.get()[1]);
+            } else {
+                log.warn("Não foi possível geocodificar prestador {} (cidade={}, bairro={})", p.getId(), p.getCidade(), p.getBairro());
             }
         }
 
+        log.info("Backfill concluído. {} prestadores atualizados", atualizados);
         return atualizados;
     }
 
