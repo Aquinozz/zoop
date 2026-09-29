@@ -1,149 +1,253 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Award, Bath, ChevronDown, Dog, Home, MapPin, Search, SlidersHorizontal, Star, Stethoscope } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { LocateFixed, MapPin, Search, SlidersHorizontal, Star, X } from "lucide-react";
 
 import { PublicHeader } from "@/components/zoop/public-header";
-import { PersonAvatar, StatusPill } from "@/components/zoop/ui";
+import { EmptyState, ErrorState, LoadingState, PersonAvatar } from "@/components/zoop/ui";
 import { prestadorService } from "@/lib/services";
-import { prestadorTypeLabels as typeLabels } from "@/lib/format";
+import { serviceCategories } from "@/lib/categories";
+import { formatPrestadorType, formatRating, initialsOf, placeOf, splitServicos } from "@/lib/format";
 import type { PrestadorResponseDto } from "@/lib/types";
 
-const categories = [
-  { label: "Todos os serviços", icon: SlidersHorizontal },
-  { label: "Veterinário", icon: Stethoscope },
-  { label: "Banho e Tosa", icon: Bath },
-  { label: "Pet sitter", icon: Dog },
-  { label: "Hospedagem", icon: Home },
-  { label: "Adestramento", icon: Award },
-];
-
 const tones = ["teal", "rose", "gold", "green"] as const;
+const RAIO_KM = 30;
 
-function initialsOf(name: string) {
-  return name
-    .replace(/^(Dr\.|Dra\.)\s+/i, "")
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join("")
-    .toUpperCase();
+type Sort = "relevancia" | "avaliacao" | "distancia" | "nome";
+
+function normalize(value: string) {
+  return value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
 
-function realRating(value?: number) {
-  if (value == null || value <= 0) return "Novo";
-  return value.toFixed(1).replace(".", ",");
+function categoryFromParams(params: URLSearchParams) {
+  const slug = params.get("categoria");
+  const tipo = params.get("tipo");
+  if (slug && serviceCategories.some((category) => category.slug === slug)) return slug;
+  if (tipo) return serviceCategories.find((category) => category.types.includes(tipo as never))?.slug ?? "";
+  return "";
 }
 
-function placeOf(item: PrestadorResponseDto) {
-  return [item.bairro, item.cidade].filter(Boolean).join(" · ") || "Salvador, BA";
-}
-
-export default function ServicesPage() {
-  const [results, setResults] = useState<Array<{
-    id: number;
-    name: string;
-    initials: string;
-    role: string;
-    rating: string;
-    place: string;
-    price: string;
-    specialties: string[];
-    tone: (typeof tones)[number];
-    href: string;
-  }>>([]);
-  const [query, setQuery] = useState("");
-  const [location, setLocation] = useState("Salvador, BA");
-  const [category, setCategory] = useState("Todos os serviços");
-  const [rating, setRating] = useState(0);
+function ServicesContent() {
+  const params = useSearchParams();
+  const [all, setAll] = useState<PrestadorResponseDto[]>([]);
+  const [nearby, setNearby] = useState<PrestadorResponseDto[] | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const [query, setQuery] = useState(params.get("q") ?? "");
+  const [location, setLocation] = useState(params.get("local") ?? "");
+  const [category, setCategory] = useState(categoryFromParams(params));
+  const [bairros, setBairros] = useState<string[]>([]);
+  const [rating, setRating] = useState(0);
+  const [sort, setSort] = useState<Sort>("relevancia");
+  const [locating, setLocating] = useState(false);
+  const [geoError, setGeoError] = useState("");
 
+  // Mantém os filtros sincronizados quando a URL muda (links do header, atalhos etc.).
   useEffect(() => {
+    /* eslint-disable react-hooks/set-state-in-effect */
+    setQuery(params.get("q") ?? "");
+    setLocation(params.get("local") ?? "");
+    setCategory(categoryFromParams(params));
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [params]);
+
+  const load = useCallback(() => {
     prestadorService
       .listar()
-      .then((list) =>
-        setResults(
-          list.map((item, index) => ({
-            id: item.id,
-            name: item.nomePrestador,
-            initials: initialsOf(item.nomePrestador),
-            role: typeLabels[item.type] ?? item.type,
-            rating: realRating(item.avaliacaoMedia),
-            place: placeOf(item),
-            price: item.horarioFuncionamento ?? "Consulte disponibilidade",
-            specialties: (item.servicos ?? "")
-              .split(",")
-              .map((s) => s.trim())
-              .filter(Boolean),
-            tone: tones[index % tones.length],
-            href: `/profissionais/armando?id=${item.id}`,
-          }))
-        )
-      )
-      .catch(() => setResults([]))
+      .then((data) => {
+        setAll(data);
+        setError(false);
+      })
+      .catch(() => setError(true))
       .finally(() => setLoading(false));
   }, []);
 
-  const visible = useMemo(() => results.filter((item) => {
-    const search = `${item.name} ${item.role} ${item.specialties.join(" ")} ${item.place}`.toLowerCase();
-    const queryMatch = search.includes(query.toLowerCase());
-    const categoryMatch =
-      category === "Todos os serviços" ||
-      (category === "Veterinário"
-        ? item.role.toLowerCase().includes("veterin")
-        : category === "Banho e Tosa"
-        ? item.role.toLowerCase().includes("banho")
-        : category === "Pet sitter"
-        ? item.role.toLowerCase().includes("sitter")
-        : category === "Hospedagem"
-        ? item.role.toLowerCase().includes("hospedagem") ||
-          item.role.toLowerCase().includes("creche")
-        : item.role.toLowerCase().includes(category.toLowerCase()));
-    const ratingMatch = Number(item.rating.replace(",", ".").replace("Novo", "0")) >= rating;
-    return queryMatch && categoryMatch && ratingMatch;
-  }), [category, query, rating, results]);
+  useEffect(load, [load]);
 
+  // Só dispara callbacks assíncronos, então pode ser chamada direto de um efeito.
+  const requestNearby = useCallback(() => {
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        prestadorService
+          .listarProximos(position.coords.latitude, position.coords.longitude, RAIO_KM)
+          .then((list) => {
+            setNearby(list);
+            setSort("distancia");
+            setGeoError("");
+          })
+          .catch(() => setGeoError("Não foi possível buscar profissionais próximos."))
+          .finally(() => setLocating(false));
+      },
+      () => {
+        setLocating(false);
+        setGeoError("Permita o acesso à localização para ver profissionais perto de você.");
+      },
+      { enableHighAccuracy: false, timeout: 10000 },
+    );
+  }, []);
+
+  const geoSupported = typeof navigator !== "undefined" && "geolocation" in navigator;
+
+  function locateMe() {
+    if (!geoSupported) {
+      setGeoError("Seu navegador não permite obter a localização.");
+      return;
+    }
+    setGeoError("");
+    setLocating(true);
+    requestNearby();
+  }
+
+  useEffect(() => {
+    if (params.get("perto") === "1" && "geolocation" in navigator) requestNearby();
+  }, [params, requestNearby]);
+
+  function stopNearby() {
+    setNearby(null);
+    if (sort === "distancia") setSort("relevancia");
+  }
+
+  const source = nearby ?? all;
+
+  const availableBairros = useMemo(
+    () => Array.from(new Set(source.map((item) => item.bairro?.trim()).filter(Boolean) as string[])).sort((a, b) => a.localeCompare(b, "pt-BR")),
+    [source],
+  );
+
+  const visible = useMemo(() => {
+    const activeCategory = serviceCategories.find((item) => item.slug === category);
+    const terms = normalize(query.trim()).split(/\s+/).filter(Boolean);
+    const place = normalize(location.trim());
+    const filtered = source.filter((item) => {
+      const haystack = normalize(`${item.nomePrestador} ${formatPrestadorType(item.type)} ${item.servicos ?? ""} ${item.descricao ?? ""}`);
+      const placeText = normalize(`${item.bairro ?? ""} ${item.cidade ?? ""}`);
+      return (
+        terms.every((term) => haystack.includes(term)) &&
+        (!place || place.split(/[,\s]+/).filter((part) => part.length > 2).some((part) => placeText.includes(part))) &&
+        (!activeCategory || activeCategory.types.includes(item.type)) &&
+        (!bairros.length || (item.bairro && bairros.includes(item.bairro.trim()))) &&
+        (item.avaliacaoMedia ?? 0) >= rating
+      );
+    });
+    const sorted = [...filtered];
+    if (sort === "avaliacao") sorted.sort((a, b) => (b.avaliacaoMedia ?? 0) - (a.avaliacaoMedia ?? 0));
+    if (sort === "distancia") sorted.sort((a, b) => (a.distanciaKm ?? Infinity) - (b.distanciaKm ?? Infinity));
+    if (sort === "nome") sorted.sort((a, b) => a.nomePrestador.localeCompare(b.nomePrestador, "pt-BR"));
+    return sorted;
+  }, [bairros, category, location, query, rating, sort, source]);
+
+  function clearFilters() {
+    setCategory("");
+    setRating(0);
+    setQuery("");
+    setLocation("");
+    setBairros([]);
+  }
+
+  return (
+    <main className="zoop-discovery zoop-stagger">
+      <header className="zoop-discovery__intro zoop-reveal">
+        <div><span className="zoop-eyebrow">Rede verificada</span><h1>Encontre o cuidado <strong>ideal</strong></h1><p>Profissionais e serviços para o seu pet.</p></div>
+        <form onSubmit={(event) => event.preventDefault()} role="search">
+          <label><Search /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Nome, serviço ou especialidade" aria-label="Buscar por nome, serviço ou especialidade" /></label>
+          <label><MapPin /><input value={location} onChange={(event) => setLocation(event.target.value)} placeholder="Cidade ou bairro" aria-label="Cidade ou bairro" /></label>
+          <button className="zoop-primary-button" type="submit">Buscar</button>
+        </form>
+      </header>
+
+      <div className="zoop-category-row zoop-reveal">
+        <button className={!category ? "is-active" : ""} type="button" onClick={() => setCategory("")}><SlidersHorizontal />Todos os serviços</button>
+        {serviceCategories.map(({ slug, label, icon: Icon }) => (
+          <button className={category === slug ? "is-active" : ""} type="button" onClick={() => setCategory(category === slug ? "" : slug)} key={slug}><Icon />{label}</button>
+        ))}
+      </div>
+
+      <div className="zoop-discovery-layout">
+        <aside className="zoop-panel zoop-discovery-filters zoop-reveal">
+          <div className="zoop-panel__heading"><h2>Filtros</h2><SlidersHorizontal /></div>
+          <fieldset><legend>Tipo de serviço</legend>{serviceCategories.map(({ slug, label }) => <label key={slug}><input type="checkbox" checked={category === slug} onChange={() => setCategory(category === slug ? "" : slug)} />{label}</label>)}</fieldset>
+          {availableBairros.length > 0 && (
+            <fieldset>
+              <legend>Bairro</legend>
+              {availableBairros.map((bairro) => (
+                <label key={bairro}>
+                  <input type="checkbox" checked={bairros.includes(bairro)} onChange={() => setBairros((current) => current.includes(bairro) ? current.filter((item) => item !== bairro) : [...current, bairro])} />
+                  {bairro}
+                </label>
+              ))}
+            </fieldset>
+          )}
+          <fieldset><legend>Avaliação</legend>{[3, 4, 4.5].map((value) => <button className={rating === value ? "is-active" : ""} type="button" onClick={() => setRating(rating === value ? 0 : value)} key={value}><Star fill="currentColor" /> {String(value).replace(".", ",")} ou mais</button>)}</fieldset>
+          <button className="zoop-text-button" type="button" onClick={clearFilters}>Limpar filtros</button>
+        </aside>
+
+        <section className="zoop-discovery-results zoop-reveal">
+          <div className={`zoop-panel zoop-nearby-banner ${nearby ? "is-active" : ""}`}>
+            <span className="zoop-nearby-banner__icon"><LocateFixed /></span>
+            <div>
+              <strong>{nearby ? `Mostrando profissionais em até ${RAIO_KM} km de você` : "Quer ver quem está mais perto?"}</strong>
+              <small>{geoError || (nearby ? "Resultados ordenados pela distância." : "Usamos sua localização apenas para esta busca.")}</small>
+            </div>
+            {nearby ? (
+              <button className="zoop-secondary-button" type="button" onClick={stopNearby}><X /> Ver todos</button>
+            ) : (
+              <button className="zoop-primary-button" type="button" onClick={locateMe} disabled={locating}><MapPin /> {locating ? "Localizando..." : "Perto de mim"}</button>
+            )}
+          </div>
+
+          <div className="zoop-results-heading">
+            <h2>{loading ? "Carregando profissionais..." : `${visible.length} ${visible.length === 1 ? "resultado encontrado" : "resultados encontrados"}`}</h2>
+            <select className="zoop-select" value={sort} onChange={(event) => setSort(event.target.value as Sort)} aria-label="Ordenar resultados">
+              <option value="relevancia">Mais relevantes</option>
+              <option value="avaliacao">Melhor avaliados</option>
+              <option value="nome">Nome (A–Z)</option>
+              {nearby && <option value="distancia">Mais próximos</option>}
+            </select>
+          </div>
+
+          {loading && <div className="zoop-panel"><LoadingState label="Carregando profissionais..." /></div>}
+          {error && !loading && <div className="zoop-panel"><ErrorState message="Não foi possível carregar os profissionais." onRetry={() => { setLoading(true); load(); }} /></div>}
+          {!loading && !error && visible.length === 0 && (
+            <div className="zoop-panel">
+              <EmptyState
+                title="Nenhum profissional encontrado"
+                description="Tente outro termo de busca ou limpe os filtros."
+                action={<button className="zoop-secondary-button" type="button" onClick={clearFilters}>Limpar filtros</button>}
+              />
+            </div>
+          )}
+          {!loading && visible.map((item, index) => {
+            const specialties = splitServicos(item.servicos);
+            return (
+              <article className="zoop-panel zoop-result-card" key={item.id}>
+                <PersonAvatar initials={initialsOf(item.nomePrestador)} name={item.nomePrestador} tone={tones[index % tones.length]} size="lg" photoUrl={item.fotoUrl} />
+                <div className="zoop-result-card__main">
+                  <h3>{item.nomePrestador}</h3>
+                  <p>{formatPrestadorType(item.type)}</p>
+                  <span><Star fill="currentColor" /> {formatRating(item.avaliacaoMedia)} <b>•</b> <MapPin /> {placeOf(item)}</span>
+                  {item.distanciaKm != null && <small className="zoop-distance">{item.distanciaKm.toFixed(1).replace(".", ",")} km de você</small>}
+                </div>
+                <div className="zoop-specialty-list">{specialties.slice(0, 4).map((specialty) => <span key={specialty}>{specialty}</span>)}</div>
+                <div className="zoop-result-card__schedule"><small>Horário de atendimento</small><strong>{item.horarioFuncionamento || "Não informado"}</strong></div>
+                <div className="zoop-result-card__price"><small>Avaliação</small><strong>{formatRating(item.avaliacaoMedia)}</strong><Link className="zoop-primary-button" href={`/profissionais/${item.id}`}>Ver perfil</Link></div>
+              </article>
+            );
+          })}
+        </section>
+      </div>
+    </main>
+  );
+}
+
+export default function ServicesPage() {
   return (
     <div className="zoop-public-page">
       <PublicHeader />
-      <main className="zoop-discovery zoop-stagger">
-        <header className="zoop-discovery__intro zoop-reveal"><div><span className="zoop-eyebrow">Rede verificada</span><h1>Encontre o cuidado <strong>ideal</strong></h1><p>Serviços confiáveis perto de você.</p></div><form onSubmit={(event) => event.preventDefault()}><label><Search /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Serviço ou especialidade" /></label><label><MapPin /><input value={location} onChange={(event) => setLocation(event.target.value)} /></label><button className="zoop-primary-button" type="submit">Buscar</button></form></header>
-
-        <div className="zoop-category-row zoop-reveal">{categories.map(({ label, icon: Icon }) => <button className={category === label ? "is-active" : ""} type="button" onClick={() => setCategory(label)} key={label}><Icon />{label}</button>)}</div>
-
-        <div className="zoop-discovery-layout">
-          <aside className="zoop-panel zoop-discovery-filters zoop-reveal">
-            <div className="zoop-panel__heading"><h2>Filtros</h2><SlidersHorizontal /></div>
-            <fieldset><legend>Tipo de serviço</legend>{categories.slice(1).map(({ label }) => <label key={label}><input type="checkbox" checked={category === label} onChange={() => setCategory(category === label ? "Todos os serviços" : label)} />{label}</label>)}</fieldset>
-            <fieldset><legend>Bairro</legend>{["Pituba", "Itaigara", "Rio Vermelho", "Graça"].map((place) => <label key={place}><input type="checkbox" />{place}</label>)}</fieldset>
-            <fieldset><legend>Avaliação</legend>{[4, 4.5, 4.8].map((value) => <button className={rating === value ? "is-active" : ""} type="button" onClick={() => setRating(rating === value ? 0 : value)} key={value}><Star fill="currentColor" /> {String(value).replace(".", ",")} ou mais</button>)}</fieldset>
-            <button className="zoop-text-button" type="button" onClick={() => { setCategory("Todos os serviços"); setRating(0); setQuery(""); }}>Limpar filtros</button>
-          </aside>
-
-          <section className="zoop-discovery-results zoop-reveal">
-            <div className="zoop-map-card" aria-label="Mapa ilustrativo de Salvador com profissionais próximos">
-              <div className="zoop-map-lines" aria-hidden="true" />
-              {["18% 65%", "41% 43%", "62% 30%", "78% 55%"].map((position, index) => { const [left, top] = position.split(" "); return <span className="zoop-map-pin" style={{ left, top }} key={position}><MapPin /><i>{index + 1}</i></span>; })}
-              <div><MapPin /><span>Buscando em<strong>{location}</strong></span></div>
-            </div>
-            <div className="zoop-results-heading"><h2>{loading ? "Carregando profissionais..." : `${visible.length} resultados encontrados`}</h2><button type="button">Mais relevantes <ChevronDown /></button></div>
-            {visible.length === 0 && !loading && (
-              <div className="zoop-panel zoop-empty-state zoop-reveal"><h3>Nenhum profissional encontrado</h3><p>Tente outro termo de busca ou limpe os filtros.</p></div>
-            )}
-            {visible.map((item) => (
-              <article className="zoop-panel zoop-result-card" key={item.id}>
-                <PersonAvatar initials={item.initials} name={item.name} tone={item.tone} size="lg" />
-                <div className="zoop-result-card__main"><h3>{item.name}</h3><p>{item.role}</p><span><Star fill="currentColor" /> {item.rating} <b>•</b> <MapPin /> {item.place}</span><StatusPill>Disponível hoje</StatusPill></div>
-                <div className="zoop-specialty-list">{item.specialties.slice(0, 4).map((specialty) => <span key={specialty}>{specialty}</span>)}</div>
-                <div className="zoop-result-card__schedule"><small>Horário de atendimento</small><strong>{item.price}</strong></div>
-                <div className="zoop-result-card__price"><small>Profissional Zoop</small><strong>Avaliação {item.rating}</strong><Link className="zoop-primary-button" href={item.href}>Ver perfil</Link></div>
-              </article>
-            ))}
-          </section>
-        </div>
-      </main>
+      <Suspense fallback={<LoadingState />}>
+        <ServicesContent />
+      </Suspense>
     </div>
   );
 }
