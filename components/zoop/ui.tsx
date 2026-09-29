@@ -2,7 +2,7 @@
 
 import type { CSSProperties, HTMLAttributes, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
-import { Check, PawPrint } from "lucide-react";
+import { AlertCircle, Check, PawPrint, X } from "lucide-react";
 
 export function PageIntro({
   eyebrow,
@@ -46,12 +46,20 @@ export function PersonAvatar({
   name,
   tone = "green",
   size = "md",
+  photoUrl,
 }: {
   initials: string;
   name: string;
   tone?: "green" | "gold" | "teal" | "rose";
   size?: "sm" | "md" | "lg";
+  photoUrl?: string | null;
 }) {
+  if (photoUrl) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img className={`zoop-avatar zoop-avatar--${size} zoop-avatar--photo`} src={photoUrl} alt={name} />
+    );
+  }
   return (
     <span className={`zoop-avatar zoop-avatar--${tone} zoop-avatar--${size}`} role="img" aria-label={name}>
       {initials}
@@ -59,7 +67,23 @@ export function PersonAvatar({
   );
 }
 
-export function PetAvatar({ size = "md", className = "", name }: { size?: "sm" | "md" | "lg" | "hero"; className?: string; name?: string }) {
+export function PetAvatar({
+  size = "md",
+  className = "",
+  name,
+  photoUrl,
+}: {
+  size?: "sm" | "md" | "lg" | "hero";
+  className?: string;
+  name?: string;
+  photoUrl?: string | null;
+}) {
+  if (photoUrl) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img className={`zoop-pet-avatar zoop-pet-avatar--${size} zoop-pet-avatar--photo ${className}`.trim()} src={photoUrl} alt={name ? `Foto de ${name}` : "Foto do pet"} />
+    );
+  }
   return (
     <span className={`zoop-pet-avatar zoop-pet-avatar--${size} ${className}`.trim()} role="img" aria-label={name ? `Foto de ${name}` : "Sem foto cadastrada"}>
       <span />
@@ -141,13 +165,87 @@ export function IconBadge({ children }: { children: ReactNode }) {
   return <span className="zoop-icon-badge">{children}</span>;
 }
 
-export function EmptyState({ title, description }: { title: string; description: string }) {
+export function EmptyState({
+  title,
+  description,
+  action,
+  icon,
+}: {
+  title: string;
+  description?: string;
+  action?: ReactNode;
+  icon?: ReactNode;
+}) {
   return (
     <div className="zoop-empty-state">
-      <span><PawPrint /></span>
+      <span>{icon ?? <PawPrint />}</span>
       <h3>{title}</h3>
-      <p>{description}</p>
+      {description && <p>{description}</p>}
+      {action}
     </div>
+  );
+}
+
+export function LoadingState({ label = "Carregando..." }: { label?: string }) {
+  return (
+    <div className="zoop-state zoop-state--loading" role="status" aria-live="polite">
+      <span className="zoop-dashboard-loading__spinner" aria-hidden="true" />
+      {label}
+    </div>
+  );
+}
+
+export function ErrorState({
+  message = "Não foi possível carregar os dados.",
+  onRetry,
+}: {
+  message?: string;
+  onRetry?: () => void;
+}) {
+  return (
+    <div className="zoop-state zoop-state--error" role="alert">
+      <AlertCircle aria-hidden="true" />
+      <span>{message}</span>
+      {onRetry && <button className="zoop-text-button" type="button" onClick={onRetry}>Tentar novamente</button>}
+    </div>
+  );
+}
+
+export function Modal({
+  onClose,
+  labelledBy,
+  className = "",
+  children,
+}: {
+  onClose: () => void;
+  labelledBy?: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  return (
+    <div className="zoop-modal-layer" role="presentation" onMouseDown={onClose}>
+      <div className={`zoop-modal ${className}`.trim()} role="dialog" aria-modal="true" aria-labelledby={labelledBy} onMouseDown={(event) => event.stopPropagation()}>
+        <button className="zoop-modal__close" type="button" onClick={onClose} aria-label="Fechar"><X /></button>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function StarRating({ value, max = 5 }: { value: number; max?: number }) {
+  const filled = Math.round(Math.max(0, Math.min(max, value)));
+  return (
+    <span className="zoop-stars" aria-label={`${value.toFixed(1).replace(".", ",")} de ${max} estrelas`}>
+      {"★".repeat(filled)}<span className="zoop-stars__empty">{"★".repeat(max - filled)}</span>
+    </span>
   );
 }
 

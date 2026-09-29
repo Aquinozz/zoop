@@ -20,11 +20,19 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+let onUnauthorized: (() => void) | null = null;
+
+export function setUnauthorizedHandler(handler: (() => void) | null) {
+  onUnauthorized = handler;
+}
+
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error?.response?.status === 401 && typeof window !== "undefined") {
+    const isLogin = String(error?.config?.url ?? "").includes("/auth/login");
+    if (error?.response?.status === 401 && !isLogin && typeof window !== "undefined") {
       localStorage.removeItem(TOKEN_KEY);
+      onUnauthorized?.();
     }
     return Promise.reject(error);
   }

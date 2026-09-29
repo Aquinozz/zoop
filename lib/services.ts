@@ -57,14 +57,24 @@ export const prestadorService = {
     api
       .get<PrestadorResponseDto[]>(`/prestadores/top-avaliados?limit=${limit}`)
       .then((r) => r.data),
+  uploadFoto: (file: File) => uploadArquivo("/prestadores/upload-foto", file),
+  uploadBanner: (file: File) => uploadArquivo("/prestadores/upload-banner", file),
+  removerBanner: () =>
+    api.delete<PrestadorResponseDto>("/prestadores/banner").then((r) => r.data),
 };
+
+function uploadArquivo(path: string, file: File) {
+  const form = new FormData();
+  form.append("file", file);
+  return api.post<PrestadorResponseDto>(path, form).then((r) => r.data);
+}
 
 export const agendamentoService = {
   listar: () =>
     api.get<AgendamentoResponseDto[]>("/appointment").then((r) => r.data),
   criar: (data: AgendamentoRequestDto) =>
     api.post<AgendamentoResponseDto>("/appointment", data).then((r) => r.data),
-  atualizar: (id: number, data: AgendamentoRequestDto) =>
+  atualizar: (id: number, data: Partial<AgendamentoRequestDto>) =>
     api
       .put<AgendamentoResponseDto>(`/appointment/${id}`, data)
       .then((r) => r.data),

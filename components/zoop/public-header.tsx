@@ -3,17 +3,17 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Heart, MapPin, Menu, Search, UserRound, X } from "lucide-react";
+import { MapPin, Menu, Search, UserRound, X } from "lucide-react";
 
 import { ZoopLogo } from "./brand";
-import { useAuth } from "@/lib/auth";
+import { dashboardPathFor, useAuth } from "@/lib/auth";
 
 export function PublicHeader({ compact = false }: { compact?: boolean }) {
   const router = useRouter();
   const { isAuthenticated, user } = useAuth();
   const [query, setQuery] = useState("");
   const [menu, setMenu] = useState(false);
-  const dashboardPath = user?.role === "ROLE_PROFISSIONAL" ? "/profissional" : "/tutor";
+  const dashboardPath = dashboardPathFor(user?.role);
 
   function search(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -29,8 +29,7 @@ export function PublicHeader({ compact = false }: { compact?: boolean }) {
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="O que você procura para o seu pet?" aria-label="Pesquisar na Zoop" />
         </form>
         <div className="zoop-public-actions">
-          <Link href="/servicos" aria-label="Localização"><MapPin /></Link>
-          <Link href="/servicos?favoritos=1" aria-label="Favoritos"><Heart /></Link>
+          <Link href="/servicos?perto=1" aria-label="Profissionais perto de mim"><MapPin /></Link>
           <Link href={isAuthenticated ? dashboardPath : "/entrar"} aria-label="Minha conta"><UserRound /></Link>
           <button className="zoop-mobile-toggle" type="button" onClick={() => setMenu((value) => !value)} aria-label={menu ? "Fechar menu" : "Abrir menu"}>{menu ? <X /> : <Menu />}</button>
         </div>
@@ -39,8 +38,8 @@ export function PublicHeader({ compact = false }: { compact?: boolean }) {
         <nav aria-label="Navegação principal">
           <Link href="/">Início</Link>
           <Link href="/servicos">Serviços</Link>
-          <Link href="/servicos?tipo=clinica">Clínicas</Link>
-          <Link href="/servicos?tipo=profissional">Profissionais</Link>
+          <Link href="/servicos?tipo=CLINICA_VETERINARIA">Clínicas</Link>
+          <Link href="/servicos?tipo=VETERINARIO">Veterinários</Link>
           <Link href="/#cuidados">Cuidados</Link>
         </nav>
         <Link className="zoop-primary-button zoop-primary-button--small" href={isAuthenticated ? dashboardPath : "/entrar"}>
