@@ -2,16 +2,19 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
+  useEffect,
   useState,
   type ReactNode,
 } from "react";
-import { TOKEN_KEY } from "./api";
+import { setUnauthorizedHandler, TOKEN_KEY } from "./api";
 import type { UserRole } from "./types";
 
 export interface AuthUser {
   email: string;
   role: UserRole;
+  exp?: number;
 }
 
 interface AuthContextData {
@@ -33,39 +36,85 @@ interface AuthContextData {
 
 const AuthContext = createContext<AuthContextData | undefined>(undefined);
 
+const STORAGE_KEYS = {
+  tutorId: "zoop_tutor_id",
+  prestadorId: "zoop_prestador_id",
+  nome: "zoop_nome",
+  fotoUrl: "zoop_foto_url",
+};
+
 function parseToken(token: string): AuthUser | null {
   try {
-    const base64 = token.split(".")[1];
+    const base64 = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
     const payload = JSON.parse(atob(base64));
     const role = (payload.roles?.[0] ?? payload.role) as UserRole;
-    return { email: payload.sub, role };
+    return { email: payload.sub, role, exp: payload.exp };
   } catch {
     return null;
   }
 }
 
-function readStored(key: string): string | null {
-  if (typeof window === "undefined") return null;
-  return localStorage.getItem(key);
+function isExpired(user: AuthUser | null) {
+  return !user || (user.exp != null && user.exp * 1000 <= Date.now());
+}
+
+export function dashboardPathFor(role?: UserRole | null) {
+  return role === "ROLE_PROFISSIONAL" || role === "ROLE_ADMIN" ? "/profissional" : "/tutor";
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [token, setToken] = useState<string | null>(() => readStored(TOKEN_KEY));
-  const [user, setUser] = useState<AuthUser | null>(() => {
-    const storedToken = readStored(TOKEN_KEY);
-    return storedToken ? parseToken(storedToken) : null;
-  });
-  const [tutorId, setTutorIdState] = useState<number | null>(() => {
-    const stored = readStored("zoop_tutor_id");
-    return stored ? Number(stored) : null;
-  });
-  const [prestadorId, setPrestadorIdState] = useState<number | null>(() => {
-    const stored = readStored("zoop_prestador_id");
-    return stored ? Number(stored) : null;
-  });
-  const [nome, setNomeState] = useState<string | null>(() => readStored("zoop_nome"));
-  const [fotoUrl, setFotoUrlState] = useState<string | null>(() => readStored("zoop_foto_url"));
-  const isHydrated = typeof window !== "undefined";
+  const [token, setToken] = useState<string | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [tutorId, setTutorIdState] = useState<number | null>(null);
+  const [prestadorId, setPrestadorIdState] = useState<number | null>(null);
+  const [nome, setNomeState] = useState<string | null>(null);
+  const [fotoUrl, setFotoUrlState] = useState<string | null>(null);
+  const [isHydrated, setIsHydrated] = useState(false);
+
+  const signOut = useCallback(() => {
+    localStorage.removeItem(TOKEN_KEY);
+    Object.values(STORAGE_KEYS).forEach((key) => localStorage.removeItem(key));
+    setToken(null);
+    setUser(null);
+    setTutorIdState(null);
+    setPrestadorIdState(null);
+    setNomeState(null);
+    setFotoUrlState(null);
+  }, []);
+
+  // Lê a sessão só no cliente, depois da hidratação, para o HTML do SSR bater com o primeiro render.
+  useEffect(() => {
+    const storedToken = localStorage.getItem(TOKEN_KEY);
+    const parsed = storedToken ? parseToken(storedToken) : null;
+    if (storedToken && !isExpired(parsed)) {
+      const storedTutor = localStorage.getItem(STORAGE_KEYS.tutorId);
+      const storedPrestador = localStorage.getItem(STORAGE_KEYS.prestadorId);
+      /* eslint-disable react-hooks/set-state-in-effect */
+      setToken(storedToken);
+      setUser(parsed);
+      setTutorIdState(storedTutor ? Number(storedTutor) : null);
+      setPrestadorIdState(storedPrestador ? Number(storedPrestador) : null);
+      setNomeState(localStorage.getItem(STORAGE_KEYS.nome));
+      setFotoUrlState(localStorage.getItem(STORAGE_KEYS.fotoUrl));
+    } else if (storedToken) {
+      signOut();
+    }
+    setIsHydrated(true);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [signOut]);
+
+  useEffect(() => {
+    setUnauthorizedHandler(signOut);
+    return () => setUnauthorizedHandler(null);
+  }, [signOut]);
+
+  // Expira a sessão no cliente quando o JWT vence (o backend não devolve 401 limpo para token vencido).
+  useEffect(() => {
+    if (!user?.exp) return;
+    const remaining = user.exp * 1000 - Date.now();
+    const timer = window.setTimeout(signOut, Math.max(0, Math.min(remaining, 2 ** 31 - 1)));
+    return () => window.clearTimeout(timer);
+  }, [user, signOut]);
 
   const signIn = (newToken: string) => {
     localStorage.setItem(TOKEN_KEY, newToken);
@@ -73,35 +122,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(parseToken(newToken));
   };
 
-  const signOut = () => {
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem("zoop_tutor_id");
-    localStorage.removeItem("zoop_prestador_id");
-    localStorage.removeItem("zoop_nome");
-    localStorage.removeItem("zoop_foto_url");
-    setToken(null);
-    setUser(null);
-    setTutorIdState(null);
-    setPrestadorIdState(null);
-    setNomeState(null);
-    setFotoUrlState(null);
-  };
-
   const setTutorId = (id: number) => {
-    localStorage.setItem("zoop_tutor_id", String(id));
+    localStorage.setItem(STORAGE_KEYS.tutorId, String(id));
     setTutorIdState(id);
   };
   const setPrestadorId = (id: number) => {
-    localStorage.setItem("zoop_prestador_id", String(id));
+    localStorage.setItem(STORAGE_KEYS.prestadorId, String(id));
     setPrestadorIdState(id);
   };
   const setNome = (value: string) => {
-    localStorage.setItem("zoop_nome", value);
+    localStorage.setItem(STORAGE_KEYS.nome, value);
     setNomeState(value);
   };
   const setFotoUrl = (url: string | null) => {
-    if (url) localStorage.setItem("zoop_foto_url", url);
-    else localStorage.removeItem("zoop_foto_url");
+    if (url) localStorage.setItem(STORAGE_KEYS.fotoUrl, url);
+    else localStorage.removeItem(STORAGE_KEYS.fotoUrl);
     setFotoUrlState(url);
   };
 
