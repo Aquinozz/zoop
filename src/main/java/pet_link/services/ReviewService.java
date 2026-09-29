@@ -113,6 +113,8 @@ public class ReviewService {
             throw new ForbiddenException("Usuário sem permissão para listar avaliações.");
         }
 
+        log.info("Listando todas as avaliações");
+
         return reviews.stream()
                 .map(ReviewResponseDTO::new)
                 .toList();
