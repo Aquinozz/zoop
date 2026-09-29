@@ -4,9 +4,10 @@ export const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "/api";
 
 export const TOKEN_KEY = "zoop_token";
 
+// Sem Content-Type fixo: o axios usa JSON para objetos e multipart para FormData.
+// Forçar application/json fazia o FormData dos uploads ser serializado como JSON.
 export const api = axios.create({
   baseURL: API_BASE,
-  headers: { "Content-Type": "application/json" },
 });
 
 api.interceptors.request.use((config) => {
