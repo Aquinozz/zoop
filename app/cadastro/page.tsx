@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { BriefcaseMedical, Eye, EyeOff, LockKeyhole, Mail, Mailbox, PawPrint, ShieldCheck, User } from "lucide-react";
+import { errorMessage } from "@/lib/format";
 
 import { ZoopLogo } from "@/components/zoop/brand";
 import { authService } from "@/lib/services";
@@ -43,8 +44,7 @@ export default function CadastroPage() {
       setFotoUrl(me.fotoUrl ?? null);
       router.push("/tutor");
     } catch (err: unknown) {
-      const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
-      setError(message ?? "Não foi possível criar sua conta. Verifique os dados e tente novamente.");
+      setError(errorMessage(err, "Não foi possível criar sua conta. Verifique os dados e tente novamente."));
       setLoading(false);
     }
   }
@@ -83,18 +83,15 @@ export default function CadastroPage() {
               <button className={`zoop-primary-button zoop-login-submit ${loading ? "is-loading" : ""}`} type="submit" disabled={loading}><span>{loading ? "Criando conta..." : "Criar conta"}</span><i /></button>
             </>
           ) : (
-            <div style={{ marginTop: 6, padding: 16, background: "#f6f8f4", border: "1px solid var(--zoop-border)", borderRadius: 12, display: "grid", gap: 10 }}>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontWeight: 700, color: "var(--zoop-ink)", fontSize: ".85rem" }}>
-                <Mailbox size={18} /> Cadastro de prestadores é feito pela nossa equipe
-              </span>
-              <p style={{ margin: 0, fontSize: ".78rem", color: "var(--zoop-muted)", lineHeight: 1.55 }}>
-                Pra garantir a qualidade da rede Zoop, novas clínicas e profissionais são cadastrados diretamente pela nossa equipe, não por autoatendimento. Se você é um profissional ou clínica e quer fazer parte da Zoop, entre em contato com a gente que a equipe finaliza seu cadastro.
-              </p>
+            <div className="zoop-info-box">
+              <strong><Mailbox /> Cadastro de profissionais é feito pela equipe Zoop</strong>
+              <p>Para garantir a qualidade da rede, clínicas e profissionais são cadastrados pela nossa equipe. Depois do cadastro você recebe o acesso e pode completar seu perfil, serviços, foto e horários direto no painel.</p>
+              <p>Já recebeu seu acesso? <Link href="/entrar">Entre na sua conta</Link>.</p>
             </div>
           )}
 
           <div className="zoop-login-divider"><span>ou</span></div>
-          <p className="zoop-create-account">Já tenho conta <Link href="/entrar" style={{ color: "#4e951f", fontWeight: 750, textDecoration: "none" }}>Entrar</Link></p>
+          <p className="zoop-create-account">Já tenho conta <Link href="/entrar">Entrar</Link></p>
           <small><ShieldCheck /> Seus dados são protegidos por criptografia.</small>
         </form>
       </section>

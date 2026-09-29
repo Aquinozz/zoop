@@ -2,20 +2,15 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  Award,
-  Bath,
   ChevronRight,
-  Dog,
-  Heart,
-  House,
   MapPin,
   Menu,
   PawPrint,
   Search,
   Star,
-  Stethoscope,
   UserRound,
   X,
 } from "lucide-react";
@@ -23,59 +18,30 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useAuth } from "@/lib/auth";
+import { dashboardPathFor, useAuth } from "@/lib/auth";
+import { serviceCategories } from "@/lib/categories";
 import { prestadorService } from "@/lib/services";
-import { formatPrestadorType } from "@/lib/format";
+import { formatPrestadorType, formatRating, initialsOf } from "@/lib/format";
 import type { PrestadorResponseDto } from "@/lib/types";
-
-const services = [
-  { label: "Veterinário", icon: Stethoscope },
-  { label: "Banho & Tosa", icon: Bath },
-  { label: "Pet sitter", icon: Dog },
-  { label: "Hotel para pets", icon: House },
-  { label: "Adestramento", icon: Award },
-];
-
-function initialsOf(name: string) {
-  return name
-    .replace(/^(Dr\.|Dra\.)\s+/i, "")
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join("")
-    .toUpperCase();
-}
-
-function scrollToSection(id: string) {
-  document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-}
 
 export default function Home() {
   const router = useRouter();
   const { isAuthenticated, user } = useAuth();
-  const dashboardPath = user?.role === "ROLE_PROFISSIONAL" ? "/profissional" : "/tutor";
-  const [favorite, setFavorite] = useState(false);
+  const dashboardPath = dashboardPathFor(user?.role);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [search, setSearch] = useState("");
   const [serviceQuery, setServiceQuery] = useState("");
-  const [location, setLocation] = useState("Salvador, BA");
-  const [notice, setNotice] = useState("");
-  const [professionals, setProfessionals] = useState<PrestadorResponseDto[]>([]);
+  const [location, setLocation] = useState("");
+  const [professionals, setProfessionals] = useState<PrestadorResponseDto[] | null>(null);
 
   useEffect(() => {
-    prestadorService.listarTopAvaliados(2).then(setProfessionals).catch(() => {});
+    prestadorService.listarTopAvaliados(3).then(setProfessionals).catch(() => setProfessionals([]));
   }, []);
-
-  function showNotice(message: string) {
-    setNotice(message);
-    window.setTimeout(() => setNotice(""), 2800);
-  }
 
   function submitTopSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const term = search.trim();
-    showNotice(term ? `Buscando por “${term}”` : "Digite algo para iniciar a busca.");
+    router.push(term ? `/servicos?q=${encodeURIComponent(term)}` : "/servicos");
   }
 
   function submitServiceSearch(event: FormEvent<HTMLFormElement>) {
@@ -105,20 +71,9 @@ export default function Home() {
           </form>
 
           <div className="header-actions">
-            <button type="button" aria-label="Selecionar localização" onClick={() => scrollToSection("encontre-cuidado")}>
+            <Link href="/servicos?perto=1" aria-label="Profissionais perto de mim">
               <MapPin />
-            </button>
-            <button
-              type="button"
-              aria-label={favorite ? "Remover dos favoritos" : "Abrir favoritos"}
-              className={favorite ? "is-active" : ""}
-              onClick={() => {
-                setFavorite((current) => !current);
-                showNotice(favorite ? "Removido dos favoritos." : "Salvo nos favoritos.");
-              }}
-            >
-              <Heart fill={favorite ? "currentColor" : "none"} />
-            </button>
+            </Link>
             <button type="button" aria-label="Minha conta" onClick={() => router.push(isAuthenticated ? dashboardPath : "/entrar")}>
               <UserRound />
             </button>
@@ -137,9 +92,9 @@ export default function Home() {
         <div className={`page-width nav-row ${mobileMenu ? "is-open" : ""}`}>
           <nav aria-label="Navegação principal">
             <a className="active" href="#inicio" onClick={() => setMobileMenu(false)}>Início</a>
-            <a href="/servicos" onClick={() => setMobileMenu(false)}>Serviços</a>
-            <a href="/servicos?tipo=clinica" onClick={() => setMobileMenu(false)}>Clínicas</a>
-            <a href="/servicos?tipo=profissional" onClick={() => setMobileMenu(false)}>Profissionais</a>
+            <Link href="/servicos" onClick={() => setMobileMenu(false)}>Serviços</Link>
+            <Link href="/servicos?tipo=CLINICA_VETERINARIA" onClick={() => setMobileMenu(false)}>Clínicas</Link>
+            <Link href="/servicos?tipo=VETERINARIO" onClick={() => setMobileMenu(false)}>Veterinários</Link>
             <a href="#cuidados" onClick={() => setMobileMenu(false)}>Cuidados</a>
           </nav>
           <Button className="login-button" onClick={() => router.push(isAuthenticated ? dashboardPath : "/entrar")}>
@@ -168,11 +123,11 @@ export default function Home() {
 
         <section className="page-width service-shortcuts" id="servicos" aria-labelledby="service-title">
           <h2 className="sr-only" id="service-title">Serviços para seu pet</h2>
-          {services.map(({ label, icon: Icon }) => (
-            <button key={label} type="button" className="service-card" onClick={() => router.push(`/servicos?q=${encodeURIComponent(label)}`)}>
+          {serviceCategories.map(({ slug, label, icon: Icon }) => (
+            <Link key={slug} className="service-card" href={`/servicos?categoria=${slug}`}>
               <span className="service-icon"><Icon aria-hidden="true" /></span>
               <span>{label}</span>
-            </button>
+            </Link>
           ))}
         </section>
 
@@ -199,21 +154,25 @@ export default function Home() {
             </form>
 
             <div className="professional-list">
-              {professionals.length === 0 && (
-                <p style={{ margin: 0, fontSize: ".78rem", color: "var(--zoop-muted)" }}>Nenhum profissional avaliado ainda.</p>
-              )}
-              {professionals.map((professional) => (
-                <article className="professional-card" key={professional.id}>
-                  <div className="professional-avatar" aria-hidden="true">{initialsOf(professional.nomePrestador)}</div>
+              {professionals === null && <p className="professional-list__note">Carregando profissionais...</p>}
+              {professionals?.length === 0 && <p className="professional-list__note">Nenhum profissional cadastrado ainda.</p>}
+              {professionals?.map((professional) => (
+                <Link className="professional-card" key={professional.id} href={`/profissionais/${professional.id}`}>
+                  {professional.fotoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img className="professional-avatar professional-avatar--photo" src={professional.fotoUrl} alt="" />
+                  ) : (
+                    <div className="professional-avatar" aria-hidden="true">{initialsOf(professional.nomePrestador)}</div>
+                  )}
                   <div className="professional-main">
                     <h3>{professional.nomePrestador}</h3>
                     <p>{formatPrestadorType(professional.type)}</p>
-                    <span><Star fill="currentColor" /> {professional.avaliacaoMedia?.toFixed(1) ?? "—"} <b>•</b> {professional.bairro ?? professional.cidade ?? "Salvador"}</span>
+                    <span><Star fill="currentColor" /> {formatRating(professional.avaliacaoMedia)} <b>•</b> {professional.bairro || professional.cidade || "Local não informado"}</span>
                   </div>
                   <div className="professional-meta">
-                    <Badge>Disponível hoje</Badge>
+                    <ChevronRight aria-hidden="true" />
                   </div>
-                </article>
+                </Link>
               ))}
             </div>
           </aside>
@@ -226,7 +185,7 @@ export default function Home() {
             <h2>Uma rede de confiança para cada fase da vida do seu pet.</h2>
             <p>Descubra profissionais, serviços e conteúdos selecionados para tornar o cuidado mais simples e seguro.</p>
           </div>
-          <Button variant="outline" onClick={() => showNotice("Conteúdos de cuidado em breve.")}>Conhecer a Zoop <ChevronRight /></Button>
+          <Button variant="outline" onClick={() => router.push(isAuthenticated ? dashboardPath : "/cadastro")}>{isAuthenticated ? "Ir para minha conta" : "Criar conta grátis"} <ChevronRight /></Button>
         </section>
       </main>
 
@@ -240,7 +199,6 @@ export default function Home() {
         </div>
       </footer>
 
-      {notice && <div className="action-notice" role="status" aria-live="polite">{notice}</div>}
     </div>
   );
 }
