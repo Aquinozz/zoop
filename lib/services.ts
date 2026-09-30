@@ -22,6 +22,15 @@ export const authService = {
   me: () => api.get<MeResponse>("/auth/me").then((r) => r.data),
 };
 
+export const usuarioService = {
+  /** Foto de perfil do tutor (profissionais usam prestadorService.uploadFoto). */
+  uploadFoto: (file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return api.post<MeResponse>("/usuarios/me/foto", form).then((r) => r.data);
+  },
+};
+
 export const petService = {
   listar: () => api.get<PetResponseDto[]>("/pets").then((r) => r.data),
   buscarPorId: (id: number) =>

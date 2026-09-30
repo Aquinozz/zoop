@@ -4,20 +4,11 @@ import { FormEvent, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  ChevronRight,
-  MapPin,
-  Menu,
-  PawPrint,
-  Search,
-  Star,
-  UserRound,
-  X,
-} from "lucide-react";
+import { ChevronRight, MapPin, PawPrint, Search, Star } from "lucide-react";
 
+import { PublicHeader } from "@/components/zoop/public-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { AutocompleteInput } from "@/components/zoop/autocomplete";
 import { dashboardPathFor, useAuth } from "@/lib/auth";
 import { serviceCategories } from "@/lib/categories";
@@ -29,8 +20,6 @@ export default function Home() {
   const router = useRouter();
   const { isAuthenticated, user } = useAuth();
   const dashboardPath = dashboardPathFor(user?.role);
-  const [mobileMenu, setMobileMenu] = useState(false);
-  const [search, setSearch] = useState("");
   const [serviceQuery, setServiceQuery] = useState("");
   const [location, setLocation] = useState("");
   const [professionals, setProfessionals] = useState<PrestadorResponseDto[] | null>(null);
@@ -38,12 +27,6 @@ export default function Home() {
   useEffect(() => {
     prestadorService.listarTopAvaliados(3).then(setProfessionals).catch(() => setProfessionals([]));
   }, []);
-
-  function submitTopSearch(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const term = search.trim();
-    router.push(term ? `/servicos?q=${encodeURIComponent(term)}` : "/servicos");
-  }
 
   function submitServiceSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -55,54 +38,7 @@ export default function Home() {
 
   return (
     <div className="site-shell">
-      <header className="site-header">
-        <div className="page-width header-main">
-          <a className="official-logo" href="#inicio" aria-label="Zoop — página inicial">
-            <Image src="/zoop-logo-source.png" alt="Zoop" width={783} height={453} priority />
-          </a>
-
-          <form className="top-search" onSubmit={submitTopSearch} role="search">
-            <Search aria-hidden="true" />
-            <Input
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="O que você procura para o seu pet?"
-              aria-label="Pesquisar serviços e profissionais"
-            />
-          </form>
-
-          <div className="header-actions">
-            <Link href="/servicos?perto=1" aria-label="Profissionais perto de mim">
-              <MapPin />
-            </Link>
-            <button type="button" aria-label="Minha conta" onClick={() => router.push(isAuthenticated ? dashboardPath : "/entrar")}>
-              <UserRound />
-            </button>
-            <button
-              type="button"
-              className="mobile-menu-button"
-              aria-label={mobileMenu ? "Fechar menu" : "Abrir menu"}
-              aria-expanded={mobileMenu}
-              onClick={() => setMobileMenu((current) => !current)}
-            >
-              {mobileMenu ? <X /> : <Menu />}
-            </button>
-          </div>
-        </div>
-
-        <div className={`page-width nav-row ${mobileMenu ? "is-open" : ""}`}>
-          <nav aria-label="Navegação principal">
-            <a className="active" href="#inicio" onClick={() => setMobileMenu(false)}>Início</a>
-            <Link href="/servicos" onClick={() => setMobileMenu(false)}>Serviços</Link>
-            <Link href="/servicos?tipo=CLINICA_VETERINARIA" onClick={() => setMobileMenu(false)}>Clínicas</Link>
-            <Link href="/servicos?tipo=VETERINARIO" onClick={() => setMobileMenu(false)}>Veterinários</Link>
-            <a href="#cuidados" onClick={() => setMobileMenu(false)}>Cuidados</a>
-          </nav>
-          <Button className="login-button" onClick={() => router.push(isAuthenticated ? dashboardPath : "/entrar")}>
-            {isAuthenticated ? "Minha conta" : "Entrar"}
-          </Button>
-        </div>
-      </header>
+      <PublicHeader />
 
       <main>
         <section className="hero page-width" id="inicio">
