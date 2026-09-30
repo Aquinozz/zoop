@@ -1,147 +1,218 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, Check, ChevronLeft, ChevronRight, MapPin, RotateCcw, Stethoscope, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { CalendarDays, Check, CheckCheck, ChevronLeft, ChevronRight, Home, MapPin, Stethoscope, X } from "lucide-react";
 
 import { useZoopNotice } from "@/components/zoop/app-shell";
-import { PageIntro, PersonAvatar, PetAvatar, StatusPill } from "@/components/zoop/ui";
+import { EmptyState, ErrorState, LoadingState, Modal, PageIntro, PersonAvatar, PetAvatar, StatusPill } from "@/components/zoop/ui";
 import { agendamentoService } from "@/lib/services";
-import type { AgendamentoResponseDto } from "@/lib/types";
+import { anos, errorMessage, formatDateTime, formatTime, initialsOf, parseBackendDate, sameDay, statusLabel, statusTone } from "@/lib/format";
+import type { AgendamentoResponseDto, AppointmentStatus } from "@/lib/types";
 
-type AgendaEvent = {
-  id: number;
-  day: number;
-  top: number;
-  span: number;
-  time: string;
-  title: string;
-  pet: string;
-  tutor: string;
-  tone: string;
-  appointment: AgendamentoResponseDto;
+const FIRST_HOUR = 7;
+const LAST_HOUR = 20;
+const hours = Array.from({ length: LAST_HOUR - FIRST_HOUR + 1 }, (_, index) => `${String(FIRST_HOUR + index).padStart(2, "0")}:00`);
+const dayNames = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"];
+const tones: Record<AppointmentStatus, string> = { AGENDADO: "gold", CONFIRMADO: "green", FINALIZADO: "purple", CANCELADO: "gold" };
+
+/** Transições permitidas ao profissional (espelha a máquina de estados do backend). */
+const actionsFor: Record<AppointmentStatus, { status: AppointmentStatus; label: string; message: string }[]> = {
+  AGENDADO: [
+    { status: "CONFIRMADO", label: "Confirmar", message: "Atendimento confirmado." },
+    { status: "CANCELADO", label: "Recusar", message: "Solicitação recusada." },
+  ],
+  CONFIRMADO: [
+    { status: "FINALIZADO", label: "Finalizar", message: "Atendimento finalizado." },
+    { status: "CANCELADO", label: "Cancelar", message: "Atendimento cancelado." },
+  ],
+  FINALIZADO: [],
+  CANCELADO: [],
 };
 
-const hours = ["08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00"];
-const days = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
-const tonePool = ["green", "gold", "purple"];
+function mondayOf(date: Date) {
+  const monday = new Date(date);
+  monday.setHours(0, 0, 0, 0);
+  monday.setDate(date.getDate() - ((date.getDay() + 6) % 7));
+  return monday;
+}
 
 export default function ProfessionalAgenda() {
   const notice = useZoopNotice();
+  const [appointments, setAppointments] = useState<AgendamentoResponseDto[] | null>(null);
+  const [error, setError] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [today] = useState(() => new Date());
+  const [weekStart, setWeekStart] = useState(() => mondayOf(new Date()));
+  const [showCancelled, setShowCancelled] = useState(false);
+  const [pending, setPending] = useState<{ item: AgendamentoResponseDto; status: AppointmentStatus; label: string; message: string } | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  const [appointments, setAppointments] = useState<AgendamentoResponseDto[]>([]);
+  const load = useCallback(() => {
+    agendamentoService.listar().then((data) => { setAppointments(data); setError(false); }).catch(() => setError(true));
+  }, []);
 
-  function refresh() {
-    agendamentoService
-      .listar()
-      .then(setAppointments)
-      .catch(() => setAppointments([]));
+  useEffect(load, [load]);
+
+  const weekDays = useMemo(() => dayNames.map((name, index) => {
+    const date = new Date(weekStart);
+    date.setDate(weekStart.getDate() + index);
+    return { name, date };
+  }), [weekStart]);
+
+  const weekEnd = weekDays[6].date;
+
+  const weekAppointments = useMemo(() => {
+    const end = new Date(weekEnd);
+    end.setHours(23, 59, 59, 999);
+    return (appointments ?? [])
+      .filter((item) => {
+        const date = parseBackendDate(item.dataHora);
+        return date >= weekStart && date <= end && (showCancelled || item.status !== "CANCELADO");
+      })
+      .sort((a, b) => parseBackendDate(a.dataHora).getTime() - parseBackendDate(b.dataHora).getTime());
+  }, [appointments, showCancelled, weekEnd, weekStart]);
+
+  const events = useMemo(() => weekAppointments.map((item) => {
+    const date = parseBackendDate(item.dataHora);
+    const column = (date.getDay() + 6) % 7;
+    const row = Math.max(0, Math.min(hours.length - 1, date.getHours() - FIRST_HOUR));
+    return { item, column, row };
+  }), [weekAppointments]);
+
+  const selected = useMemo(
+    () => weekAppointments.find((item) => item.id === selectedId) ?? weekAppointments[0] ?? null,
+    [selectedId, weekAppointments],
+  );
+
+  function shiftWeek(delta: number) {
+    setWeekStart((current) => {
+      const next = new Date(current);
+      next.setDate(current.getDate() + delta * 7);
+      return next;
+    });
+    setSelectedId(null);
   }
 
-  useEffect(refresh, []);
-
-  const events = useMemo<AgendaEvent[]>(() => appointments
-    .filter((item) => item.status !== "CANCELADO")
-    .map((item, index) => {
-      const date = new Date(item.dataHora);
-      const day = date.getDay() - 1;
-      const clampDay = day >= 0 && day <= 5 ? day : 0;
-      const hour = date.getHours();
-      const hourIndex = Math.max(0, Math.min(hours.length - 1, hour) - 8);
-      const tone = tonePool[index % tonePool.length];
-      return {
-        id: item.id,
-        day: clampDay,
-        top: Math.max(0, hourIndex),
-        span: 2,
-        time: date.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
-        title: item.servico ?? "Serviço",
-        pet: item.pet.nome,
-        tutor: item.tutor.nome,
-        tone,
-        appointment: item,
-      };
-    }),
-  [appointments]);
-
-  const selectedEvent = useMemo(() => {
-    if (!events.length) return null;
-    return events.find((event) => event.id === selectedId) ?? events[0];
-  }, [events, selectedId]);
-
-  async function setStatus(id: number, status: string, message: string) {
+  async function applyStatus() {
+    if (!pending) return;
+    setBusy(true);
     try {
-      await agendamentoService.atualizarStatus(id, status);
-      notice(message);
-      refresh();
-    } catch {
-      notice("Não foi possível atualizar o atendimento.");
+      await agendamentoService.atualizarStatus(pending.item.id, pending.status);
+      notice(pending.message);
+      setPending(null);
+      load();
+    } catch (err) {
+      notice(errorMessage(err, "Não foi possível atualizar o atendimento."));
+    } finally {
+      setBusy(false);
     }
   }
 
-  const start = useMemo(() => {
-    const now = new Date();
-    const monday = new Date(now);
-    monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
-    return monday;
-  }, []);
-
-  const dateLabels = useMemo(() => days.map((day, index) => {
-    const date = new Date(start);
-    date.setDate(start.getDate() + index);
-    return { day, label: String(date.getDate()).padStart(2, "0"), month: String(date.getMonth() + 1).padStart(2, "0") };
-  }), [start]);
+  const isCurrentWeek = sameDay(weekStart, mondayOf(today));
 
   return (
     <div className="zoop-page zoop-stagger">
       <PageIntro
         title="Minha agenda"
-        description="Visualize horários, confirme atendimentos e mantenha sua semana organizada."
+        description="Visualize a semana, confirme solicitações e finalize atendimentos."
       />
       <div className="zoop-agenda-toolbar zoop-reveal">
-        <button type="button" aria-label="Semana anterior"><ChevronLeft /></button><strong>{start.toLocaleDateString("pt-BR")} — {new Date(start.getTime() + 6 * 86400000).toLocaleDateString("pt-BR")}</strong><button type="button" aria-label="Próxima semana"><ChevronRight /></button><button className="zoop-secondary-button" type="button">Hoje</button>
+        <button type="button" aria-label="Semana anterior" onClick={() => shiftWeek(-1)}><ChevronLeft /></button>
+        <strong>{weekStart.toLocaleDateString("pt-BR")} — {weekEnd.toLocaleDateString("pt-BR")}</strong>
+        <button type="button" aria-label="Próxima semana" onClick={() => shiftWeek(1)}><ChevronRight /></button>
+        <button className="zoop-secondary-button" type="button" onClick={() => { setWeekStart(mondayOf(new Date())); setSelectedId(null); }} disabled={isCurrentWeek}>Hoje</button>
+        <label className="zoop-agenda-toggle"><input type="checkbox" checked={showCancelled} onChange={(event) => setShowCancelled(event.target.checked)} /> Mostrar cancelados</label>
       </div>
 
       <div className="zoop-agenda-layout">
         <section className="zoop-panel zoop-week-calendar zoop-reveal">
-          <div className="zoop-week-calendar__header"><span />{dateLabels.map((item, index) => <div className={index === 3 ? "is-today" : ""} key={item.day}><strong>{item.day}</strong><small>{item.label}/{item.month}</small></div>)}</div>
-          <div className="zoop-week-calendar__body">
-            <div className="zoop-week-calendar__times">{hours.map((hour) => <span key={hour}>{hour}</span>)}</div>
-            <div className="zoop-week-calendar__grid">{days.flatMap((day) => hours.map((hour) => <span key={`${day}-${hour}`} />))}</div>
-            {events.map((event) => (
-              <button
-                type="button"
-                className={`zoop-agenda-event zoop-agenda-event--${event.tone} ${selectedEvent?.id === event.id ? "is-selected" : ""}`}
-                style={{ gridColumn: event.day + 2, gridRow: `${event.top + 1} / span ${event.span}` }}
-                onClick={() => setSelectedId(event.id)}
-                key={event.id}
-              >
-                <span>{event.time}</span><strong>{event.title}</strong><small>{event.pet}</small>
-              </button>
-            ))}
-            {!events.length && <div className="zoop-agenda-empty">Nenhum atendimento programado para esta semana.</div>}
-          </div>
+          {error ? (
+            <ErrorState message="Não foi possível carregar a agenda." onRetry={load} />
+          ) : appointments === null ? (
+            <LoadingState label="Carregando agenda..." />
+          ) : (
+            <div className="zoop-week-calendar__scroll">
+              <div className="zoop-week-calendar__header">
+                <span />
+                {weekDays.map(({ name, date }) => (
+                  <div className={sameDay(date, today) ? "is-today" : ""} key={name}>
+                    <strong>{name}</strong>
+                    <small>{date.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}</small>
+                  </div>
+                ))}
+              </div>
+              <div className="zoop-week-calendar__body">
+                <div className="zoop-week-calendar__times">{hours.map((hour) => <span key={hour}>{hour}</span>)}</div>
+                <div className="zoop-week-calendar__grid">{weekDays.flatMap(({ name }) => hours.map((hour) => <span key={`${name}-${hour}`} />))}</div>
+                {events.map(({ item, column, row }) => (
+                  <button
+                    type="button"
+                    className={`zoop-agenda-event zoop-agenda-event--${tones[item.status]} ${item.status === "CANCELADO" ? "is-cancelled" : ""} ${selected?.id === item.id ? "is-selected" : ""}`}
+                    style={{ gridColumn: column + 2, gridRow: `${row + 1} / span 1` }}
+                    onClick={() => setSelectedId(item.id)}
+                    key={item.id}
+                    title={`${formatTime(item.dataHora)} · ${item.servico || "Atendimento"} · ${item.pet.nome} (tutor(a): ${item.tutor.nome})`}
+                  >
+                    <span>{formatTime(item.dataHora)}</span><strong>{item.servico || "Atendimento"}</strong><small>{item.pet.nome} · {item.tutor.nome}</small>
+                  </button>
+                ))}
+                {!events.length && <div className="zoop-agenda-empty">Nenhum atendimento nesta semana.</div>}
+              </div>
+            </div>
+          )}
         </section>
 
         <aside className="zoop-panel zoop-appointment-detail zoop-reveal">
           <div className="zoop-panel__heading"><h2>Detalhes do atendimento</h2><CalendarDays /></div>
-          {selectedEvent ? (
+          {selected ? (
             <>
-              <div className="zoop-appointment-detail__pet"><PetAvatar size="lg" /><div><h3>{selectedEvent.pet}</h3><p>{selectedEvent.appointment.pet.raca} • {selectedEvent.appointment.pet.idade} {selectedEvent.appointment.pet.idade === 1 ? "ano" : "anos"}</p></div></div>
+              <div className="zoop-appointment-detail__pet"><PetAvatar size="lg" name={selected.pet.nome} photoUrl={selected.pet.fotoUrl} /><div><h3>{selected.pet.nome}</h3><p>{selected.pet.especie} • {selected.pet.raca} • {anos(selected.pet.idade)}</p></div></div>
               <div className="zoop-detail-list">
-                <p><PersonAvatar initials={selectedEvent.tutor.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase()} name={selectedEvent.tutor} tone="rose" size="sm" /><span><strong>Tutora: {selectedEvent.tutor}</strong><small>{selectedEvent.appointment.tutor.email}</small></span></p>
-                <p><Stethoscope /><span><strong>{selectedEvent.title}</strong><small>{new Date(selectedEvent.appointment.dataHora).toLocaleDateString("pt-BR", { day: "2-digit", month: "long" })}, {selectedEvent.time}</small></span></p>
-                <p><MapPin /><span><strong>{[selectedEvent.appointment.enderecoAtendimento, selectedEvent.appointment.prestador?.cidade].filter(Boolean).join(", ") || "Atendimento na rede Zoop"}</strong><small>{selectedEvent.appointment.atendimentoDomiciliar ? "Atendimento domiciliar" : "Atendimento presencial"}</small></span></p>
+                <p><PersonAvatar initials={initialsOf(selected.tutor.nome)} name={selected.tutor.nome} tone="rose" size="sm" photoUrl={selected.tutor.fotoUrl} /><span><strong>Tutor(a): {selected.tutor.nome}</strong><small>{selected.tutor.email}</small></span></p>
+                <p><Stethoscope /><span><strong>{selected.servico || "Atendimento"}</strong><small>{formatDateTime(selected.dataHora)}</small></span></p>
+                <p>
+                  {selected.atendimentoDomiciliar ? <Home /> : <MapPin />}
+                  <span>
+                    <strong>{selected.atendimentoDomiciliar ? selected.enderecoAtendimento || "Endereço não informado" : "No seu endereço de atendimento"}</strong>
+                    <small>{selected.atendimentoDomiciliar ? "Atendimento domiciliar" : "Atendimento presencial"}</small>
+                  </span>
+                </p>
               </div>
-              <StatusPill tone={selectedEvent.appointment.status === "AGENDADO" ? "warning" : "success"}>{selectedEvent.appointment.status}</StatusPill>
-              <button className="zoop-primary-button" type="button" onClick={() => setStatus(selectedEvent.id, "CONFIRMADO", "Atendimento confirmado com sucesso.")}><Check /> Confirmar</button>
-              <div className="zoop-split-actions"><button className="zoop-secondary-button" type="button" onClick={() => setStatus(selectedEvent.id, "FINALIZADO", "Atendimento finalizado.")}><RotateCcw /> Finalizar</button><button className="zoop-danger-button" type="button" onClick={() => setStatus(selectedEvent.id, "CANCELADO", "Atendimento cancelado.")}><Trash2 /> Cancelar</button></div>
+              <StatusPill tone={statusTone(selected.status)}>{statusLabel(selected.status)}</StatusPill>
+              {actionsFor[selected.status].length > 0 ? (
+                <div className="zoop-split-actions">
+                  {actionsFor[selected.status].map((action) => (
+                    <button
+                      className={action.status === "CANCELADO" ? "zoop-danger-button" : "zoop-primary-button"}
+                      type="button"
+                      onClick={() => setPending({ item: selected, ...action })}
+                      key={action.status}
+                    >
+                      {action.status === "CANCELADO" ? <X /> : action.status === "FINALIZADO" ? <CheckCheck /> : <Check />} {action.label}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="zoop-booking-hint">{selected.status === "FINALIZADO" ? "Atendimento concluído. O tutor já pode avaliá-lo." : "Este atendimento foi cancelado."}</p>
+              )}
             </>
           ) : (
-            <div className="zoop-agenda-empty"><p>Selecione um atendimento para ver os detalhes.</p></div>
+            <EmptyState title="Semana livre" description="Selecione outra semana ou aguarde novas solicitações." />
           )}
         </aside>
       </div>
+
+      {pending && (
+        <Modal onClose={() => !busy && setPending(null)} labelledBy="status-title">
+          <span className="zoop-eyebrow">{pending.label}</span>
+          <h2 id="status-title">{pending.label} atendimento?</h2>
+          <p className="zoop-modal__lead">{pending.item.servico || "Atendimento"} de {pending.item.pet.nome} ({pending.item.tutor.nome}) em {formatDateTime(pending.item.dataHora)}.</p>
+          <div className="zoop-modal-actions">
+            <button className="zoop-secondary-button" type="button" onClick={() => setPending(null)} disabled={busy}>Voltar</button>
+            <button className={pending.status === "CANCELADO" ? "zoop-danger-button" : "zoop-primary-button"} type="button" onClick={applyStatus} disabled={busy}>{busy ? "Salvando..." : pending.label}</button>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 }

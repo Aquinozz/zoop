@@ -45,6 +45,7 @@ export interface TutorResponseDto {
   id: number;
   nome: string;
   email: string;
+  fotoUrl?: string;
 }
 
 export interface PetResponseDto {
@@ -140,6 +141,7 @@ export interface ReviewResponseDto {
   agendamentoId?: number;
   tutorId: number;
   tutorNome: string;
+  tutorFotoUrl?: string;
   prestadorId: number;
   prestadorNome: string;
   prestadorCidade?: string;
