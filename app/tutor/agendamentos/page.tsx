@@ -1,69 +1,136 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Bell, CalendarDays, ChevronLeft, ChevronRight, Clock, MapPin, Plus, Stethoscope } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Home, MapPin, Pencil, Plus, Stethoscope, Trash2, X } from "lucide-react";
 
 import { useZoopNotice } from "@/components/zoop/app-shell";
-import { PageIntro, PetAvatar, StatusPill } from "@/components/zoop/ui";
-import { agendamentoService } from "@/lib/services";
-import { formatPrestadorType } from "@/lib/format";
-import type { AgendamentoResponseDto } from "@/lib/types";
+import { EmptyState, ErrorState, LoadingState, Modal, PageIntro, PetAvatar, StatusPill } from "@/components/zoop/ui";
+import { agendamentoService, petService } from "@/lib/services";
+import {
+  capitalize,
+  errorMessage,
+  formatDateTime,
+  formatPrestadorType,
+  parseBackendDate,
+  placeOf,
+  sameDay,
+  statusLabel,
+  statusTone,
+  toBackendDateTime,
+} from "@/lib/format";
+import type { AgendamentoResponseDto, PetResponseDto } from "@/lib/types";
 
 type Tab = "Próximos" | "Concluídos" | "Cancelados";
 
-const statusMeta: Record<string, { label: string; tone: "success" | "warning" | "neutral" }> = {
-  AGENDADO: { label: "Aguardando confirmação", tone: "warning" },
-  CONFIRMADO: { label: "Confirmado", tone: "success" },
-  FINALIZADO: { label: "Concluído", tone: "success" },
-  CANCELADO: { label: "Cancelado", tone: "neutral" },
-};
+const WEEKDAYS = ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"];
+const pad = (value: number) => String(value).padStart(2, "0");
+
+function isOpen(item: AgendamentoResponseDto) {
+  return item.status === "AGENDADO" || item.status === "CONFIRMADO";
+}
 
 export default function AppointmentsPage() {
   const notice = useZoopNotice();
   const [tab, setTab] = useState<Tab>("Próximos");
-  const [appointments, setAppointments] = useState<AgendamentoResponseDto[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [appointments, setAppointments] = useState<AgendamentoResponseDto[] | null>(null);
+  const [pets, setPets] = useState<PetResponseDto[]>([]);
+  const [error, setError] = useState(false);
+  const [month, setMonth] = useState(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  });
+  const [dayFilter, setDayFilter] = useState<Date | null>(null);
+  const [details, setDetails] = useState<AgendamentoResponseDto | null>(null);
+  const [editing, setEditing] = useState<AgendamentoResponseDto | null>(null);
+  const [confirming, setConfirming] = useState<{ type: "cancelar" | "excluir"; item: AgendamentoResponseDto } | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  async function load() {
-    try {
-      setAppointments(await agendamentoService.listar());
-    } catch {
-      setAppointments([]);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    agendamentoService.listar().then(setAppointments).catch(() => setAppointments([])).finally(() => setLoading(false));
+  const load = useCallback(() => {
+    agendamentoService.listar().then((data) => { setAppointments(data); setError(false); }).catch(() => setError(true));
   }, []);
 
-  const visible = useMemo(() => appointments.filter((item) => {
-    if (tab === "Próximos") return item.status === "AGENDADO" || item.status === "CONFIRMADO";
-    if (tab === "Concluídos") return item.status === "FINALIZADO";
-    return item.status === "CANCELADO";
-  }), [appointments, tab]);
+  useEffect(() => {
+    load();
+    petService.listar().then(setPets).catch(() => setPets([]));
+  }, [load]);
 
-  async function cancelAppointment(id: number, title: string) {
-    try {
-      await agendamentoService.atualizarStatus(id, "CANCELADO");
-      notice(`${title} cancelado com sucesso.`);
-      load();
-    } catch {
-      notice("Não foi possível cancelar o agendamento.");
-    }
+  const sorted = useMemo(
+    () => [...(appointments ?? [])].sort((a, b) => parseBackendDate(a.dataHora).getTime() - parseBackendDate(b.dataHora).getTime()),
+    [appointments],
+  );
+
+  const visible = useMemo(() => {
+    const byTab = sorted.filter((item) => {
+      if (tab === "Próximos") return isOpen(item);
+      if (tab === "Concluídos") return item.status === "FINALIZADO";
+      return item.status === "CANCELADO";
+    });
+    const byDay = dayFilter ? byTab.filter((item) => sameDay(parseBackendDate(item.dataHora), dayFilter)) : byTab;
+    return tab === "Próximos" ? byDay : [...byDay].reverse();
+  }, [dayFilter, sorted, tab]);
+
+  const monthAppointments = useMemo(
+    () => sorted.filter((item) => {
+      const date = parseBackendDate(item.dataHora);
+      return item.status !== "CANCELADO" && date.getMonth() === month.getMonth() && date.getFullYear() === month.getFullYear();
+    }),
+    [month, sorted],
+  );
+
+  const calendar = useMemo(() => {
+    const total = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+    return [
+      ...Array.from({ length: month.getDay() }, () => null),
+      ...Array.from({ length: total }, (_, index) => new Date(month.getFullYear(), month.getMonth(), index + 1)),
+    ];
+  }, [month]);
+
+  const nextOpen = sorted.find((item) => isOpen(item));
+
+  function shiftMonth(delta: number) {
+    setMonth((current) => new Date(current.getFullYear(), current.getMonth() + delta, 1));
+    setDayFilter(null);
   }
 
-  const days = Array.from({ length: 30 }, (_, index) => index + 1);
-  const eventDays = useMemo(() => appointments.map((item) => new Date(item.dataHora).getDate()), [appointments]);
+  function selectDay(date: Date) {
+    if (dayFilter && sameDay(dayFilter, date)) {
+      setDayFilter(null);
+      return;
+    }
+    setDayFilter(date);
+    const hit = sorted.find((item) => sameDay(parseBackendDate(item.dataHora), date));
+    if (hit) setTab(isOpen(hit) ? "Próximos" : hit.status === "FINALIZADO" ? "Concluídos" : "Cancelados");
+  }
+
+  async function runConfirmed() {
+    if (!confirming) return;
+    const { type, item } = confirming;
+    setBusy(true);
+    try {
+      if (type === "cancelar") {
+        await agendamentoService.atualizarStatus(item.id, "CANCELADO");
+        notice("Agendamento cancelado.");
+      } else {
+        await agendamentoService.remover(item.id);
+        notice("Agendamento excluído.");
+      }
+      setConfirming(null);
+      setDetails(null);
+      load();
+    } catch (err) {
+      notice(errorMessage(err, "Não foi possível concluir a ação."));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <div className="zoop-page zoop-stagger">
       <PageIntro
         title="Meus"
         accent="agendamentos"
-        description="Acompanhe e organize os cuidados do seu pet."
+        description="Acompanhe, remarque ou cancele os atendimentos do seu pet."
         action={<Link className="zoop-primary-button" href="/servicos"><Plus /> Agendar novo serviço</Link>}
       />
 
@@ -72,51 +139,208 @@ export default function AppointmentsPage() {
           <div className="zoop-tabs" role="tablist" aria-label="Filtrar agendamentos">
             {(["Próximos", "Concluídos", "Cancelados"] as Tab[]).map((label) => <button type="button" role="tab" aria-selected={tab === label} className={tab === label ? "is-active" : ""} onClick={() => setTab(label)} key={label}>{label}</button>)}
           </div>
+          {dayFilter && (
+            <div className="zoop-filter-chip">
+              Dia {dayFilter.toLocaleDateString("pt-BR", { day: "2-digit", month: "long" })}
+              <button type="button" onClick={() => setDayFilter(null)} aria-label="Remover filtro de dia"><X /></button>
+            </div>
+          )}
           <div className="zoop-appointment-list">
-            {loading ? (
-              <div className="zoop-panel zoop-tab-empty"><Clock /><h2>Carregando agendamentos...</h2></div>
+            {error ? (
+              <div className="zoop-panel"><ErrorState message="Não foi possível carregar seus agendamentos." onRetry={load} /></div>
+            ) : appointments === null ? (
+              <div className="zoop-panel"><LoadingState label="Carregando agendamentos..." /></div>
             ) : visible.length ? visible.map((appointment) => {
-              const date = new Date(appointment.dataHora);
-              const meta = statusMeta[appointment.status] ?? { label: appointment.status, tone: "neutral" as const };
+              const date = parseBackendDate(appointment.dataHora);
               return (
                 <article className="zoop-panel zoop-appointment-card" key={appointment.id}>
-                  <time><span>{date.toLocaleDateString("pt-BR", { month: "short" }).toUpperCase().replace(".", "")}</span><strong>{String(date.getDate()).padStart(2, "0")}</strong><small>{date.toLocaleDateString("pt-BR", { weekday: "short" }).toUpperCase()}</small></time>
-                  <PetAvatar size="md" />
+                  <time><span>{date.toLocaleDateString("pt-BR", { month: "short" }).toUpperCase().replace(".", "")}</span><strong>{pad(date.getDate())}</strong><small>{date.toLocaleDateString("pt-BR", { weekday: "short" }).toUpperCase().replace(".", "")}</small></time>
+                  <PetAvatar size="md" name={appointment.pet?.nome} photoUrl={appointment.pet?.fotoUrl} />
                   <div className="zoop-appointment-card__copy">
-                    <h2>{appointment.servico ?? "Serviço"}</h2>
+                    <h2>{appointment.servico || "Atendimento"} · {appointment.pet?.nome}</h2>
                     <p><Stethoscope /> {appointment.prestador?.nomePrestador}</p>
                     <span>{formatPrestadorType(appointment.prestador?.type)}</span>
-                    <small><CalendarDays /> {date.toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" })} • {date.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</small>
-                    <small><MapPin /> {[appointment.prestador?.bairro, appointment.prestador?.cidade].filter(Boolean).join(", ") || "Salvador"}</small>
+                    <small><CalendarDays /> {formatDateTime(appointment.dataHora)}</small>
+                    <small>{appointment.atendimentoDomiciliar ? <><Home /> {appointment.enderecoAtendimento || "Atendimento domiciliar"}</> : <><MapPin /> {placeOf(appointment.prestador)}</>}</small>
                   </div>
                   <div className="zoop-appointment-card__actions">
-                    <StatusPill tone={meta.tone}>{meta.label}</StatusPill>
-                    {appointment.status !== "CANCELADO" && appointment.status !== "FINALIZADO" && (
-                      <>
-                        <button className="zoop-primary-button" type="button" onClick={() => notice(`Detalhes de ${appointment.servico ?? "serviço"} abertos.`)}>Ver detalhes</button>
-                        <button className="zoop-secondary-button" type="button" onClick={() => cancelAppointment(appointment.id, appointment.servico ?? "agendamento")}>Cancelar</button>
-                      </>
+                    <StatusPill tone={statusTone(appointment.status)}>{statusLabel(appointment.status)}</StatusPill>
+                    <button className="zoop-primary-button" type="button" onClick={() => setDetails(appointment)}>Ver detalhes</button>
+                    {isOpen(appointment) && (
+                      <button className="zoop-secondary-button" type="button" onClick={() => setConfirming({ type: "cancelar", item: appointment })}>Cancelar</button>
                     )}
                   </div>
                 </article>
               );
             }) : (
-              <div className="zoop-panel zoop-tab-empty"><CalendarDays /><h2>Nenhum agendamento {tab.toLowerCase()}</h2><p>Quando houver registros, eles aparecerão aqui.</p></div>
+              <div className="zoop-panel">
+                <EmptyState
+                  title={dayFilter ? "Nada neste dia" : `Nenhum agendamento ${tab === "Próximos" ? "próximo" : tab === "Concluídos" ? "concluído" : "cancelado"}`}
+                  description={tab === "Próximos" ? "Encontre um profissional e agende um atendimento." : "Quando houver registros, eles aparecerão aqui."}
+                  action={tab === "Próximos" && !dayFilter ? <Link className="zoop-primary-button" href="/servicos">Encontrar profissionais</Link> : undefined}
+                />
+              </div>
             )}
           </div>
-          <div className="zoop-info-strip"><Bell /> Lembrete: você receberá uma notificação 24 horas antes.</div>
         </section>
 
         <aside className="zoop-panel zoop-calendar zoop-reveal">
-          <div className="zoop-calendar__heading"><button type="button" aria-label="Mês anterior"><ChevronLeft /></button><h2>{new Date().toLocaleDateString("pt-BR", { month: "long" }).replace(/^\w/, (c) => c.toUpperCase())}</h2><button type="button" aria-label="Próximo mês"><ChevronRight /></button></div>
-          <div className="zoop-calendar__week"><span>DOM</span><span>SEG</span><span>TER</span><span>QUA</span><span>QUI</span><span>SEX</span><span>SÁB</span></div>
-          <div className="zoop-calendar__days">
-            {days.map((day) => <button type="button" className={eventDays.includes(day) ? "has-event" : ""} key={day}>{day}</button>)}
+          <div className="zoop-calendar__heading">
+            <button type="button" aria-label="Mês anterior" onClick={() => shiftMonth(-1)}><ChevronLeft /></button>
+            <h2>{capitalize(month.toLocaleDateString("pt-BR", { month: "long", year: "numeric" }))}</h2>
+            <button type="button" aria-label="Próximo mês" onClick={() => shiftMonth(1)}><ChevronRight /></button>
           </div>
-          <div className="zoop-calendar__legend"><span><i /> {appointments.length} agendamento(s) no mês</span></div>
-          <div className="zoop-calendar__next"><Clock /><div><strong>{appointments.length ? "Agenda sincronizada" : "Nenhum horário agendado"}</strong><span>Atualizada com a rede Zoop</span></div></div>
+          <div className="zoop-calendar__week">{WEEKDAYS.map((label) => <span key={label}>{label}</span>)}</div>
+          <div className="zoop-calendar__days">
+            {calendar.map((date, index) => date ? (
+              <button
+                type="button"
+                className={[
+                  monthAppointments.some((item) => sameDay(parseBackendDate(item.dataHora), date)) ? "has-event" : "",
+                  dayFilter && sameDay(dayFilter, date) ? "is-selected" : "",
+                ].join(" ").trim()}
+                onClick={() => selectDay(date)}
+                key={date.toISOString()}
+              >
+                {date.getDate()}
+              </button>
+            ) : <span key={`empty-${index}`} />)}
+          </div>
+          <div className="zoop-calendar__legend"><span><i /> {monthAppointments.length} {monthAppointments.length === 1 ? "agendamento" : "agendamentos"} no mês</span></div>
+          <div className="zoop-calendar__next">
+            <CalendarDays />
+            <div>
+              <strong>{nextOpen ? `${nextOpen.servico || "Atendimento"} · ${nextOpen.pet?.nome}` : "Nenhum atendimento futuro"}</strong>
+              <span>{nextOpen ? formatDateTime(nextOpen.dataHora) : "Agende pelo perfil de um profissional."}</span>
+            </div>
+          </div>
         </aside>
       </div>
+
+      {details && (
+        <Modal onClose={() => setDetails(null)} labelledBy="appointment-details-title">
+          <span className="zoop-eyebrow">Agendamento #{details.id}</span>
+          <h2 id="appointment-details-title">{details.servico || "Atendimento"}</h2>
+          <StatusPill tone={statusTone(details.status)}>{statusLabel(details.status)}</StatusPill>
+          <dl className="zoop-detail-grid zoop-detail-grid--spaced">
+            <div><dt>Data e horário</dt><dd>{formatDateTime(details.dataHora)}</dd></div>
+            <div><dt>Pet</dt><dd>{details.pet?.nome} ({details.pet?.especie})</dd></div>
+            <div><dt>Profissional</dt><dd><Link href={`/profissionais/${details.prestador.id}`}>{details.prestador.nomePrestador}</Link></dd></div>
+            <div><dt>Tipo</dt><dd>{formatPrestadorType(details.prestador.type)}</dd></div>
+            <div className="is-wide"><dt>Local</dt><dd>{details.atendimentoDomiciliar ? `Domiciliar — ${details.enderecoAtendimento ?? ""}` : placeOf(details.prestador)}</dd></div>
+            {details.prestador.telefone && <div><dt>Telefone</dt><dd>{details.prestador.telefone}</dd></div>}
+            <div><dt>E-mail</dt><dd>{details.prestador.email}</dd></div>
+          </dl>
+          <div className="zoop-modal-actions">
+            {isOpen(details) && <button className="zoop-secondary-button" type="button" onClick={() => { setEditing(details); setDetails(null); }}><Pencil /> Remarcar</button>}
+            {isOpen(details) && <button className="zoop-secondary-button" type="button" onClick={() => setConfirming({ type: "cancelar", item: details })}>Cancelar</button>}
+            <button className="zoop-danger-button" type="button" onClick={() => setConfirming({ type: "excluir", item: details })}><Trash2 /> Excluir</button>
+          </div>
+        </Modal>
+      )}
+
+      {editing && (
+        <RescheduleModal
+          appointment={editing}
+          pets={pets}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null);
+            notice("Agendamento atualizado.");
+            load();
+          }}
+        />
+      )}
+
+      {confirming && (
+        <Modal onClose={() => !busy && setConfirming(null)} labelledBy="confirm-title">
+          <span className="zoop-eyebrow">{confirming.type === "cancelar" ? "Cancelar agendamento" : "Excluir agendamento"}</span>
+          <h2 id="confirm-title">{confirming.type === "cancelar" ? "Cancelar este atendimento?" : "Excluir este registro?"}</h2>
+          <p className="zoop-modal__lead">
+            {confirming.item.servico || "Atendimento"} com {confirming.item.prestador.nomePrestador} em {formatDateTime(confirming.item.dataHora)}.
+            {confirming.type === "excluir" && " O registro será apagado permanentemente."}
+          </p>
+          <div className="zoop-modal-actions">
+            <button className="zoop-secondary-button" type="button" onClick={() => setConfirming(null)} disabled={busy}>Voltar</button>
+            <button className="zoop-danger-button" type="button" onClick={runConfirmed} disabled={busy}>{busy ? "Aguarde..." : confirming.type === "cancelar" ? "Cancelar atendimento" : "Excluir"}</button>
+          </div>
+        </Modal>
+      )}
     </div>
+  );
+}
+
+function RescheduleModal({
+  appointment,
+  pets,
+  onClose,
+  onSaved,
+}: {
+  appointment: AgendamentoResponseDto;
+  pets: PetResponseDto[];
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const current = parseBackendDate(appointment.dataHora);
+  const [date, setDate] = useState(`${current.getFullYear()}-${pad(current.getMonth() + 1)}-${pad(current.getDate())}`);
+  const [time, setTime] = useState(`${pad(current.getHours())}:${pad(current.getMinutes())}`);
+  const [petId, setPetId] = useState(appointment.pet?.id ?? pets[0]?.id);
+  const [domiciliar, setDomiciliar] = useState(!!appointment.atendimentoDomiciliar);
+  const [endereco, setEndereco] = useState(appointment.enderecoAtendimento ?? "");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [minDate] = useState(() => {
+    const today = new Date();
+    return `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+  });
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    const [year, month, day] = date.split("-").map(Number);
+    const [hours, minutes] = time.split(":").map(Number);
+    const next = new Date(year, month - 1, day, hours, minutes);
+    if (Number.isNaN(next.getTime()) || next.getTime() <= Date.now()) {
+      setError("Escolha uma data e horário no futuro.");
+      return;
+    }
+    if (domiciliar && !endereco.trim()) {
+      setError("Informe o endereço para o atendimento domiciliar.");
+      return;
+    }
+    setSaving(true);
+    try {
+      await agendamentoService.atualizar(appointment.id, {
+        dataHora: toBackendDateTime(next),
+        petId,
+        atendimentoDomiciliar: domiciliar,
+        enderecoAtendimento: domiciliar ? endereco.trim() : "",
+      });
+      onSaved();
+    } catch (err) {
+      setError(errorMessage(err, "Não foi possível remarcar o agendamento."));
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Modal onClose={onClose} labelledBy="reschedule-title">
+      <span className="zoop-eyebrow">Remarcar</span>
+      <h2 id="reschedule-title">{appointment.servico || "Atendimento"} com {appointment.prestador.nomePrestador}</h2>
+      <form className="zoop-form-grid" onSubmit={submit}>
+        <label><span>Data</span><input type="date" min={minDate} value={date} onChange={(event) => setDate(event.target.value)} required /></label>
+        <label><span>Horário</span><input type="time" step={1800} value={time} onChange={(event) => setTime(event.target.value)} required /></label>
+        {pets.length > 0 && (
+          <label className="is-wide"><span>Pet</span><select value={petId} onChange={(event) => setPetId(Number(event.target.value))}>{pets.map((pet) => <option key={pet.id} value={pet.id}>{pet.nome}</option>)}</select></label>
+        )}
+        <label className="zoop-check-row is-wide"><input type="checkbox" checked={domiciliar} onChange={(event) => setDomiciliar(event.target.checked)} /> Atendimento domiciliar</label>
+        {domiciliar && <label className="is-wide"><span>Endereço</span><input value={endereco} onChange={(event) => setEndereco(event.target.value)} placeholder="Rua, número, bairro" /></label>}
+        {error && <p className="zoop-auth-error is-wide" role="alert">{error}</p>}
+        <div className="zoop-modal-actions is-wide">
+          <button className="zoop-secondary-button" type="button" onClick={onClose}>Voltar</button>
+          <button className="zoop-primary-button" type="submit" disabled={saving}>{saving ? "Salvando..." : "Salvar alterações"}</button>
+        </div>
+      </form>
+    </Modal>
   );
 }

@@ -1618,7 +1618,7 @@
 .zoop-history-record__line::before { content: ""; position: absolute; top: 0; bottom: 0; width: 2px; background: #cfe0c6; }
 .zoop-history-record__line i { position: relative; width: 12px; height: 12px; background: var(--zoop-lime); border: 3px solid #eef6e8; border-radius: 50%; box-sizing: content-box; }
 
-.zoop-history-record > button {
+.zoop-history-record__body > button {
   min-height: 74px;
   display: flex;
   align-items: center;
@@ -1634,13 +1634,13 @@
   transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
 }
 
-.zoop-history-record > button:hover { transform: translateX(3px); border-color: rgba(93,170,42,.45); box-shadow: 0 9px 22px rgba(0,63,56,.07); }
-.zoop-history-record > button > span { display: grid; gap: 3px; }
-.zoop-history-record > button strong { font-size: .94rem; }
-.zoop-history-record > button small { color: var(--zoop-muted); }
-.zoop-history-record > button em { margin-top: 4px; color: #4f9228; font-size: .76rem; font-style: normal; animation: zoop-reveal-in 220ms ease both; }
-.zoop-history-record > button > svg { width: 18px; height: 18px; transition: transform 180ms ease; }
-.zoop-history-record.is-expanded > button > svg { transform: rotate(90deg); }
+.zoop-history-record__body > button:hover { transform: translateX(3px); border-color: rgba(93,170,42,.45); box-shadow: 0 9px 22px rgba(0,63,56,.07); }
+.zoop-history-record__body > button > span:first-child { flex: 1 1 auto; display: grid; gap: 3px; }
+.zoop-history-record__body > button strong { font-size: .94rem; }
+.zoop-history-record__body > button small { color: var(--zoop-muted); }
+.zoop-history-record__body > button em { margin-top: 4px; color: #4f9228; font-size: .76rem; font-style: normal; animation: zoop-reveal-in 220ms ease both; }
+.zoop-history-record__body > button > svg { width: 18px; height: 18px; transition: transform 180ms ease; }
+.zoop-history-record.is-expanded .zoop-history-record__body > button > svg { transform: rotate(90deg); }
 
 .zoop-history-more { display: flex; margin: 18px auto 0; }
 
@@ -2774,3 +2774,93 @@
 .zoop-info-box strong svg { width: 18px; height: 18px; flex: 0 0 auto; }
 .zoop-info-box p { margin: 0 !important; color: var(--zoop-muted); font-size: .78rem; line-height: 1.55; }
 .zoop-info-box a { color: #4e951f; font-weight: 750; }
+
+/* ===== Pets ===== */
+/* Garante a cor dos status mesmo dentro de blocos que estilizam "span" genericamente */
+span.zoop-status { color: #356f1c; font-size: .72rem; }
+span.zoop-status--warning { color: #946600; }
+span.zoop-status--info { color: #1662a7; }
+span.zoop-status--neutral { color: #55635f; }
+
+.zoop-pet-profile-grid--single { grid-template-columns: 1fr; }
+.zoop-pet-switcher { display: flex; flex-wrap: wrap; gap: 10px; }
+.zoop-pet-switcher button { display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 8px; color: var(--zoop-ink); text-align: left; background: #fff; border: 1px solid var(--zoop-border); border-radius: 999px; cursor: pointer; transition: border-color 150ms ease, box-shadow 150ms ease; }
+.zoop-pet-switcher button:hover { border-color: #b9d4ad; }
+.zoop-pet-switcher button.is-active { border-color: var(--zoop-lime); box-shadow: 0 0 0 3px rgba(93,170,42,.13); }
+.zoop-pet-switcher span { display: grid; }
+.zoop-pet-switcher strong { font-size: .82rem; }
+.zoop-pet-switcher small { color: var(--zoop-muted); font-size: .68rem; }
+.zoop-timeline-item + .zoop-timeline-item { margin-top: 10px; }
+.zoop-timeline-item > div { flex: 1 1 auto; min-width: 0; }
+.zoop-timeline-item > .zoop-status { flex: 0 0 auto; }
+@media (max-width: 700px) {
+  .zoop-timeline-item { flex-wrap: wrap; }
+}
+
+/* ===== Agendamentos do tutor ===== */
+.zoop-filter-chip { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 12px; padding: 5px 6px 5px 12px; color: #356f1c; background: #eaf5e4; border: 1px solid #dcebd5; border-radius: 999px; font-size: .74rem; font-weight: 700; }
+.zoop-filter-chip button { width: 22px; height: 22px; display: grid; place-items: center; color: inherit; background: transparent; border: 0; border-radius: 50%; cursor: pointer; }
+.zoop-filter-chip button:hover { background: rgba(0,0,0,.06); }
+.zoop-filter-chip svg { width: 14px; height: 14px; }
+.zoop-detail-grid--spaced { margin-top: 18px; }
+.zoop-detail-grid a { color: #4e951f; text-decoration: none; }
+.zoop-detail-grid a:hover { text-decoration: underline; }
+.zoop-calendar__days > span { cursor: default; }
+.zoop-calendar__days .is-selected.has-event::after { background: #fff; }
+.zoop-calendar__legend span:last-child i { background: var(--zoop-lime); }
+.zoop-appointment-card__copy small svg { width: 14px; height: 14px; }
+
+/* ===== Histórico do tutor ===== */
+.zoop-history-record { align-items: start; padding-block: 6px; }
+.zoop-history-record > time, .zoop-history-record > .zoop-icon-badge { margin-top: 18px; }
+.zoop-history-record__body { min-width: 0; display: grid; gap: 8px; }
+.zoop-history-record__body > button { width: 100%; }
+.zoop-history-record__body > button > .zoop-status { flex: 0 0 auto; }
+.zoop-history-record__details { display: grid; justify-items: start; gap: 10px; padding: 14px 16px; background: #f8faf7; border: 1px solid var(--zoop-border); border-radius: 14px; animation: zoop-reveal-in 220ms ease both; }
+.zoop-history-record__details > p { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--zoop-muted); font-size: .78rem; }
+.zoop-history-record__details > p svg { width: 15px; height: 15px; }
+.zoop-history-review { display: grid; gap: 4px; }
+.zoop-history-review p { margin: 0; font-size: .85rem; line-height: 1.5; }
+.zoop-metric-card strong.zoop-metric-text { font-size: 1.3rem; }
+.zoop-panel-note { display: flex; gap: 10px; margin: 0; color: var(--zoop-muted); font-size: .8rem; line-height: 1.55; }
+.zoop-panel-note svg { flex: 0 0 auto; width: 20px; height: 20px; color: var(--zoop-lime); }
+.zoop-filter-panel .zoop-secondary-button { width: 100%; justify-content: center; }
+.zoop-rating-input { align-items: center; }
+.zoop-rating-input__label { margin-left: 6px; color: var(--zoop-muted); font-size: .82rem; font-weight: 700; }
+@media (max-width: 700px) {
+  .zoop-history-record { grid-template-columns: 48px 14px minmax(0, 1fr); }
+  .zoop-history-record > .zoop-icon-badge { display: none; }
+  .zoop-history-record__body > button { flex-wrap: wrap; }
+}
+
+/* ===== Editor de foto do pet ===== */
+.zoop-pet-photo-actions { position: absolute; left: 50%; bottom: 12px; display: flex; gap: 6px; transform: translateX(-50%); }
+.zoop-pet-photo-actions .zoop-pet-photo-button { position: static; transform: none; }
+.zoop-photo-editor { width: min(440px, 100%); }
+.zoop-photo-editor .zoop-modal__lead { display: flex; align-items: center; gap: 6px; }
+.zoop-photo-editor .zoop-modal__lead svg { width: 16px; height: 16px; color: var(--zoop-lime); }
+.zoop-photo-editor__frame {
+  position: relative;
+  max-width: 100%;
+  margin: 0 auto 16px;
+  overflow: hidden;
+  background: repeating-conic-gradient(#eef2ec 0% 25%, #f8faf7 0% 50%) 50% / 20px 20px;
+  border-radius: 20px;
+  box-shadow: 0 0 0 3px var(--zoop-lime-soft), 0 14px 30px rgba(0,63,56,.14);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.zoop-photo-editor__frame:active { cursor: grabbing; }
+.zoop-photo-editor__frame:focus-visible { outline: 3px solid var(--zoop-lime); outline-offset: 3px; }
+.zoop-photo-editor__frame img { position: absolute; top: 50%; left: 50%; max-width: none; pointer-events: none; }
+.zoop-photo-editor__status { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; color: var(--zoop-muted); font-size: .8rem; text-align: center; }
+.zoop-photo-editor__controls { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.zoop-photo-editor__controls input[type="range"] { flex: 1 1 160px; accent-color: var(--zoop-lime); }
+.zoop-icon-control { width: 36px; height: 36px; display: grid; place-items: center; color: var(--zoop-forest); background: #f2f6ef; border: 1px solid var(--zoop-border); border-radius: 10px; }
+.zoop-icon-control svg { width: 17px; height: 17px; }
+.zoop-icon-control:disabled, .zoop-photo-editor__controls button:disabled { opacity: .5; cursor: not-allowed; }
+.zoop-new-pet-photo { display: grid; gap: 6px; color: var(--zoop-muted); font-size: .73rem; }
+.zoop-new-pet-photo > div { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.zoop-new-pet-photo img { width: 56px; height: 70px; object-fit: cover; border-radius: 12px; }
+.zoop-photo-editor__frame.is-round { border-radius: 50%; }
