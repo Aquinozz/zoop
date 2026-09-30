@@ -44,6 +44,9 @@ public class Users implements UserDetails {
     @OneToOne(mappedBy = "user", cascade = CascadeType.ALL)
     private PrestadorModel prestador;
 
+    /** Foto de perfil de tutores (profissionais usam a foto do PrestadorModel). */
+    private String fotoUrl;
+
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return roles;

@@ -256,6 +256,7 @@ public class AppointmentService {
             petDTO.setEspecie(model.getPet().getEspecie());
             petDTO.setRaca(model.getPet().getRaca());
             petDTO.setIdade(model.getPet().getIdade());
+            petDTO.setFotoUrl(model.getPet().getFotoUrl());
             if (model.getPet().getTutor() != null) {
                 petDTO.setTutor(new TutorResponseDTO(model.getPet().getTutor()));
             }

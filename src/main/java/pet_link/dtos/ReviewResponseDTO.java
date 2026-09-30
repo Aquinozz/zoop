@@ -14,6 +14,7 @@ public class ReviewResponseDTO {
 
     private Long tutorId;
     private String tutorNome;
+    private String tutorFotoUrl;
 
     private Long prestadorId;
     private String prestadorNome;
@@ -30,6 +31,7 @@ public class ReviewResponseDTO {
         if (review.getTutor() != null) {
             this.tutorId = review.getTutor().getId();
             this.tutorNome = review.getTutor().getNome();
+            this.tutorFotoUrl = review.getTutor().getFotoUrl();
         }
 
         if (review.getPrestador() != null) {

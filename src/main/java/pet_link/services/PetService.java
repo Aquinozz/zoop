@@ -141,7 +141,8 @@ public class PetService {
 
         try {
             String ext = extrairExtensao(file.getOriginalFilename());
-            String filename = pet.getId() + ext;
+            // Nome único a cada envio: o navegador não reaproveita a foto antiga do cache.
+            String filename = pet.getId() + "-" + System.currentTimeMillis() + ext;
             Path dir = Paths.get(uploadDir).resolve("pets");
             Files.createDirectories(dir);
             Path filePath = dir.resolve(filename);
