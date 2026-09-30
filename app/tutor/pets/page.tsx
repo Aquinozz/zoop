@@ -1,56 +1,75 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import {
-  Atom,
-  Camera,
-  CalendarDays,
-  Download,
-  FileHeart,
-  HeartPulse,
-  Pill,
-  Plus,
-  Scale,
-  Stethoscope,
-  Syringe,
-  Venus,
-  X,
-} from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { Camera, CalendarDays, Crop, HeartPulse, PawPrint, Plus, Scale, Stethoscope, Tag, Trash2 } from "lucide-react";
 
 import { useZoopNotice } from "@/components/zoop/app-shell";
+import { PhotoEditor } from "@/components/zoop/photo-editor";
 import { useAuth } from "@/lib/auth";
-import { IconBadge, PageIntro, PetAvatar, StatusPill, TiltCard } from "@/components/zoop/ui";
-import { petService } from "@/lib/services";
-import type { PetResponseDto } from "@/lib/types";
+import { EmptyState, ErrorState, IconBadge, LoadingState, Modal, PageIntro, PetAvatar, StatusPill, TiltCard } from "@/components/zoop/ui";
+import { agendamentoService, petService } from "@/lib/services";
+import { anos, errorMessage, formatDateTime, parseBackendDate, statusLabel, statusTone } from "@/lib/format";
+import type { AgendamentoResponseDto, PetResponseDto } from "@/lib/types";
 
-const especies = ["Cachorro", "Gato", "Coelho", "Ave", "Outro"];
+const especies = ["Cachorro", "Gato", "Coelho", "Ave", "Roedor", "Outro"];
+const emptyForm = { nome: "", especie: "Cachorro", raca: "", idade: "" };
 
 export default function PetsPage() {
   const notice = useZoopNotice();
   const { tutorId } = useAuth();
-  const [pets, setPets] = useState<PetResponseDto[]>([]);
+  const [pets, setPets] = useState<PetResponseDto[] | null>(null);
+  const [appointments, setAppointments] = useState<AgendamentoResponseDto[]>([]);
+  const [error, setError] = useState(false);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
   const [adding, setAdding] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({ nome: "", especie: "Cachorro", raca: "", idade: "" });
+  const [form, setForm] = useState(emptyForm);
   const [formError, setFormError] = useState("");
   const [photoFile, setPhotoFile] = useState<File | null>(null);
-  const [uploadingId, setUploadingId] = useState<number | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  // Editor aberto: "pet" edita a foto do pet selecionado; "novo" ajusta a foto do cadastro.
+  const [editor, setEditor] = useState<{ target: "pet" | "novo"; source: File | string } | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [removing, setRemoving] = useState<PetResponseDto | null>(null);
+  const [removeBusy, setRemoveBusy] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const uploadTargetRef = useRef<number | null>(null);
-
-  async function load() {
-    try {
-      setPets(await petService.listar());
-    } catch {
-      setPets([]);
-    }
-  }
+  const newPhotoInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    petService.listar().then(setPets).catch(() => setPets([]));
+    if (!photoFile) return;
+    const url = URL.createObjectURL(photoFile);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setPhotoPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [photoFile]);
+
+  const load = useCallback(() => {
+    petService.listar().then((data) => { setPets(data); setError(false); }).catch(() => setError(true));
+    agendamentoService.listar().then(setAppointments).catch(() => setAppointments([]));
   }, []);
 
-  const mainPet = pets[0];
+  useEffect(load, [load]);
+
+  const selected = useMemo(
+    () => pets?.find((pet) => pet.id === selectedId) ?? pets?.[0] ?? null,
+    [pets, selectedId],
+  );
+
+  const history = useMemo(
+    () => appointments
+      .filter((item) => item.pet?.id === selected?.id)
+      .sort((a, b) => parseBackendDate(b.dataHora).getTime() - parseBackendDate(a.dataHora).getTime()),
+    [appointments, selected],
+  );
+
+  function closeAdd() {
+    setAdding(false);
+    setForm(emptyForm);
+    setPhotoFile(null);
+    setPhotoPreview(null);
+    setFormError("");
+  }
 
   async function savePet(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -60,8 +79,8 @@ export default function PetsPage() {
       return;
     }
     const idade = Number(form.idade);
-    if (!form.nome.trim() || !form.raca.trim() || !Number.isFinite(idade) || idade < 0) {
-      setFormError("Preencha nome, raça e uma idade válida.");
+    if (!form.nome.trim() || !form.raca.trim() || !Number.isInteger(idade) || idade < 0 || idade > 40) {
+      setFormError("Preencha nome, raça e uma idade válida (em anos).");
       return;
     }
     setSaving(true);
@@ -80,38 +99,62 @@ export default function PetsPage() {
           notice("Pet cadastrado, mas a foto não pôde ser enviada.");
         }
       }
-      setAdding(false);
-      setForm({ nome: "", especie: "Cachorro", raca: "", idade: "" });
-      setPhotoFile(null);
-      notice("Pet cadastrado com sucesso.");
+      closeAdd();
+      setSelectedId(created.id);
+      notice(`${created.nome} foi cadastrado com sucesso.`);
       load();
-    } catch (err: unknown) {
-      const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
-      setFormError(message ?? "Não foi possível cadastrar o pet.");
+    } catch (err) {
+      setFormError(errorMessage(err, "Não foi possível cadastrar o pet."));
     } finally {
       setSaving(false);
     }
   }
 
-  function openPhotoPicker(petId: number) {
-    uploadTargetRef.current = petId;
-    fileInputRef.current?.click();
+  function handlePhotoSelected(event: React.ChangeEvent<HTMLInputElement>, target: "pet" | "novo") {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      notice("Escolha um arquivo de imagem.");
+      return;
+    }
+    setEditor({ target, source: file });
   }
 
-  async function handlePhotoSelected(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    const petId = uploadTargetRef.current;
-    event.target.value = "";
-    if (!file || !petId) return;
-    setUploadingId(petId);
+  async function saveEditedPhoto(file: File) {
+    if (editor?.target === "novo") {
+      setPhotoFile(file);
+      setEditor(null);
+      return;
+    }
+    if (!selected) return;
+    setUploading(true);
     try {
-      await petService.uploadFoto(petId, file);
+      await petService.uploadFoto(selected.id, file);
+      setEditor(null);
       notice("Foto atualizada com sucesso.");
       load();
-    } catch {
-      notice("Não foi possível enviar a foto.");
+    } catch (err) {
+      notice(errorMessage(err, "Não foi possível enviar a foto."));
+      throw err;
     } finally {
-      setUploadingId(null);
+      setUploading(false);
+    }
+  }
+
+  async function confirmRemove() {
+    if (!removing) return;
+    setRemoveBusy(true);
+    try {
+      await petService.remover(removing.id);
+      notice(`${removing.nome} foi removido.`);
+      setRemoving(null);
+      setSelectedId(null);
+      load();
+    } catch (err) {
+      notice(errorMessage(err, "Não foi possível remover o pet. Verifique se ele não possui agendamentos."));
+    } finally {
+      setRemoveBusy(false);
     }
   }
 
@@ -119,121 +162,138 @@ export default function PetsPage() {
     <div className="zoop-page zoop-stagger">
       <PageIntro
         title="Meus pets"
-        description="Cuide de todas as informações dos seus companheiros."
+        description="Cadastre seus companheiros e acompanhe os atendimentos de cada um."
         action={<button className="zoop-primary-button" type="button" onClick={() => setAdding(true)}><Plus /> Adicionar pet</button>}
       />
 
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/*"
-        style={{ display: "none" }}
-        onChange={handlePhotoSelected}
-      />
+      <input ref={fileInputRef} className="sr-only" type="file" accept="image/*" onChange={(event) => handlePhotoSelected(event, "pet")} tabIndex={-1} aria-hidden="true" />
+      <input ref={newPhotoInputRef} className="sr-only" type="file" accept="image/*" onChange={(event) => handlePhotoSelected(event, "novo")} tabIndex={-1} aria-hidden="true" />
 
-      <section className="zoop-pet-profile-grid">
-        <TiltCard className="zoop-panel zoop-pet-profile zoop-reveal">
-          <div className="zoop-pet-avatar-wrap">
-            {mainPet?.fotoUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img className="zoop-pet-avatar zoop-pet-avatar--hero zoop-pet-avatar--photo" src={mainPet.fotoUrl} alt={mainPet.nome} />
-            ) : (
-              <PetAvatar size="hero" name={mainPet?.nome} />
-            )}
-            {mainPet && (
-              <button
-                className="zoop-pet-photo-button"
-                type="button"
-                onClick={() => openPhotoPicker(mainPet.id)}
-                disabled={uploadingId === mainPet.id}
-              >
-                <Camera /> {uploadingId === mainPet.id ? "Enviando..." : "Trocar foto"}
-              </button>
-            )}
-          </div>
-          <div className="zoop-pet-profile__copy">
-            <span className="zoop-eyebrow">{pets.length > 1 ? "Perfil principal" : "Perfil do pet"}</span>
-            <h2>{mainPet?.nome ?? "Nenhum pet cadastrado"}</h2>
-            <p>{mainPet ? `${mainPet.raca} • ${mainPet.idade} ${mainPet.idade === 1 ? "ano" : "anos"}` : "Adicione um pet para começar."}</p>
-            <dl>
-              <div><dt><HeartPulse /> Espécie</dt><dd>{mainPet?.especie ?? "—"}</dd></div>
-              <div><dt><Venus /> Raça</dt><dd>{mainPet?.raca ?? "—"}</dd></div>
-              <div><dt><Scale /> Idade</dt><dd>{mainPet != null ? `${mainPet.idade} anos` : "—"}</dd></div>
-            </dl>
-            <button className="zoop-secondary-button" type="button" onClick={() => notice("A edição de perfil estará disponível em breve.")}>Editar perfil</button>
-          </div>
-        </TiltCard>
+      {error && <div className="zoop-panel"><ErrorState message="Não foi possível carregar seus pets." onRetry={load} /></div>}
+      {!error && pets === null && <div className="zoop-panel"><LoadingState label="Carregando pets..." /></div>}
+      {!error && pets?.length === 0 && (
+        <div className="zoop-panel">
+          <EmptyState
+            title="Nenhum pet cadastrado"
+            description="Adicione seu primeiro pet para poder agendar atendimentos."
+            action={<button className="zoop-primary-button" type="button" onClick={() => setAdding(true)}><Plus /> Adicionar pet</button>}
+          />
+        </div>
+      )}
 
-        {pets.length > 1 && (
-          <div className="zoop-pet-extra-list zoop-reveal">
-            {pets.slice(1).map((pet) => (
-              <TiltCard className="zoop-panel zoop-pet-extra" key={pet.id}>
-                <div className="zoop-pet-avatar-wrap zoop-pet-avatar-wrap--sm">
-                  {pet.fotoUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img className="zoop-pet-avatar zoop-pet-avatar--md zoop-pet-avatar--photo" src={pet.fotoUrl} alt={pet.nome} />
-                  ) : (
-                    <PetAvatar size="md" name={pet.nome} />
+      {selected && pets && (
+        <>
+          {pets.length > 1 && (
+            <div className="zoop-pet-switcher zoop-reveal" role="tablist" aria-label="Escolher pet">
+              {pets.map((pet) => (
+                <button type="button" role="tab" aria-selected={pet.id === selected.id} className={pet.id === selected.id ? "is-active" : ""} onClick={() => setSelectedId(pet.id)} key={pet.id}>
+                  <PetAvatar size="sm" name={pet.nome} photoUrl={pet.fotoUrl} />
+                  <span><strong>{pet.nome}</strong><small>{pet.especie}</small></span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          <section className="zoop-pet-profile-grid zoop-pet-profile-grid--single">
+            <TiltCard className="zoop-panel zoop-pet-profile zoop-reveal">
+              <div className="zoop-pet-avatar-wrap">
+                <PetAvatar size="hero" name={selected.nome} photoUrl={selected.fotoUrl} />
+                <div className="zoop-pet-photo-actions">
+                  {selected.fotoUrl && (
+                    <button className="zoop-pet-photo-button" type="button" onClick={() => setEditor({ target: "pet", source: selected.fotoUrl! })} disabled={uploading}>
+                      <Crop /> Editar foto
+                    </button>
                   )}
-                  <button
-                    className="zoop-pet-photo-button zoop-pet-photo-button--icon"
-                    type="button"
-                    aria-label={`Trocar foto de ${pet.nome}`}
-                    onClick={() => openPhotoPicker(pet.id)}
-                    disabled={uploadingId === pet.id}
-                  >
-                    <Camera />
+                  <button className="zoop-pet-photo-button" type="button" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
+                    <Camera /> {uploading ? "Enviando..." : selected.fotoUrl ? "Trocar foto" : "Adicionar foto"}
                   </button>
                 </div>
-                <div><strong>{pet.nome}</strong><span>{pet.especie} • {pet.idade} {pet.idade === 1 ? "ano" : "anos"}</span></div>
-              </TiltCard>
-            ))}
-          </div>
-        )}
+              </div>
+              <div className="zoop-pet-profile__copy">
+                <span className="zoop-eyebrow">Perfil do pet</span>
+                <h2>{selected.nome}</h2>
+                <p>{selected.raca} • {anos(selected.idade)}</p>
+                <dl>
+                  <div><dt><PawPrint /> Espécie</dt><dd>{selected.especie}</dd></div>
+                  <div><dt><Tag /> Raça</dt><dd>{selected.raca}</dd></div>
+                  <div><dt><Scale /> Idade</dt><dd>{anos(selected.idade)}</dd></div>
+                  <div><dt><HeartPulse /> Atendimentos</dt><dd>{history.length}</dd></div>
+                </dl>
+                <button className="zoop-danger-button" type="button" onClick={() => setRemoving(selected)}><Trash2 /> Remover pet</button>
+              </div>
+            </TiltCard>
+          </section>
 
-        <div className="zoop-health-grid zoop-reveal">
-          <TiltCard className="zoop-panel zoop-health-card"><IconBadge><Syringe /></IconBadge><div><h3>Vacinas</h3><StatusPill>Em dia</StatusPill><p>Vacinação e reforços registrados.</p></div></TiltCard>
-          <TiltCard className="zoop-panel zoop-health-card"><IconBadge><Atom /></IconBadge><div><h3>Alergias</h3><p>Informe seu veterinário sobre qualquer alergia.</p></div></TiltCard>
-          <TiltCard className="zoop-panel zoop-health-card"><IconBadge><Pill /></IconBadge><div><h3>Medicamentos</h3><p>Acompanhamento registrado na rede Zoop.</p></div></TiltCard>
-          <TiltCard className="zoop-panel zoop-health-card"><IconBadge><Stethoscope /></IconBadge><div><h3>Veterinário responsável</h3><p>Consulte na agenda de atendimentos.</p></div></TiltCard>
-        </div>
-      </section>
+          <section className="zoop-panel zoop-reveal">
+            <div className="zoop-panel__heading">
+              <div><span className="zoop-eyebrow">Linha do tempo</span><h2>Atendimentos de {selected.nome}</h2></div>
+              <Link className="zoop-text-button" href="/servicos">Agendar <Plus /></Link>
+            </div>
+            {history.length ? history.map((item) => (
+              <div className="zoop-timeline-item" key={item.id}>
+                <IconBadge>{item.status === "FINALIZADO" ? <Stethoscope /> : <CalendarDays />}</IconBadge>
+                <div>
+                  <h3>{item.servico || "Atendimento"} · {item.prestador.nomePrestador}</h3>
+                  <p><CalendarDays /> {formatDateTime(item.dataHora)}</p>
+                </div>
+                <StatusPill tone={statusTone(item.status)}>{statusLabel(item.status)}</StatusPill>
+              </div>
+            )) : (
+              <EmptyState title="Nenhum atendimento ainda" description={`Os atendimentos de ${selected.nome} aparecerão aqui.`} />
+            )}
+          </section>
+        </>
+      )}
 
-      <section className="zoop-pet-lower-grid">
-        <div className="zoop-panel zoop-reveal">
-          <div className="zoop-panel__heading"><div><span className="zoop-eyebrow">Linha do tempo</span><h2>Histórico recente</h2></div><HeartPulse /></div>
-          <div className="zoop-timeline-item">
-            <IconBadge><CalendarDays /></IconBadge>
-            <div><h3>{mainPet ? `Acompanhamento de ${mainPet.nome}` : "Sem pets cadastrados"}</h3><p><CalendarDays /> Registros de consultas aparecerão aqui.</p><span>Histórico de saúde sincronizado com a agenda.</span></div>
-          </div>
-        </div>
-        <div className="zoop-panel zoop-document-card zoop-reveal">
-          <IconBadge><FileHeart /></IconBadge>
-          <div><span className="zoop-eyebrow">Documento</span><h2>Carteira de vacinação</h2><p>Disponível para download dos seus registros.</p></div>
-          <button className="zoop-secondary-button" type="button" onClick={() => notice("Carteira de vacinação preparada para download.")}><Download /> Baixar documento</button>
-        </div>
-      </section>
+      {adding && !editor && (
+        <Modal onClose={closeAdd} labelledBy="add-pet-title">
+          <span className="zoop-eyebrow">Novo companheiro</span>
+          <h2 id="add-pet-title">Adicionar pet</h2>
+          <form className="zoop-form-grid" onSubmit={savePet}>
+            <label><span>Nome</span><input value={form.nome} onChange={(event) => setForm((current) => ({ ...current, nome: event.target.value }))} required /></label>
+            <label><span>Espécie</span><select value={form.especie} onChange={(event) => setForm((current) => ({ ...current, especie: event.target.value }))}>{especies.map((especie) => <option key={especie} value={especie}>{especie}</option>)}</select></label>
+            <label><span>Raça</span><input value={form.raca} onChange={(event) => setForm((current) => ({ ...current, raca: event.target.value }))} placeholder="Ex.: SRD, Poodle" required /></label>
+            <label><span>Idade (anos)</span><input type="number" min={0} max={40} value={form.idade} onChange={(event) => setForm((current) => ({ ...current, idade: event.target.value }))} required /></label>
+            <div className="is-wide zoop-new-pet-photo">
+              <span>Foto (opcional)</span>
+              <div>
+                {photoPreview ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={photoPreview} alt="Prévia da foto" />
+                ) : (
+                  <PetAvatar size="md" />
+                )}
+                <button className="zoop-secondary-button" type="button" onClick={() => newPhotoInputRef.current?.click()}><Camera /> {photoFile ? "Trocar foto" : "Escolher foto"}</button>
+                {photoFile && <button className="zoop-text-button" type="button" onClick={() => setEditor({ target: "novo", source: photoFile })}><Crop /> Ajustar</button>}
+                {photoFile && <button className="zoop-text-button" type="button" onClick={() => { setPhotoFile(null); setPhotoPreview(null); }}>Remover</button>}
+              </div>
+            </div>
+            {formError && <p className="zoop-auth-error is-wide" role="alert">{formError}</p>}
+            <button className="zoop-primary-button is-wide" type="submit" disabled={saving}>{saving ? "Salvando..." : "Salvar pet"}</button>
+          </form>
+        </Modal>
+      )}
 
-      {adding && (
-        <div className="zoop-modal-layer" role="presentation" onMouseDown={() => setAdding(false)}>
-          <div className="zoop-modal" role="dialog" aria-modal="true" aria-labelledby="add-pet-title" onMouseDown={(event) => event.stopPropagation()}>
-            <button className="zoop-modal__close" type="button" onClick={() => setAdding(false)} aria-label="Fechar"><X /></button>
-            <span className="zoop-eyebrow">Novo companheiro</span>
-            <h2 id="add-pet-title">Adicionar pet</h2>
-            <form className="zoop-form-grid" onSubmit={savePet}>
-              <label><span>Nome</span><input value={form.nome} onChange={(event) => setForm((current) => ({ ...current, nome: event.target.value }))} required /></label>
-              <label><span>Espécie</span><select value={form.especie} onChange={(event) => setForm((current) => ({ ...current, especie: event.target.value }))}>{especies.map((especie) => <option key={especie} value={especie}>{especie}</option>)}</select></label>
-              <label><span>Raça</span><input value={form.raca} onChange={(event) => setForm((current) => ({ ...current, raca: event.target.value }))} required /></label>
-              <label><span>Idade</span><input type="number" min={0} value={form.idade} onChange={(event) => setForm((current) => ({ ...current, idade: event.target.value }))} required /></label>
-              <label>
-                <span>Foto (opcional)</span>
-                <input type="file" accept="image/*" onChange={(event) => setPhotoFile(event.target.files?.[0] ?? null)} />
-              </label>
-              {formError && <p className="zoop-auth-error" role="alert">{formError}</p>}
-              <button className="zoop-primary-button" type="submit" disabled={saving}>{saving ? "Salvando..." : "Salvar pet"}</button>
-            </form>
+      {editor && (
+        <PhotoEditor
+          source={editor.source}
+          title={editor.target === "novo" ? "Ajustar foto" : selected ? `Foto de ${selected.nome}` : "Editar foto"}
+          saveLabel={editor.target === "novo" ? "Usar esta foto" : "Salvar foto"}
+          onCancel={() => setEditor(null)}
+          onSave={saveEditedPhoto}
+        />
+      )}
+
+      {removing && (
+        <Modal onClose={() => !removeBusy && setRemoving(null)} labelledBy="remove-pet-title">
+          <span className="zoop-eyebrow">Remover pet</span>
+          <h2 id="remove-pet-title">Remover {removing.nome}?</h2>
+          <p className="zoop-modal__lead">O perfil de {removing.nome} será apagado. Esta ação não pode ser desfeita.</p>
+          <div className="zoop-modal-actions">
+            <button className="zoop-secondary-button" type="button" onClick={() => setRemoving(null)} disabled={removeBusy}>Manter pet</button>
+            <button className="zoop-danger-button" type="button" onClick={confirmRemove} disabled={removeBusy}><Trash2 /> {removeBusy ? "Removendo..." : "Remover"}</button>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   );
