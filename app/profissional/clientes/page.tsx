@@ -1,131 +1,135 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, FileHeart, MessageCircle, Search, Users } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { CalendarDays, FileHeart, Mail, PawPrint, Search, Users } from "lucide-react";
 
-import { useZoopNotice } from "@/components/zoop/app-shell";
-import { AnimatedNumber, IconBadge, PageIntro, PersonAvatar, PetAvatar, StatusPill, TiltCard } from "@/components/zoop/ui";
+import { AnimatedNumber, EmptyState, ErrorState, IconBadge, LoadingState, PageIntro, PersonAvatar, PetAvatar, StatusPill, TiltCard } from "@/components/zoop/ui";
 import { agendamentoService } from "@/lib/services";
-import type { AgendamentoResponseDto } from "@/lib/types";
+import { anos, formatDateTime, formatShortDate, initialsOf, parseBackendDate, statusLabel, statusTone } from "@/lib/format";
+import type { AgendamentoResponseDto, PetResponseDto, TutorResponseDto } from "@/lib/types";
+
+type Filter = "Todos" | "Com próximo atendimento" | "Novos";
 
 type Client = {
-  id: number;
-  tutor: string;
-  initials: string;
-  pet: string;
-  species: string;
-  note: string;
-  last: string;
-  next: string;
-  status: "Com retorno" | "Pendente" | "Novo";
+  key: string;
+  tutor: TutorResponseDto;
+  pet: PetResponseDto;
   appointments: AgendamentoResponseDto[];
+  lastDone: AgendamentoResponseDto | null;
+  next: AgendamentoResponseDto | null;
 };
 
-function formatShort(iso: string | null) {
-  if (!iso) return "—";
-  return new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" });
-}
-
 export default function ClientsPage() {
-  const notice = useZoopNotice();
-  const [appointments, setAppointments] = useState<AgendamentoResponseDto[]>([]);
+  const [appointments, setAppointments] = useState<AgendamentoResponseDto[] | null>(null);
+  const [error, setError] = useState(false);
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState("Todos");
-  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [filter, setFilter] = useState<Filter>("Todos");
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [now] = useState(() => Date.now());
 
-  useEffect(() => {
-    agendamentoService.listar().then(setAppointments).catch(() => setAppointments([]));
+  const load = useCallback(() => {
+    agendamentoService.listar().then((data) => { setAppointments(data); setError(false); }).catch(() => setError(true));
   }, []);
+
+  useEffect(load, [load]);
 
   const clients = useMemo<Client[]>(() => {
     const grouped = new Map<string, Client>();
-    appointments.forEach((item) => {
+    const sorted = [...(appointments ?? [])].sort((a, b) => parseBackendDate(a.dataHora).getTime() - parseBackendDate(b.dataHora).getTime());
+    sorted.forEach((item) => {
       const key = `${item.tutor.id}-${item.pet.id}`;
-      const existing = grouped.get(key);
-      const lastDone = item.status === "FINALIZADO" ? item.dataHora : null;
-      const isUpcoming = item.status === "AGENDADO" || item.status === "CONFIRMADO";
-      if (existing) {
-        existing.appointments.push(item);
-        if (lastDone) {
-          const first = grouped.get(key)!;
-          const lastDate = first.appointments
-            .filter((a) => a.status === "FINALIZADO")
-            .map((a) => new Date(a.dataHora).getTime());
-          if (lastDate.length) first.last = formatShort(new Date(Math.max(...lastDate)).toISOString());
-        }
-      } else {
-        grouped.set(key, {
-          id: item.pet.id,
-          tutor: item.tutor.nome,
-          initials: item.tutor.nome.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase(),
-          pet: item.pet.nome,
-          species: item.pet.especie,
-          note: item.servico ?? "Registrado na rede Zoop",
-          last: formatShort(item.dataHora),
-          next: isUpcoming ? formatShort(item.dataHora) : "—",
-          status: isUpcoming ? "Com retorno" : "Novo",
-          appointments: [item],
-        });
+      const client = grouped.get(key) ?? { key, tutor: item.tutor, pet: item.pet, appointments: [], lastDone: null, next: null };
+      client.appointments.push(item);
+      if (item.status === "FINALIZADO") client.lastDone = item;
+      if (!client.next && (item.status === "AGENDADO" || item.status === "CONFIRMADO") && parseBackendDate(item.dataHora).getTime() >= now) {
+        client.next = item;
       }
+      grouped.set(key, client);
     });
-    return Array.from(grouped.values());
-  }, [appointments]);
-
-  const selected = useMemo(
-    () => clients.find((client) => client.id === selectedId) ?? clients[0],
-    [clients, selectedId]
-  );
+    return Array.from(grouped.values()).sort((a, b) => a.tutor.nome.localeCompare(b.tutor.nome, "pt-BR"));
+  }, [appointments, now]);
 
   const filtered = useMemo(() => clients.filter((client) => {
-    const matchesQuery = `${client.tutor} ${client.pet}`.toLowerCase().includes(query.toLowerCase());
-    const matchesFilter = filter === "Todos" || (filter === "Com retorno" ? client.status === "Com retorno" : client.status === "Pendente" || client.status === "Novo");
+    const matchesQuery = `${client.tutor.nome} ${client.pet.nome} ${client.pet.especie}`.toLowerCase().includes(query.toLowerCase());
+    const matchesFilter =
+      filter === "Todos" ||
+      (filter === "Com próximo atendimento" ? !!client.next : !client.lastDone);
     return matchesQuery && matchesFilter;
   }), [clients, filter, query]);
 
-  const pendingReturns = useMemo(() => appointments.filter((item) => item.status === "AGENDADO").length, [appointments]);
+  const selected = useMemo(
+    () => filtered.find((client) => client.key === selectedKey) ?? filtered[0] ?? null,
+    [filtered, selectedKey],
+  );
+
+  const tutorsCount = useMemo(() => new Set(clients.map((client) => client.tutor.id)).size, [clients]);
+  const upcomingCount = useMemo(() => clients.filter((client) => client.next).length, [clients]);
 
   return (
     <div className="zoop-page zoop-stagger">
-      <PageIntro title="Clientes e pets" description="Organize seus pacientes e responsáveis." />
+      <PageIntro title="Clientes e pets" description="Todos os tutores e pets que já agendaram com você." />
 
       <div className="zoop-client-tools zoop-reveal">
-        <label><Search /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar cliente ou pet" /></label>
-        <div className="zoop-segmented-control">{["Todos", "Com retorno", "Novos"].map((item) => <button className={filter === item ? "is-active" : ""} type="button" onClick={() => setFilter(item)} key={item}>{item}</button>)}</div>
+        <label><Search /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar tutor ou pet" aria-label="Buscar tutor ou pet" /></label>
+        <div className="zoop-segmented-control">{(["Todos", "Com próximo atendimento", "Novos"] as Filter[]).map((item) => <button className={filter === item ? "is-active" : ""} type="button" onClick={() => setFilter(item)} key={item}>{item}</button>)}</div>
       </div>
 
       <section className="zoop-metric-grid zoop-metric-grid--three zoop-reveal">
-        <TiltCard className="zoop-panel zoop-metric-card"><IconBadge><Users /></IconBadge><div><span>Clientes ativos</span><strong><AnimatedNumber value={clients.length} /></strong></div></TiltCard>
-        <TiltCard className="zoop-panel zoop-metric-card"><IconBadge><FileHeart /></IconBadge><div><span>Pets atendidos</span><strong><AnimatedNumber value={clients.length} /></strong></div></TiltCard>
-        <TiltCard className="zoop-panel zoop-metric-card"><IconBadge><CalendarDays /></IconBadge><div><span>Retornos pendentes</span><strong><AnimatedNumber value={pendingReturns} /></strong></div></TiltCard>
+        <TiltCard className="zoop-panel zoop-metric-card"><IconBadge><Users /></IconBadge><div><span>Tutores</span><strong><AnimatedNumber value={tutorsCount} /></strong></div></TiltCard>
+        <TiltCard className="zoop-panel zoop-metric-card"><IconBadge><PawPrint /></IconBadge><div><span>Pets atendidos</span><strong><AnimatedNumber value={clients.length} /></strong></div></TiltCard>
+        <TiltCard className="zoop-panel zoop-metric-card"><IconBadge><CalendarDays /></IconBadge><div><span>Com próximo atendimento</span><strong><AnimatedNumber value={upcomingCount} /></strong></div></TiltCard>
       </section>
 
       <div className="zoop-clients-layout">
         <section className="zoop-panel zoop-clients-table zoop-reveal">
-          <div className="zoop-table-head"><span>Tutor</span><span>Pet</span><span>Espécie</span><span>Último registro</span><span>Próximo atendimento</span><span>Status</span></div>
-          {filtered.map((client) => (
-            <button className={selected?.id === client.id ? "is-selected" : ""} type="button" onClick={() => setSelectedId(client.id)} key={client.id}>
-              <span><PersonAvatar initials={client.initials} name={client.tutor} tone="rose" size="sm" />{client.tutor}</span>
-              <span><PersonAvatar initials={client.pet.slice(0, 2).toUpperCase()} name={client.pet} tone="green" size="sm" />{client.pet}</span>
-              <span>{client.species}</span><span>{client.last}</span><span>{client.next}</span>
-              <StatusPill tone={client.status === "Com retorno" ? "success" : "info"}>{client.status}</StatusPill>
-            </button>
-          ))}
-          {!filtered.length && (
-            <div className="zoop-client-empty"><p>Nenhum cliente encontrado.</p></div>
+          {error ? (
+            <ErrorState message="Não foi possível carregar seus clientes." onRetry={load} />
+          ) : appointments === null ? (
+            <LoadingState label="Carregando clientes..." />
+          ) : filtered.length ? (
+            <>
+              <div className="zoop-table-head"><span>Tutor</span><span>Pet</span><span>Espécie</span><span>Último atendimento</span><span>Próximo atendimento</span><span>Situação</span></div>
+              {filtered.map((client) => (
+                <button className={selected?.key === client.key ? "is-selected" : ""} type="button" onClick={() => setSelectedKey(client.key)} key={client.key}>
+                  <span><PersonAvatar initials={initialsOf(client.tutor.nome)} name={client.tutor.nome} tone="rose" size="sm" photoUrl={client.tutor.fotoUrl} />{client.tutor.nome}</span>
+                  <span><PersonAvatar initials={initialsOf(client.pet.nome)} name={client.pet.nome} tone="green" size="sm" photoUrl={client.pet.fotoUrl} />{client.pet.nome}</span>
+                  <span>{client.pet.especie}</span>
+                  <span>{formatShortDate(client.lastDone?.dataHora)}</span>
+                  <span>{formatShortDate(client.next?.dataHora)}</span>
+                  <StatusPill tone={client.next ? "success" : client.lastDone ? "neutral" : "info"}>{client.next ? "Agendado" : client.lastDone ? "Atendido" : "Novo"}</StatusPill>
+                </button>
+              ))}
+            </>
+          ) : (
+            <EmptyState
+              title={clients.length ? "Nenhum cliente encontrado" : "Nenhum cliente ainda"}
+              description={clients.length ? "Tente outro termo ou filtro." : "Os tutores aparecem aqui depois do primeiro agendamento."}
+            />
           )}
         </section>
 
         <aside className="zoop-panel zoop-client-detail zoop-reveal">
           {selected ? (
             <>
-              <div className="zoop-client-detail__identity"><PersonAvatar initials={selected.initials} name={selected.tutor} tone="rose" size="lg" /><div><h2>{selected.tutor}</h2><p>Tutora responsável</p></div></div>
-              <div className="zoop-client-detail__pet"><PetAvatar size="lg" /><div><h3>{selected.pet}</h3><p>{selected.species} • {selected.appointments.length} atendimento(s)</p></div></div>
-              <dl><div><dt>Última consulta</dt><dd>{selected.last}</dd></div><div><dt>Próximo atendimento</dt><dd>{selected.next}</dd></div></dl>
-              <button className="zoop-primary-button" type="button" onClick={() => notice(`Histórico de ${selected.pet} aberto.`)}><FileHeart /> Ver prontuário</button>
-              <button className="zoop-secondary-button" type="button" onClick={() => notice(`Conversa com ${selected.tutor} aberta.`)}><MessageCircle /> Enviar mensagem</button>
-              <div className="zoop-client-note"><strong>Último serviço</strong><p>{selected.note}</p><small>Atualizado em {selected.last}</small></div>
+              <div className="zoop-client-detail__identity"><PersonAvatar initials={initialsOf(selected.tutor.nome)} name={selected.tutor.nome} tone="rose" size="lg" photoUrl={selected.tutor.fotoUrl} /><div><h2>{selected.tutor.nome}</h2><p><Mail /> {selected.tutor.email}</p></div></div>
+              <div className="zoop-client-detail__pet"><PetAvatar size="lg" name={selected.pet.nome} photoUrl={selected.pet.fotoUrl} /><div><h3>{selected.pet.nome}</h3><p>{selected.pet.especie} • {selected.pet.raca} • {anos(selected.pet.idade)}</p></div></div>
+              <dl>
+                <div><dt>Último atendimento</dt><dd>{formatShortDate(selected.lastDone?.dataHora)}</dd></div>
+                <div><dt>Próximo atendimento</dt><dd>{formatShortDate(selected.next?.dataHora)}</dd></div>
+              </dl>
+              <div className="zoop-client-history">
+                <strong><FileHeart /> Histórico com você ({selected.appointments.length})</strong>
+                {[...selected.appointments].reverse().map((item) => (
+                  <div key={item.id}>
+                    <span><b>{item.servico || "Atendimento"}</b><small>{formatDateTime(item.dataHora)}</small></span>
+                    <StatusPill tone={statusTone(item.status)}>{statusLabel(item.status)}</StatusPill>
+                  </div>
+                ))}
+              </div>
             </>
-          ) : null}
+          ) : (
+            <EmptyState title="Selecione um cliente" description="Os detalhes do tutor e do pet aparecem aqui." />
+          )}
         </aside>
       </div>
     </div>

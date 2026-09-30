@@ -2466,7 +2466,7 @@
   .zoop-appointment-detail > .zoop-panel__heading { grid-column: 1 / -1; }
   .zoop-appointment-detail > .zoop-primary-button, .zoop-appointment-detail > .zoop-split-actions, .zoop-appointment-detail > .zoop-text-button, .zoop-appointment-detail > .zoop-detail-history { grid-column: 1 / -1; }
   .zoop-review-metrics { grid-template-columns: 1fr 1fr; }
-  .zoop-rating-chart { grid-column: 1 / -1; }
+  .zoop-rating-chart, .zoop-rating-monthly { grid-column: 1 / -1; }
   .zoop-public-header__main { grid-template-columns: 180px minmax(250px, 1fr) auto; }
   .zoop-public-nav nav { gap: 24px; }
   .zoop-discovery__intro { align-items: stretch; flex-direction: column; }
@@ -2833,6 +2833,83 @@ span.zoop-status--neutral { color: #55635f; }
   .zoop-history-record__body > button { flex-wrap: wrap; }
 }
 
+/* ===== Agenda semanal do profissional (7 dias, 07h–20h) ===== */
+.zoop-week-calendar__scroll { overflow-x: auto; }
+.zoop-week-calendar__header { grid-template-columns: 58px repeat(7, minmax(0, 1fr)); }
+.zoop-week-calendar__body { grid-template-columns: 58px repeat(7, minmax(0, 1fr)); grid-template-rows: repeat(14, 56px); height: 560px; }
+.zoop-week-calendar__times { grid-template-rows: repeat(14, 1fr); }
+.zoop-week-calendar__grid { grid-template-columns: repeat(7, 1fr); grid-template-rows: repeat(14, 1fr); }
+.zoop-agenda-event { margin: 2px 3px; padding: 4px 6px; overflow: hidden; }
+.zoop-agenda-event span, .zoop-agenda-event small { font-size: .6rem; }
+.zoop-agenda-event strong { overflow: hidden; font-size: .66rem; text-overflow: ellipsis; white-space: nowrap; }
+.zoop-agenda-event.is-cancelled { opacity: .55; text-decoration: line-through; }
+.zoop-agenda-toolbar { flex-wrap: wrap; }
+.zoop-agenda-toolbar .zoop-secondary-button:disabled { opacity: .5; cursor: default; }
+.zoop-agenda-toggle { display: flex; align-items: center; gap: 6px; margin-left: auto; color: var(--zoop-muted); font-size: .76rem; cursor: pointer; }
+.zoop-agenda-toggle input { width: 15px; height: 15px; accent-color: var(--zoop-lime); }
+.zoop-split-actions .zoop-primary-button, .zoop-split-actions .zoop-danger-button { justify-content: center; }
+@media (max-width: 960px) {
+  .zoop-week-calendar__header, .zoop-week-calendar__body { min-width: 760px; }
+}
+
+/* ===== Clientes do profissional ===== */
+.zoop-client-detail__identity p { display: flex; align-items: center; gap: 5px; word-break: break-all; }
+.zoop-client-detail__identity p svg { flex: 0 0 auto; width: 14px; height: 14px; }
+.zoop-client-history { display: grid; gap: 8px; margin-top: 16px; }
+.zoop-client-history > strong { display: flex; align-items: center; gap: 6px; font-size: .85rem; }
+.zoop-client-history > strong svg { width: 16px; height: 16px; color: var(--zoop-lime); }
+.zoop-client-history > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; background: #f8faf7; border: 1px solid var(--zoop-border); border-radius: 11px; }
+.zoop-client-history > div > span:first-child { display: grid; gap: 2px; min-width: 0; }
+.zoop-client-history b { font-size: .8rem; }
+.zoop-client-history small { color: var(--zoop-muted); font-size: .7rem; }
+.zoop-segmented-control { flex-wrap: wrap; }
+
+/* ===== Perfil e serviços do profissional ===== */
+.zoop-profile-media { padding: 0; overflow: hidden; }
+.zoop-profile-media__banner { position: relative; height: 180px; display: grid; place-items: center; color: var(--zoop-muted); background: linear-gradient(135deg, #dbe9d4, #f5f8f2); font-size: .8rem; }
+.zoop-profile-media__banner img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.zoop-profile-media__banner-actions { position: absolute; right: 14px; bottom: 14px; display: flex; flex-wrap: wrap; gap: 8px; }
+.zoop-profile-media__banner-actions .zoop-secondary-button { background: rgba(255,255,255,.94); }
+.zoop-profile-media__identity { display: flex; align-items: center; gap: 18px; padding: 0 24px 22px; margin-top: -40px; position: relative; }
+.zoop-profile-media__identity h2 { margin: 36px 0 2px; font-size: 1.3rem; }
+.zoop-profile-media__identity p { margin: 0; color: var(--zoop-muted); font-size: .8rem; }
+.zoop-profile-media__identity small { color: var(--zoop-lime); font-size: .72rem; font-weight: 700; }
+.zoop-profile-media__avatar { position: relative; flex: 0 0 auto; }
+.zoop-profile-media__avatar .zoop-avatar { width: 96px; height: 96px; font-size: 1.4rem; border-width: 4px; }
+.zoop-profile-media__avatar button { position: absolute; right: 0; bottom: 0; width: 32px; height: 32px; display: grid; place-items: center; color: #fff; background: var(--zoop-forest); border: 2px solid #fff; border-radius: 50%; cursor: pointer; }
+.zoop-profile-media__avatar button svg { width: 15px; height: 15px; }
+.zoop-profile-form { display: grid; gap: 16px; }
+.zoop-profile-form > .zoop-panel { padding: 22px; }
+.zoop-profile-form .zoop-form-grid { margin-bottom: 10px; }
+.zoop-form-hint { margin: 0; color: var(--zoop-muted); font-size: .74rem; line-height: 1.5; }
+.zoop-form-count { min-width: 26px; padding: 3px 8px; color: #356f1c; text-align: center; background: #eaf5e4; border-radius: 999px; font-size: .74rem; font-weight: 800; }
+.zoop-service-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.zoop-service-chips > span { display: inline-flex; align-items: center; gap: 4px; padding: 6px 6px 6px 12px; color: var(--zoop-ink); background: #f2f8ef; border: 1px solid #d9e9d2; border-radius: 999px; font-size: .8rem; font-weight: 650; }
+.zoop-service-chips button { width: 22px; height: 22px; display: grid; place-items: center; color: var(--zoop-muted); background: transparent; border: 0; border-radius: 50%; cursor: pointer; }
+.zoop-service-chips button:hover { color: #b3261e; background: #fdebeb; }
+.zoop-service-chips svg { width: 13px; height: 13px; }
+.zoop-service-add { display: flex; flex-wrap: wrap; gap: 8px; }
+.zoop-service-add input { flex: 1 1 220px; height: 44px; padding: 0 12px; color: var(--zoop-ink); border: 1px solid var(--zoop-border); border-radius: 11px; outline: 0; }
+.zoop-service-add input:focus { border-color: var(--zoop-lime); box-shadow: 0 0 0 3px rgba(93,170,42,.13); }
+.zoop-save-row { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+@media (max-width: 700px) {
+  .zoop-profile-media__identity { flex-direction: column; align-items: flex-start; }
+  .zoop-profile-media__identity h2 { margin-top: 4px; }
+}
+
+/* ===== Avaliações do profissional ===== */
+.zoop-rating-monthly { padding: 22px; }
+.zoop-rating-monthly h2 { margin: 0 0 14px; font-size: 1rem; }
+.zoop-rating-monthly .zoop-form-hint { display: flex; align-items: center; gap: 6px; }
+.zoop-rating-monthly .zoop-form-hint svg { width: 16px; height: 16px; color: var(--zoop-lime); }
+.zoop-monthly-bars { height: 150px; display: flex; align-items: stretch; gap: 10px; }
+.zoop-monthly-bars > div { flex: 1 1 0; display: grid; grid-template-rows: auto 1fr auto; justify-items: center; gap: 4px; min-width: 0; }
+.zoop-monthly-bars > div::before { content: none; }
+.zoop-monthly-bars strong { font-size: .7rem; }
+.zoop-monthly-bars span { align-self: end; width: 100%; max-width: 34px; min-height: 4px; background: linear-gradient(180deg, var(--zoop-lime-bright), var(--zoop-lime)); border-radius: 8px 8px 3px 3px; }
+.zoop-monthly-bars small { color: var(--zoop-muted); font-size: .64rem; white-space: nowrap; }
+.zoop-review-card { grid-template-columns: auto minmax(0, 1fr); }
+
 /* ===== Editor de foto do pet ===== */
 .zoop-pet-photo-actions { position: absolute; left: 50%; bottom: 12px; display: flex; gap: 6px; transform: translateX(-50%); }
 .zoop-pet-photo-actions .zoop-pet-photo-button { position: static; transform: none; }
@@ -2864,3 +2941,6 @@ span.zoop-status--neutral { color: #55635f; }
 .zoop-new-pet-photo > div { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .zoop-new-pet-photo img { width: 56px; height: 70px; object-fit: cover; border-radius: 12px; }
 .zoop-photo-editor__frame.is-round { border-radius: 50%; }
+.zoop-profile-media__photo-actions { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; }
+.zoop-profile-media__photo-actions .zoop-text-button { min-height: 30px; padding: 0; font-size: .78rem; }
+.zoop-profile-media__photo-actions svg { width: 15px; height: 15px; }
