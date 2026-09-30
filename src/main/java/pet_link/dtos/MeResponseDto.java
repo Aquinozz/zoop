@@ -29,6 +29,7 @@ public class MeResponseDto {
         this.nome = user.getNome();
         this.email = user.getEmail();
         this.role = user.getRoles().iterator().next().getNome();
+        this.fotoUrl = user.getFotoUrl();
 
         if (user.getPrestador() != null) {
             this.prestadorModelId = user.getPrestador().getId();

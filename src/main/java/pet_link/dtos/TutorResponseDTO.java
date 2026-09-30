@@ -12,12 +12,14 @@ public class TutorResponseDTO {
     private Long id;
     private String nome;
     private String email;
+    private String fotoUrl;
 
     public TutorResponseDTO(Users tutor) {
         if (tutor != null) {
             this.id = tutor.getId();
             this.nome = tutor.getNome();
             this.email = tutor.getEmail();
+            this.fotoUrl = tutor.getFotoUrl();
         }
     }
 }
