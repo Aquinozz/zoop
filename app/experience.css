@@ -98,7 +98,14 @@
 }
 
 .zoop-primary-button:hover {
+  background: linear-gradient(135deg, #6ab834, #5aa12a 58%, #80c23d);
   box-shadow: 0 15px 30px rgba(74, 141, 30, .3);
+}
+
+.zoop-primary-button:disabled {
+  cursor: not-allowed;
+  opacity: .7;
+  transform: none;
 }
 
 .zoop-primary-button svg,
@@ -185,20 +192,6 @@
   border-top-color: var(--zoop-lime);
   border-radius: 50%;
   animation: zoop-spin .8s linear infinite;
-}
-
-.zoop-dashboard__aurora {
-  position: fixed;
-  z-index: 0;
-  right: -150px;
-  bottom: -190px;
-  width: 520px;
-  height: 520px;
-  pointer-events: none;
-  opacity: .32;
-  background: radial-gradient(circle, rgba(93,170,42,.25), transparent 68%);
-  filter: blur(10px);
-  animation: zoop-aurora 10s ease-in-out infinite alternate;
 }
 
 .zoop-app-header {
@@ -363,7 +356,8 @@
   animation: zoop-fade-in 160ms ease both;
 }
 
-.zoop-account-menu button {
+.zoop-account-menu button,
+.zoop-account-menu a {
   display: flex;
   align-items: center;
   gap: 11px;
@@ -379,7 +373,10 @@
   cursor: pointer;
 }
 
-.zoop-account-menu button:hover {
+.zoop-account-menu a { text-decoration: none; }
+
+.zoop-account-menu button:hover,
+.zoop-account-menu a:hover {
   color: var(--zoop-lime);
   background: #f0f5ed;
 }
@@ -2175,6 +2172,8 @@
 
 .zoop-login-page {
   min-height: 100vh;
+  min-height: 100dvh;
+  padding-bottom: 0;
   display: grid;
   grid-template-columns: 1.05fr .95fr;
   grid-template-rows: 84px 1fr;
@@ -2237,21 +2236,20 @@
 .zoop-login-brand-copy > div span { display: flex; align-items: center; gap: 7px; padding: 9px 12px; color: rgba(255,255,255,.86); background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); border-radius: 999px; font-size: .7rem; backdrop-filter: blur(7px); }
 .zoop-login-brand-copy > div svg { width: 16px; height: 16px; color: #a6d76f; }
 
+/* PNG recortado com os corpos inteiros: "contain" ancorado na base mostra patas e orelhas sem corte */
 .zoop-login-pets {
   position: absolute;
   z-index: 1;
-  right: -8%;
-  bottom: -12%;
-  width: 74%;
+  right: 4%;
+  bottom: 14px;
+  width: min(52%, 520px);
   aspect-ratio: 1271 / 1238;
-  max-height: 78%;
+  max-height: 58%;
   background-image: url('/login-pets.png');
-  background-size: cover;
-  background-position: 50% 50%;
-  border-radius: 55% 0 0 0;
-  box-shadow: -30px -20px 80px rgba(0,31,28,.2);
-  mask-image: linear-gradient(to top, #000 74%, transparent 100%);
-  opacity: .95;
+  background-repeat: no-repeat;
+  background-size: contain;
+  background-position: 50% 100%;
+  filter: drop-shadow(0 18px 30px rgba(0,31,28,.35));
   animation: zoop-pets-float 7s ease-in-out infinite;
 }
 
@@ -2520,10 +2518,10 @@
   .zoop-login-page { display: block; overflow: visible; }
   .zoop-login-header { height: 74px; padding-inline: 24px; }
   .zoop-login-header .zoop-brand { width: 136px; height: 52px; }
-  .zoop-login-visual { min-height: 510px; }
+  .zoop-login-visual { min-height: 0; padding-bottom: 12px; }
   .zoop-login-brand-copy { margin-top: 58px; }
   .zoop-login-brand-copy h1 { font-size: clamp(2.7rem, 10vw, 5rem); }
-  .zoop-login-pets { width: 58%; max-height: 85%; }
+  .zoop-login-pets { position: relative; right: auto; bottom: auto; display: block; width: min(60%, 360px); max-height: none; margin: 26px auto 0; animation: none; }
   .zoop-login-form-wrap { min-height: 640px; }
   .zoop-discovery-layout { grid-template-columns: 1fr; }
   .zoop-discovery-filters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
@@ -2596,11 +2594,10 @@
   .zoop-public-header__main, .zoop-public-nav, .zoop-discovery, .zoop-profile-page { width: min(100% - 28px, 1400px); }
   .zoop-public-actions > a:nth-child(1), .zoop-public-actions > a:nth-child(2), .zoop-public-actions > button:not(.zoop-mobile-toggle) { display: none; }
   .zoop-login-header { padding-inline: 14px; }
-  .zoop-login-visual { min-height: 570px; }
   .zoop-login-brand-copy { width: calc(100% - 36px); margin-top: 45px; }
   .zoop-login-brand-copy h1 { font-size: 3rem; }
   .zoop-login-brand-copy > div { display: grid; }
-  .zoop-login-pets { right: -24%; bottom: -3%; width: 100%; max-height: 60%; background-position: 50% 50%; }
+  .zoop-login-pets { width: min(78%, 320px); margin-top: 22px; }
   .zoop-login-form-wrap { padding: 34px 14px; }
   .zoop-login-card { padding: 24px 18px; }
   .zoop-role-selector { grid-template-columns: 1fr; }
@@ -2626,7 +2623,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .zoop-dashboard__aurora,
   .zoop-login-pets,
   .zoop-map-pin,
   .zoop-notification-button > span {
