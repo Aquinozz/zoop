@@ -18,6 +18,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AutocompleteInput } from "@/components/zoop/autocomplete";
 import { dashboardPathFor, useAuth } from "@/lib/auth";
 import { serviceCategories } from "@/lib/categories";
 import { prestadorService } from "@/lib/services";
@@ -144,11 +145,11 @@ export default function Home() {
             <form onSubmit={submitServiceSearch}>
               <label>
                 <span>Serviço</span>
-                <div className="finder-input"><Search /><Input value={serviceQuery} onChange={(event) => setServiceQuery(event.target.value)} placeholder="Serviço ou especialidade" /></div>
+                <div className="finder-input"><Search /><AutocompleteInput value={serviceQuery} onValueChange={setServiceQuery} onPick={() => undefined} placeholder="Serviço ou especialidade" aria-label="Serviço ou especialidade" /></div>
               </label>
               <label>
                 <span>Localização</span>
-                <div className="finder-input"><MapPin /><Input value={location} onChange={(event) => setLocation(event.target.value)} placeholder="Cidade ou bairro" /></div>
+                <div className="finder-input"><MapPin /><AutocompleteInput kind="location" value={location} onValueChange={setLocation} onPick={() => undefined} placeholder="Cidade ou bairro" aria-label="Cidade ou bairro" /></div>
               </label>
               <Button type="submit">Buscar</Button>
             </form>

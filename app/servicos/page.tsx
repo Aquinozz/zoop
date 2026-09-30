@@ -5,11 +5,13 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { LocateFixed, MapPin, Search, SlidersHorizontal, Star, X } from "lucide-react";
 
+import { AutocompleteInput } from "@/components/zoop/autocomplete";
 import { PublicHeader } from "@/components/zoop/public-header";
 import { EmptyState, ErrorState, LoadingState, PersonAvatar } from "@/components/zoop/ui";
 import { prestadorService } from "@/lib/services";
 import { serviceCategories } from "@/lib/categories";
 import { formatPrestadorType, formatRating, initialsOf, placeOf, splitServicos } from "@/lib/format";
+import type { Suggestion } from "@/lib/search-index";
 import type { PrestadorResponseDto } from "@/lib/types";
 
 const tones = ["teal", "rose", "gold", "green"] as const;
@@ -138,6 +140,16 @@ function ServicesContent() {
     return sorted;
   }, [bairros, category, location, query, rating, sort, source]);
 
+  // Categoria escolhida no autocomplete vira filtro de categoria, não texto de busca.
+  function pickSearch(suggestion: Suggestion) {
+    if (suggestion.type !== "categoria") return;
+    const match = serviceCategories.find((item) => item.label === suggestion.label);
+    if (match) {
+      setCategory(match.slug);
+      setQuery("");
+    }
+  }
+
   function clearFilters() {
     setCategory("");
     setRating(0);
@@ -151,8 +163,8 @@ function ServicesContent() {
       <header className="zoop-discovery__intro zoop-reveal">
         <div><span className="zoop-eyebrow">Rede verificada</span><h1>Encontre o cuidado <strong>ideal</strong></h1><p>Profissionais e serviços para o seu pet.</p></div>
         <form onSubmit={(event) => event.preventDefault()} role="search">
-          <label><Search /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Nome, serviço ou especialidade" aria-label="Buscar por nome, serviço ou especialidade" /></label>
-          <label><MapPin /><input value={location} onChange={(event) => setLocation(event.target.value)} placeholder="Cidade ou bairro" aria-label="Cidade ou bairro" /></label>
+          <label><Search /><AutocompleteInput value={query} onValueChange={setQuery} onPick={pickSearch} placeholder="Nome, serviço ou especialidade" aria-label="Buscar por nome, serviço ou especialidade" /></label>
+          <label><MapPin /><AutocompleteInput kind="location" value={location} onValueChange={setLocation} onPick={() => undefined} placeholder="Cidade ou bairro" aria-label="Cidade ou bairro" /></label>
           <button className="zoop-primary-button" type="submit">Buscar</button>
         </form>
       </header>
