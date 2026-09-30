@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1
 # =====================================================================
 # ZOOP - imagem combinada (backend Spring Boot + frontend Vinext SSR)
 # Usada pelo Render (Web Service unico) e testes locais.
