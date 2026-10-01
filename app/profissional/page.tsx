@@ -6,9 +6,9 @@ import { CalendarDays, Check, ChevronRight, Clock, Star, TrendingUp, UserRoundCh
 
 import { useZoopNotice } from "@/components/zoop/app-shell";
 import { useAuth } from "@/lib/auth";
-import { AnimatedNumber, EmptyState, ErrorState, IconBadge, LoadingState, PageIntro, PersonAvatar, StarRating, StatusPill, TiltCard } from "@/components/zoop/ui";
+import { AnimatedNumber, EmptyState, ErrorState, IconBadge, LoadingState, PageIntro, PetAvatar, StarRating, StatusPill, TiltCard } from "@/components/zoop/ui";
 import { agendamentoService, authService, prestadorService } from "@/lib/services";
-import { errorMessage, formatRating, formatShortDate, formatTime, initialsOf, parseBackendDate, sameDay, statusLabel, statusTone } from "@/lib/format";
+import { errorMessage, formatRating, formatShortDate, formatTime, parseBackendDate, sameDay, statusLabel, statusTone } from "@/lib/format";
 import type { AgendamentoResponseDto, PrestadorResponseDto } from "@/lib/types";
 
 export default function ProfessionalDashboard() {
@@ -88,10 +88,10 @@ export default function ProfessionalDashboard() {
           ) : today.length ? (
             <>
               <div className="zoop-table-head"><span>Horário</span><span>Pet e tutor</span><span>Serviço</span><span>Status</span></div>
-              {today.map((appointment, index) => (
+              {today.map((appointment) => (
                 <article className="zoop-schedule-row" key={appointment.id}>
                   <time>{formatTime(appointment.dataHora)}</time>
-                  <div><PersonAvatar initials={initialsOf(appointment.pet.nome)} name={appointment.pet.nome} tone={index % 2 ? "gold" : "green"} size="sm" photoUrl={appointment.pet.fotoUrl} /><span><strong>{appointment.pet.nome}</strong><small>Tutor(a): {appointment.tutor.nome}</small></span></div>
+                  <div><PetAvatar size="sm" name={appointment.pet.nome} photoUrl={appointment.pet.fotoUrl} /><span><strong>{appointment.pet.nome}</strong><small>Tutor(a): {appointment.tutor.nome}</small></span></div>
                   <p>{appointment.servico || "Atendimento"}</p>
                   <StatusPill tone={statusTone(appointment.status)}>{statusLabel(appointment.status)}</StatusPill>
                 </article>
@@ -107,7 +107,7 @@ export default function ProfessionalDashboard() {
             <div className="zoop-panel__heading"><h2>Solicitações pendentes</h2><StatusPill tone={requests.length ? "warning" : "success"}>{requests.length}</StatusPill></div>
             {requests.length ? requests.map((request) => (
               <article key={request.id}>
-                <PersonAvatar initials={initialsOf(request.pet.nome)} name={request.pet.nome} tone="gold" photoUrl={request.pet.fotoUrl} />
+                <PetAvatar size="sm" name={request.pet.nome} photoUrl={request.pet.fotoUrl} />
                 <div>
                   <h3>{request.pet.nome} <span>• Tutor(a): {request.tutor.nome}</span></h3>
                   <p>{request.servico || "Atendimento"}{request.atendimentoDomiciliar ? " · domiciliar" : ""}</p>
