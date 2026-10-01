@@ -44,6 +44,7 @@ export default function ProfessionalAgenda() {
   const [today] = useState(() => new Date());
   const [weekStart, setWeekStart] = useState(() => mondayOf(new Date()));
   const [showCancelled, setShowCancelled] = useState(false);
+  const [mobileDay, setMobileDay] = useState(() => (new Date().getDay() + 6) % 7);
   const [pending, setPending] = useState<{ item: AgendamentoResponseDto; status: AppointmentStatus; label: string; message: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -69,7 +70,7 @@ export default function ProfessionalAgenda() {
         const date = parseBackendDate(item.dataHora);
         return date >= weekStart && date <= end && (showCancelled || item.status !== "CANCELADO");
       })
-      .sort((a, b) => parseBackendDate(a.dataHora).getTime() - parseBackendDate(b.dataHora).getTime());
+      .sort((a, b) => parseBackendDate(a.dataHora).getTime() - parseBackendDate(b.dataHora).getTime() || a.id - b.id);
   }, [appointments, showCancelled, weekEnd, weekStart]);
 
   const events = useMemo(() => weekAppointments.map((item) => {
@@ -78,6 +79,15 @@ export default function ProfessionalAgenda() {
     const row = Math.max(0, Math.min(hours.length - 1, date.getHours() - FIRST_HOUR));
     return { item, column, row };
   }), [weekAppointments]);
+
+  const slots = useMemo(() => {
+    const groups = new Map<string, typeof events>();
+    for (const event of events) {
+      const key = `${event.column}-${event.row}`;
+      groups.set(key, [...(groups.get(key) ?? []), event]);
+    }
+    return [...groups.values()];
+  }, [events]);
 
   const selected = useMemo(
     () => weekAppointments.find((item) => item.id === selectedId) ?? weekAppointments[0] ?? null,
@@ -124,8 +134,25 @@ export default function ProfessionalAgenda() {
         <label className="zoop-agenda-toggle"><input type="checkbox" checked={showCancelled} onChange={(event) => setShowCancelled(event.target.checked)} /> Mostrar cancelados</label>
       </div>
 
+      <div className="zoop-agenda-days zoop-reveal" role="tablist" aria-label="Dia da semana">
+        {weekDays.map(({ name, date }, index) => (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mobileDay === index}
+            className={`${mobileDay === index ? "is-active" : ""} ${sameDay(date, today) ? "is-today" : ""}`.trim()}
+            onClick={() => setMobileDay(index)}
+            key={name}
+          >
+            <span>{name.slice(0, 3)}</span>
+            <strong>{date.getDate()}</strong>
+            {events.some((event) => event.column === index) && <i aria-label="Tem atendimentos" />}
+          </button>
+        ))}
+      </div>
+
       <div className="zoop-agenda-layout">
-        <section className="zoop-panel zoop-week-calendar zoop-reveal">
+        <section className="zoop-panel zoop-week-calendar zoop-reveal" data-day={mobileDay}>
           {error ? (
             <ErrorState message="Não foi possível carregar a agenda." onRetry={load} />
           ) : appointments === null ? (
@@ -134,8 +161,8 @@ export default function ProfessionalAgenda() {
             <div className="zoop-week-calendar__scroll">
               <div className="zoop-week-calendar__header">
                 <span />
-                {weekDays.map(({ name, date }) => (
-                  <div className={sameDay(date, today) ? "is-today" : ""} key={name}>
+                {weekDays.map(({ name, date }, index) => (
+                  <div className={sameDay(date, today) ? "is-today" : ""} data-col={index} key={name}>
                     <strong>{name}</strong>
                     <small>{date.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}</small>
                   </div>
@@ -143,18 +170,27 @@ export default function ProfessionalAgenda() {
               </div>
               <div className="zoop-week-calendar__body">
                 <div className="zoop-week-calendar__times">{hours.map((hour) => <span key={hour}>{hour}</span>)}</div>
-                <div className="zoop-week-calendar__grid">{weekDays.flatMap(({ name }) => hours.map((hour) => <span key={`${name}-${hour}`} />))}</div>
-                {events.map(({ item, column, row }) => (
-                  <button
-                    type="button"
-                    className={`zoop-agenda-event zoop-agenda-event--${tones[item.status]} ${item.status === "CANCELADO" ? "is-cancelled" : ""} ${selected?.id === item.id ? "is-selected" : ""}`}
-                    style={{ gridColumn: column + 2, gridRow: `${row + 1} / span 1` }}
-                    onClick={() => setSelectedId(item.id)}
-                    key={item.id}
-                    title={`${formatTime(item.dataHora)} · ${item.servico || "Atendimento"} · ${item.pet.nome} (tutor(a): ${item.tutor.nome})`}
+                <div className="zoop-week-calendar__grid">{weekDays.flatMap(({ name }, index) => hours.map((hour) => <span data-col={index} key={`${name}-${hour}`} />))}</div>
+                {slots.map((group) => (
+                  <div
+                    className="zoop-agenda-slot"
+                    data-col={group[0].column}
+                    data-count={group.length}
+                    style={{ gridColumn: group[0].column + 2, gridRow: `${group[0].row + 1} / span 1` }}
+                    key={`${group[0].column}-${group[0].row}`}
                   >
-                    <span>{formatTime(item.dataHora)}</span><strong>{item.servico || "Atendimento"}</strong><small>{item.pet.nome} · {item.tutor.nome}</small>
-                  </button>
+                    {group.map(({ item }) => (
+                      <button
+                        type="button"
+                        className={`zoop-agenda-event zoop-agenda-event--${tones[item.status]} ${item.status === "CANCELADO" ? "is-cancelled" : ""} ${selected?.id === item.id ? "is-selected" : ""}`}
+                        onClick={() => setSelectedId(item.id)}
+                        key={item.id}
+                        title={`${formatTime(item.dataHora)} · ${item.servico || "Atendimento"} · ${item.pet.nome} (tutor(a): ${item.tutor.nome})`}
+                      >
+                        <span>{formatTime(item.dataHora)}</span><strong>{item.servico || "Atendimento"}</strong><small>{item.pet.nome} · {item.tutor.nome}</small>
+                      </button>
+                    ))}
+                  </div>
                 ))}
                 {!events.length && <div className="zoop-agenda-empty">Nenhum atendimento nesta semana.</div>}
               </div>
