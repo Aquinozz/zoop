@@ -1,24 +1,41 @@
 # Zoop
 
-Plataforma web que conecta tutores de pets a profissionais e serviços para animais de estimação. Projeto acadêmico (TCC) construído com um backend Spring Boot e um frontend Vinext (React SSR).
+Plataforma web que conecta tutores de pets a profissionais e serviços para animais de estimação. Projeto acadêmico (TCC) com backend Spring Boot e frontend Vinext (React com SSR).
 
 ## Funcionalidades
 
-- **Autenticação JWT** com três papéis de acesso: Tutor, Profissional e Admin
-- **Gestão de pets** com upload de foto e recorte de imagem
-- **Busca de profissionais** por cidade, bairro, tipo de serviço e proximidade (geolocalização Haversine)
-- **Agendamento de consultas** com máquina de estados (Agendado → Confirmado → Concluído / Cancelado)
-- **Avaliações e notas** para profissionais feitas por tutores (1–5 estrelas + comentário)
-- **Perfil do profissional** com foto, banner, horário de funcionamento e edição de serviços
-- **Suporte a atendimento domiciliar** com cadastro de endereço
-- **Documentação da API** via Swagger/OpenAPI
+**Público**
+- Busca de profissionais por texto, categoria, cidade/bairro e nota mínima, com paginação e autocomplete (a partir de 3 caracteres)
+- Busca "perto de mim" por geolocalização (raio em km, distância Haversine)
+- Perfil público do profissional com foto, banner, serviços, horário, nota média e avaliações
 
-## Stack Tecnológica
+**Tutor**
+- Cadastro e login com JWT; sessão renovada automaticamente enquanto o app está em uso
+- Gestão de pets: cadastrar, editar, remover e foto com editor (enquadrar, zoom e girar)
+- Agendamento com calendário, horários ocupados bloqueados e opção de atendimento domiciliar
+- Remarcar, cancelar e excluir agendamentos
+- Histórico de atendimentos e avaliação do profissional (1–5 estrelas + comentário)
+- Foto de perfil
+
+**Profissional**
+- Painel com solicitações pendentes e agenda do dia
+- Agenda semanal com confirmação, finalização e cancelamento de atendimentos
+- Lista de clientes e pets atendidos, com histórico
+- Edição do perfil: contato, descrição, local, horário, serviços, foto e banner
+- Avaliações recebidas, com distribuição de notas e média por mês
+
+**Regras de negócio**
+- Máquina de estados do agendamento: Agendado → Confirmado → Finalizado, com cancelamento a partir de Agendado ou Confirmado
+- Um profissional não pode ter dois atendimentos ativos começando a menos de 30 minutos um do outro
+- Agendamentos finalizados ou cancelados não podem ser editados
+- Só é possível avaliar atendimentos finalizados, uma vez por atendimento
+
+## Stack
 
 | Camada | Tecnologias |
 |--------|-------------|
-| Backend | Java 21, Spring Boot 3.5, Spring Data JPA, Spring Security, JWT (jjwt 0.12), Lombok, Springdoc OpenAPI |
-| Frontend | React 19, TypeScript, Vinext (Vite 8 + SSR), Tailwind CSS 4, shadcn/ui, Axios, lucide-react, Recharts, Drizzle ORM |
+| Backend | Java 21, Spring Boot 3.5, Spring Data JPA, Spring Security, JWT (jjwt), Lombok, Springdoc OpenAPI |
+| Frontend | React 19, TypeScript, Vinext (Vite 8 + SSR), Tailwind CSS 4, Axios, lucide-react |
 | Banco de dados | PostgreSQL (produção) / H2 (testes) |
 | Infra | Docker, Docker Compose, Nginx, Render.com |
 | CI/CD | GitHub Actions (testes, lint e build) |
@@ -28,28 +45,31 @@ Plataforma web que conecta tutores de pets a profissionais e serviços para anim
 ```
 zoop/
 ├── app/                         # Frontend Vinext (rotas SSR)
-│   ├── entrar/                  # Login
-│   ├── servicos/                # Busca de serviços
-│   ├── profissionais/           # Página pública do profissional
-│   ├── profissional/            # Painel do profissional (agenda, avaliações, clientes, serviços)
-│   └── tutor/                   # Painel do tutor (agendamentos, histórico, pets)
-├── components/                  # Componentes React reutilizáveis (ui/, zoop/)
-├── lib/                         # API, autenticação, tipos e dados (api.ts, auth.tsx, services.ts)
+│   ├── page.tsx                 # Home
+│   ├── entrar/ e cadastro/      # Login e cadastro de tutor
+│   ├── servicos/                # Busca de profissionais
+│   ├── profissionais/[id]/      # Perfil público do profissional e agendamento
+│   ├── tutor/                   # Painel do tutor (pets, agendamentos, histórico)
+│   └── profissional/            # Painel do profissional (agenda, clientes, perfil e serviços, avaliações)
+├── components/
+│   ├── zoop/                    # Componentes do app (shell, header, autocomplete, editor de fotos, UI)
+│   └── ui/                      # Componentes shadcn/ui
+├── lib/                         # api.ts, auth.tsx, services.ts, types.ts, format.ts, categories.ts, search-index.ts
 ├── src/main/java/pet_link/      # Backend Spring Boot
-│   ├── config/                  # SecurityConfiguration, TokenProvider, JwtAuthenticationFilter, SwaggerConfig
-│   ├── controllers/             # AuthController, PrestadorController, PetController, AppointmentController, ReviewController
+│   ├── config/                  # Segurança, JWT, Swagger, carga inicial de dados
+│   ├── controllers/             # Auth, Usuario, Prestador, Pet, Appointment, Review
 │   ├── services/                # Regras de negócio + GeocodingService (Nominatim/OpenStreetMap)
 │   ├── models/                  # Users, RolesEntity, PetModel, PrestadorModel, AppointmentModel, ReviewModel
 │   ├── dtos/                    # DTOs de requisição/resposta
-│   ├── repositories/            # Repositórios Spring Data JPA
+│   ├── repositories/            # Repositórios Spring Data JPA e filtros da busca
 │   ├── enums/                   # UserRole, PrestadorType, AppointmentStatus
 │   ├── exceptions/              # GlobalExceptionHandler + exceções personalizadas
-│   └── utils/                   # DataUtils
-├── db/                          # Configuração de banco (Drizzle)
-├── worker/                      # Configuração do Cloudflare Worker
+│   └── utils/                   # DataUtils, ImagemUpload (validação de uploads)
+├── src/test/                    # Testes do backend (JUnit + Mockito)
+├── tests/                       # Testes do frontend (node --test)
 ├── render/                      # nginx.conf e entrypoint.sh (Render/Docker)
 ├── docker-compose.yml
-├── Dockerfile.combined          # Build multi-stage: Backend + Frontend + Nginx
+├── Dockerfile.combined          # Build multi-stage: backend + frontend + Nginx
 └── render.yaml                  # Deploy no Render.com
 ```
 
@@ -58,22 +78,21 @@ zoop/
 ### Pré-requisitos
 
 - Java 21
-- Node.js 22+
+- Node.js 22.13+
 - PostgreSQL
 - Docker (opcional)
 
 ### Backend
 
 ```bash
-# Configure o arquivo .env com as variáveis de ambiente (ver seção abaixo)
-# .env não é versionado e é ignorado pelo Git
-
-# Execute com o Maven Wrapper
+# Configure o .env com as variáveis de ambiente (ver seção abaixo); ele não é versionado
 ./mvnw spring-boot:run
 ```
 
 - API: `http://localhost:8080`
-- Swagger: `http://localhost:8080/swagger-ui/index.html`
+- Swagger (apenas admin): `http://localhost:8080/swagger-ui/index.html`
+
+O schema é criado e atualizado pelo Hibernate (`ddl-auto=update`). Na primeira subida, o `DataInitializer` cria um admin, um tutor de exemplo e profissionais de demonstração.
 
 ### Frontend
 
@@ -82,7 +101,8 @@ npm install
 npm run dev
 ```
 
-- App: `http://localhost:3000`
+- App: `http://localhost:5173`
+- Em desenvolvimento, o Vite encaminha `/api` e `/uploads` para o backend (`API_TARGET`, padrão `http://localhost:8080`)
 
 ### Docker Compose
 
@@ -94,24 +114,54 @@ O container sobe o backend, o frontend Vinext e o Nginx juntos:
 
 - App (via Nginx): `http://localhost:80`
 
+### Testes
+
+```bash
+# Backend
+./mvnw test
+
+# Frontend
+npm run lint
+npm test
+```
+
+> **Atenção:** o teste `PetLinkApplicationTests` sobe o contexto completo usando o banco configurado no `.env`. Não rode `./mvnw test` com o `.env` apontando para o banco de produção. Para rodar só os demais: `./mvnw test -Dtest='!PetLinkApplicationTests'`.
+
 ## Endpoints Principais
+
+Os caminhos abaixo são os do backend; pelo Nginx ou pelo Vite eles ficam sob `/api`.
 
 | Método | Rota | Descrição | Acesso |
 |--------|------|-----------|--------|
 | POST | `/auth/register` | Cadastro de tutor | Público |
 | POST | `/auth/login` | Login (retorna JWT) | Público |
-| GET | `/auth/me` | Perfil do usuário atual | Autenticado |
-| GET | `/prestadores` | Lista de profissionais | Público |
+| GET | `/auth/me` | Dados do usuário atual | Autenticado |
+| POST | `/usuarios/me/renovar-token` | Troca o token atual por um novo | Autenticado |
+| POST | `/usuarios/me/foto` | Foto de perfil do tutor | Autenticado |
+| GET | `/prestadores/busca` | Busca paginada (texto, tipos, local, bairros, nota, ordem) | Público |
 | GET | `/prestadores/proximos` | Busca por proximidade (lat/lng/raio) | Público |
 | GET | `/prestadores/top-avaliados` | Profissionais mais bem avaliados | Público |
-| POST | `/pets` | Cadastra pet | Tutor / Admin |
-| POST | `/appointment` | Cria agendamento | Tutor / Profissional |
-| PATCH | `/appointment/{id}/status` | Atualiza status do agendamento | Tutor / Profissional |
-| POST | `/reviews` | Avalia um profissional | Tutor / Profissional |
+| GET | `/prestadores/locais` | Bairros e cidades com profissionais | Público |
+| GET | `/prestadores/{id}` | Perfil do profissional | Público |
+| GET | `/prestadores/{id}/avaliacoes` | Avaliações do profissional (paginadas) | Público |
+| GET | `/prestadores/{id}/horarios-ocupados` | Horários ocupados em um dia | Público |
+| PATCH | `/prestadores/meu-perfil` | Atualiza o próprio perfil | Profissional |
+| POST | `/prestadores/upload-foto`, `/upload-banner` | Foto e banner do profissional | Profissional |
+| POST | `/prestadores` | Cadastra um profissional | Admin |
+| GET / POST | `/pets` | Lista e cadastra pets | Tutor / Admin |
+| PUT / DELETE | `/pets/{id}` | Edita e remove um pet | Tutor / Admin |
+| POST / DELETE | `/pets/{id}/upload-foto`, `/pets/{id}/foto` | Envia e remove a foto do pet | Tutor / Admin |
+| GET / POST | `/appointment` | Lista e cria agendamentos | Autenticado |
+| PUT / DELETE | `/appointment/{id}` | Remarca e exclui um agendamento | Tutor dono / Admin |
+| PATCH | `/appointment/{id}/status` | Confirma, finaliza ou cancela | Tutor / Profissional |
+| GET / POST | `/reviews` | Lista e cria avaliações | Autenticado |
+| DELETE | `/reviews/{id}` | Exclui a própria avaliação | Autor / Admin |
+
+Uploads aceitam apenas imagens JPEG, PNG ou WebP de até 5 MB; o tipo é verificado pelo conteúdo do arquivo.
 
 ## Variáveis de Ambiente
 
-O `.env` (ignorado pelo Git) é lido pelo Docker Compose e pelo Maven. As principais variáveis:
+O `.env` (ignorado pelo Git) é lido pelo Docker Compose e pelo Spring Boot. As principais variáveis:
 
 | Variável | Descrição |
 |----------|-----------|
@@ -119,9 +169,11 @@ O `.env` (ignorado pelo Git) é lido pelo Docker Compose e pelo Maven. As princi
 | `SPRING_DATASOURCE_USERNAME` | Usuário do banco |
 | `SPRING_DATASOURCE_PASSWORD` | Senha do banco |
 | `JWT_SECRET` | Chave de assinatura do JWT |
-| `JWT_EXPIRATION` | Tempo de expiração do token (ms) |
+| `JWT_EXPIRATION` | Validade do token em ms (padrão 900000 = 15 min) |
+| `UPLOAD_DIR` | Pasta onde as imagens enviadas são salvas (padrão `./uploads`) |
 | `ADMIN_EMAIL` | E-mail do admin inicial |
 | `ADMIN_PASSWORD` | Senha do admin inicial |
+| `API_TARGET` | (frontend, dev) endereço do backend para o proxy do Vite |
 
 ## Deploy
 
@@ -130,6 +182,7 @@ Configurado para **Render.com** via `render.yaml`:
 - Build multi-stage com `Dockerfile.combined` (Spring Boot + build Vinext + Nginx)
 - O Nginx serve o frontend e faz proxy das rotas `/api/` e `/uploads/` para o backend
 - Backend roda internamente em `8090`, frontend Vinext em `3000` e Nginx expõe a porta `80`
+- O banco é o PostgreSQL do Neon, acessado pelo endereço com pooler; por isso o driver roda com `prepareThreshold=0`
 
 ## Licença
 
