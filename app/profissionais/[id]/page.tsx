@@ -38,6 +38,19 @@ function slotsFor(day: Date, horario?: string) {
   return slots;
 }
 
+const toMinutes = (time: string) => {
+  const [hours, minutes] = time.split(":").map(Number);
+  return hours * 60 + minutes;
+};
+
+/** Um horário está ocupado se já existe agendamento começando a menos de um atendimento de distância (mesma regra do backend). */
+function isTaken(slot: string, busy: string[]) {
+  return busy.some((time) => Math.abs(toMinutes(time) - toMinutes(slot)) < SLOT_MINUTES);
+}
+
+const isoDay = (date: Date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+
 function startOfDay(date: Date) {
   const copy = new Date(date);
   copy.setHours(0, 0, 0, 0);
@@ -91,6 +104,20 @@ export default function ProfessionalProfilePage() {
 
   const services = useMemo(() => splitServicos(prestador?.servicos), [prestador]);
   const slots = useMemo(() => (day ? slotsFor(day, prestador?.horarioFuncionamento) : []), [day, prestador]);
+  const [busy, setBusy] = useState<string[]>([]);
+  const [busyVersion, setBusyVersion] = useState(0);
+
+  // Horários já ocupados do profissional no dia escolhido (recarrega após agendar ou em caso de conflito).
+  useEffect(() => {
+    if (!day || !id) return;
+    let cancelled = false;
+    prestadorService
+      .horariosOcupados(id, isoDay(day))
+      .then((list) => { if (!cancelled) setBusy(list); })
+      .catch(() => { if (!cancelled) setBusy([]); });
+    return () => { cancelled = true; };
+  }, [day, id, busyVersion]);
+
 
   const calendar = useMemo(() => {
     const offset = month.getDay();
@@ -108,6 +135,7 @@ export default function ProfessionalProfilePage() {
   }
 
   function pickDay(value: Date) {
+    setBusy([]);
     setDay(value);
     setTime("");
     setBookingError("");
@@ -151,8 +179,13 @@ export default function ProfessionalProfilePage() {
         enderecoAtendimento: domiciliar ? endereco.trim() : undefined,
       });
       setConfirmed(dataHora);
+      setTime("");
+      setBusyVersion((version) => version + 1);
     } catch (err) {
       setBookingError(errorMessage(err, "Não foi possível concluir o agendamento."));
+      // Se outra pessoa pegou o horário nesse meio-tempo, atualiza a grade.
+      setTime("");
+      setBusyVersion((version) => version + 1);
     } finally {
       setSaving(false);
     }
@@ -250,7 +283,16 @@ export default function ProfessionalProfilePage() {
             <fieldset>
               <legend>{day ? `Horários em ${day.toLocaleDateString("pt-BR", { day: "2-digit", month: "long" })}` : "Escolha um dia para ver os horários"}</legend>
               {day && (slots.length ? (
-                <div className="zoop-time-grid">{slots.map((value) => <button className={time === value ? "is-selected" : ""} type="button" onClick={() => setTime(value)} key={value}>{value}</button>)}</div>
+                <div className="zoop-time-grid">
+                  {slots.map((value) => {
+                    const taken = isTaken(value, busy);
+                    return (
+                      <button className={taken ? "is-taken" : time === value ? "is-selected" : ""} type="button" disabled={taken} onClick={() => setTime(value)} key={value} aria-label={taken ? `${value} — ocupado` : value} title={taken ? "Horário ocupado" : undefined}>
+                        {value}
+                      </button>
+                    );
+                  })}
+                </div>
               ) : <p className="zoop-booking-hint">Não há horários disponíveis neste dia.</p>)}
             </fieldset>
             {isHydrated && isAuthenticated && isTutor && (
@@ -285,7 +327,7 @@ export default function ProfessionalProfilePage() {
           <SuccessMark label="Solicitação enviada" />
           <span className="zoop-eyebrow">Tudo certo!</span>
           <h2 id="booking-success-title">Solicitação enviada</h2>
-          <p>{servico ? `${servico} com ` : "Atendimento com "}{name} em {confirmed.toLocaleDateString("pt-BR", { day: "2-digit", month: "long" })}, às {time}.</p>
+          <p>{servico ? `${servico} com ` : "Atendimento com "}{name} em {confirmed.toLocaleDateString("pt-BR", { day: "2-digit", month: "long" })}, às {confirmed.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}.</p>
           <div><PetAvatar size="md" name={selectedPet?.nome} photoUrl={selectedPet?.fotoUrl} /><span><strong>{selectedPet?.nome}</strong><small>Aguardando confirmação do profissional.</small></span></div>
           <Link className="zoop-primary-button" href="/tutor/agendamentos"><Check /> Ver meus agendamentos</Link>
         </Modal>

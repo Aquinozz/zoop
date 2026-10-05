@@ -19,6 +19,9 @@ import org.springframework.web.multipart.MultipartFile;
 import pet_link.dtos.AtualizarPrestadorDto;
 import pet_link.dtos.PrestadorRequestDTO;
 import pet_link.dtos.PrestadorResponseDTO;
+import java.time.LocalDate;
+import org.springframework.format.annotation.DateTimeFormat;
+import pet_link.services.AppointmentService;
 import pet_link.services.PrestadorService;
 
 import java.util.List;
@@ -31,6 +34,7 @@ import java.util.Map;
 public class PrestadorController {
 
     private final PrestadorService service;
+    private final AppointmentService appointmentService;
 
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
@@ -85,6 +89,17 @@ public class PrestadorController {
             @Parameter(description = "ID do prestador", example = "1")
             @PathVariable Long id) {
         return ResponseEntity.ok(service.buscarPorId(id));
+    }
+
+    @GetMapping("/{id}/horarios-ocupados")
+    @Operation(summary = "Horários já ocupados do prestador em um dia",
+            description = "Retorna os horários (HH:mm) com agendamento ativo, sem dados de quem agendou.")
+    public ResponseEntity<List<String>> horariosOcupados(
+            @Parameter(description = "ID do prestador", example = "1")
+            @PathVariable Long id,
+            @Parameter(description = "Dia no formato ISO", example = "2026-10-12")
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate data) {
+        return ResponseEntity.ok(appointmentService.horariosOcupados(id, data));
     }
 
     @PostMapping("/backfill-coords")

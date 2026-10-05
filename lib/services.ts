@@ -66,6 +66,9 @@ export const prestadorService = {
     api
       .get<PrestadorResponseDto[]>(`/prestadores/top-avaliados?limit=${limit}`)
       .then((r) => r.data),
+  /** Horários (HH:mm) já ocupados do prestador no dia (yyyy-MM-dd). */
+  horariosOcupados: (id: number, dia: string) =>
+    api.get<string[]>(`/prestadores/${id}/horarios-ocupados?data=${dia}`).then((r) => r.data),
   uploadFoto: (file: File) => uploadArquivo("/prestadores/upload-foto", file),
   uploadBanner: (file: File) => uploadArquivo("/prestadores/upload-banner", file),
   removerBanner: () =>

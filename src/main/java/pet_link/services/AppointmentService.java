@@ -14,6 +14,9 @@ import pet_link.models.*;
 import pet_link.repositories.*;
 import pet_link.utils.DataUtils;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -35,6 +38,32 @@ public class AppointmentService {
         TRANSICOES.put(AppointmentStatus.CONFIRMADO, Set.of(AppointmentStatus.FINALIZADO, AppointmentStatus.CANCELADO));
         TRANSICOES.put(AppointmentStatus.FINALIZADO, Set.of());
         TRANSICOES.put(AppointmentStatus.CANCELADO, Set.of());
+    }
+
+    /** Duração de cada atendimento: dois agendamentos do mesmo profissional não podem começar a menos disso um do outro. */
+    static final int DURACAO_ATENDIMENTO_MINUTOS = 30;
+    private static final Long SEM_AGENDAMENTO = -1L;
+    private static final List<AppointmentStatus> STATUS_QUE_OCUPAM_HORARIO =
+            List.of(AppointmentStatus.AGENDADO, AppointmentStatus.CONFIRMADO);
+
+    private void validarHorarioLivre(Long prestadorId, LocalDateTime dataHora, Long ignorarId) {
+        boolean ocupado = repository.existeConflito(
+                prestadorId,
+                STATUS_QUE_OCUPAM_HORARIO,
+                dataHora.minusMinutes(DURACAO_ATENDIMENTO_MINUTOS),
+                dataHora.plusMinutes(DURACAO_ATENDIMENTO_MINUTOS),
+                ignorarId);
+        if (ocupado) {
+            throw new BadRequestException("Este horário já está ocupado para o profissional. Escolha outro horário.");
+        }
+    }
+
+    /** Horários (HH:mm) já ocupados do profissional em um dia. Não expõe dados de quem agendou. */
+    public List<String> horariosOcupados(Long prestadorId, LocalDate dia) {
+        return repository.horariosOcupados(prestadorId, STATUS_QUE_OCUPAM_HORARIO, dia.atStartOfDay(), dia.plusDays(1).atStartOfDay())
+                .stream()
+                .map(dataHora -> dataHora.toLocalTime().format(DateTimeFormatter.ofPattern("HH:mm")))
+                .toList();
     }
 
     private Users usuarioAtual(String email) {
@@ -73,6 +102,8 @@ public class AppointmentService {
         if (!DataUtils.isFuture(dto.getDataHora())) {
             throw new BadRequestException("A data do agendamento deve ser uma data futura.");
         }
+
+        validarHorarioLivre(prestador.getId(), dto.getDataHora(), SEM_AGENDAMENTO);
 
         boolean domiciliar = Boolean.TRUE.equals(dto.getAtendimentoDomiciliar());
         String endereco = dto.getEnderecoAtendimento();
@@ -153,6 +184,10 @@ public class AppointmentService {
                 throw new BadRequestException("O usuário informado não é um profissional cadastrado.");
             }
             appointment.setPrestador(prestador);
+        }
+
+        if ((dto.getDataHora() != null || dto.getPrestadorId() != null) && appointment.getPrestador() != null) {
+            validarHorarioLivre(appointment.getPrestador().getId(), appointment.getDataHora(), appointment.getId());
         }
 
         if (dto.getAtendimentoDomiciliar() != null) {

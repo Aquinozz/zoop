@@ -14,6 +14,7 @@ import pet_link.config.JwtAuthenticationFilter;
 import pet_link.config.SecurityConfiguration;
 import pet_link.config.TokenProvider;
 import pet_link.dtos.PrestadorResponseDTO;
+import pet_link.services.AppointmentService;
 import pet_link.services.PrestadorService;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -24,6 +25,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(PrestadorController.class)
@@ -41,6 +43,9 @@ class PrestadorControllerTest {
 
     @MockBean
     private PrestadorService prestadorService;
+
+    @MockBean
+    private AppointmentService appointmentService;
 
     private HttpHeaders auth(String email, String... roles) {
         when(tokenProvider.getUsername(anyString())).thenReturn(email);
@@ -143,5 +148,15 @@ class PrestadorControllerTest {
         mockMvc.perform(post("/prestadores/backfill-coords")
                         .headers(auth("admin@email.com", "ROLE_ADMIN")))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void horariosOcupados_ehPublicoERetornaLista() throws Exception {
+        when(appointmentService.horariosOcupados(1L, java.time.LocalDate.of(2026, 10, 12))).thenReturn(java.util.List.of("09:00", "14:30"));
+
+        mockMvc.perform(get("/prestadores/1/horarios-ocupados").param("data", "2026-10-12"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0]").value("09:00"))
+                .andExpect(jsonPath("$[1]").value("14:30"));
     }
 }

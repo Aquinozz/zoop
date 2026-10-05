@@ -28,6 +28,8 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -150,6 +152,37 @@ class AppointmentServiceTest {
 
         assertThatThrownBy(() -> service.criar(dto, tutor.getEmail()))
                 .isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
+    void criar_quandoHorarioOcupado_lancaBadRequest() {
+        when(userRepository.findByEmail(tutor.getEmail())).thenReturn(Optional.of(tutor));
+        when(userRepository.findById(prestador.getId())).thenReturn(Optional.of(prestador));
+        when(petRepository.findById(pet.getId())).thenReturn(Optional.of(pet));
+        when(repository.existeConflito(eq(prestador.getId()), any(), any(), any(), any())).thenReturn(true);
+
+        assertThatThrownBy(() -> service.criar(dto(pet.getId(), prestador.getId(), tutor.getId()), tutor.getEmail()))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("ocupado");
+        verify(repository, never()).save(any(AppointmentModel.class));
+    }
+
+    @Test
+    void criar_verificaConflitoNaJanelaDeTrintaMinutos() {
+        AppointmentRequestDTO dto = dto(pet.getId(), prestador.getId(), tutor.getId());
+        when(userRepository.findByEmail(tutor.getEmail())).thenReturn(Optional.of(tutor));
+        when(userRepository.findById(prestador.getId())).thenReturn(Optional.of(prestador));
+        when(petRepository.findById(pet.getId())).thenReturn(Optional.of(pet));
+        when(repository.save(any(AppointmentModel.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.criar(dto, tutor.getEmail());
+
+        verify(repository).existeConflito(
+                eq(prestador.getId()),
+                eq(List.of(AppointmentStatus.AGENDADO, AppointmentStatus.CONFIRMADO)),
+                eq(dto.getDataHora().minusMinutes(30)),
+                eq(dto.getDataHora().plusMinutes(30)),
+                eq(-1L));
     }
 
     @Test
