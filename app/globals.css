@@ -722,28 +722,6 @@ footer {
   font-size: 0.85rem;
 }
 
-.action-notice {
-  position: fixed;
-  z-index: 50;
-  right: 24px;
-  bottom: 24px;
-  max-width: min(390px, calc(100% - 32px));
-  padding: 13px 18px;
-  color: white;
-  background: #002724;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 12px;
-  box-shadow: 0 14px 34px rgba(0, 39, 36, 0.3);
-  font-size: 0.88rem;
-  font-weight: 700;
-  animation: notice-in 220ms ease-out;
-}
-
-@keyframes notice-in {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
 .sr-only {
   position: absolute;
   width: 1px;
@@ -1010,11 +988,6 @@ footer {
     justify-content: center;
     flex-direction: column;
     gap: 16px;
-  }
-
-  .action-notice {
-    right: 16px;
-    bottom: 16px;
   }
 }
 

@@ -1,0 +1,14 @@
+/* ===== Paginação ===== */
+.zoop-pagination { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 18px; color: var(--zoop-muted); font-size: .82rem; font-weight: 650; }
+.zoop-pagination .zoop-secondary-button { min-height: 38px; }
+.zoop-pagination .zoop-secondary-button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+
+/* ===== Avaliações no perfil público e ações do pet ===== */
+.zoop-public-reviews { display: grid; gap: 14px; padding: 22px; }
+.zoop-public-reviews article { display: flex; gap: 12px; padding-top: 14px; border-top: 1px solid var(--zoop-border); }
+.zoop-public-reviews article > div { display: grid; gap: 2px; min-width: 0; }
+.zoop-public-reviews strong { font-size: .88rem; }
+.zoop-public-reviews small { color: var(--zoop-muted); font-size: .7rem; }
+.zoop-public-reviews p { margin: 4px 0 0; color: #415550; font-size: .84rem; line-height: 1.5; }
+.zoop-public-reviews > .zoop-secondary-button { justify-self: center; }
+.zoop-pet-profile__actions { display: flex; flex-wrap: wrap; gap: 10px; }

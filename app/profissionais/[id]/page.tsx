@@ -8,49 +8,13 @@ import { ArrowRight, CalendarDays, Check, ChevronLeft, ChevronRight, Clock, Mail
 import { PublicHeader } from "@/components/zoop/public-header";
 import { EmptyState, LoadingState, Modal, PersonAvatar, PetAvatar, StarRating, StatusPill, SuccessMark } from "@/components/zoop/ui";
 import { agendamentoService, petService, prestadorService } from "@/lib/services";
+import { isoDay, isTaken, slotsFor } from "@/lib/agenda";
 import { useAuth } from "@/lib/auth";
 import { capitalize, errorMessage, formatPrestadorType, formatRating, formatShortDate, initialsOf, sameDay, splitServicos, toBackendDateTime } from "@/lib/format";
 import type { PetResponseDto, PrestadorResponseDto, ReviewResponseDto } from "@/lib/types";
 
 const WEEKDAYS = ["D", "S", "T", "Q", "Q", "S", "S"];
-const SLOT_MINUTES = 30;
 const REVIEWS_PAGE_SIZE = 5;
-
-/** Extrai a primeira faixa "HH:mm - HH:mm" do horário informado pelo prestador; usa 08h–18h se não houver. */
-function workingRange(horario?: string) {
-  const match = horario?.match(/(\d{1,2})[:h](\d{2})?\s*(?:-|–|às|a|até)\s*(\d{1,2})[:h](\d{2})?/i);
-  if (!match) return { start: 8 * 60, end: 18 * 60 };
-  const start = Number(match[1]) * 60 + Number(match[2] ?? 0);
-  const end = Number(match[3]) * 60 + Number(match[4] ?? 0);
-  return end > start ? { start, end } : { start: 8 * 60, end: 18 * 60 };
-}
-
-function slotsFor(day: Date, horario?: string) {
-  const { start, end } = workingRange(horario);
-  const now = new Date();
-  const slots: string[] = [];
-  for (let minutes = start; minutes + SLOT_MINUTES <= end; minutes += SLOT_MINUTES) {
-    const slot = new Date(day);
-    slot.setHours(Math.floor(minutes / 60), minutes % 60, 0, 0);
-    if (slot.getTime() > now.getTime() + 30 * 60 * 1000) {
-      slots.push(`${String(slot.getHours()).padStart(2, "0")}:${String(slot.getMinutes()).padStart(2, "0")}`);
-    }
-  }
-  return slots;
-}
-
-const toMinutes = (time: string) => {
-  const [hours, minutes] = time.split(":").map(Number);
-  return hours * 60 + minutes;
-};
-
-/** Um horário está ocupado se já existe agendamento começando a menos de um atendimento de distância (mesma regra do backend). */
-function isTaken(slot: string, busy: string[]) {
-  return busy.some((time) => Math.abs(toMinutes(time) - toMinutes(slot)) < SLOT_MINUTES);
-}
-
-const isoDay = (date: Date) =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
 function startOfDay(date: Date) {
   const copy = new Date(date);

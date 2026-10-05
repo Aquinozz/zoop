@@ -1,0 +1,66 @@
+/* ===== Autocomplete das buscas ===== */
+.top-search, .finder-input, .zoop-app-search, .zoop-discovery__intro form label { position: relative; }
+.zoop-ac-input { flex: 1 1 auto; min-width: 0; width: 100%; }
+.zoop-ac-list {
+  position: absolute;
+  z-index: 60;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  min-width: 260px;
+  max-height: 340px;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  list-style: none;
+  color: var(--zoop-ink);
+  text-align: left;
+  background: #fff;
+  border: 1px solid var(--zoop-border);
+  border-radius: 14px;
+  box-shadow: 0 18px 40px rgba(0, 39, 36, .18);
+  animation: zoop-fade-in 140ms ease both;
+}
+.zoop-ac-list li { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px; cursor: pointer; }
+.zoop-ac-list li.is-active { background: #eef6e8; }
+.zoop-ac-list li > svg { flex: 0 0 auto; width: 16px; height: 16px; color: var(--zoop-lime); }
+.zoop-ac-list li span { display: grid; min-width: 0; gap: 1px; }
+.zoop-ac-list li strong { overflow: hidden; font-size: .85rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.zoop-ac-list li small { overflow: hidden; color: var(--zoop-muted); font-size: .7rem; text-overflow: ellipsis; white-space: nowrap; }
+/* As animações de entrada criam camadas próprias; os blocos com busca ficam acima dos vizinhos para a lista não ser coberta */
+.zoop-discovery__intro, .care-finder { position: relative; z-index: 30; }
+
+/* ===== Editor de foto do pet ===== */
+.zoop-pet-photo-actions { position: absolute; left: 50%; bottom: 12px; display: flex; gap: 6px; transform: translateX(-50%); }
+.zoop-pet-photo-actions .zoop-pet-photo-button { position: static; transform: none; }
+.zoop-photo-editor { width: min(440px, 100%); }
+.zoop-photo-editor .zoop-modal__lead { display: flex; align-items: center; gap: 6px; }
+.zoop-photo-editor .zoop-modal__lead svg { width: 16px; height: 16px; color: var(--zoop-lime); }
+.zoop-photo-editor__frame {
+  position: relative;
+  max-width: 100%;
+  margin: 0 auto 16px;
+  overflow: hidden;
+  background: repeating-conic-gradient(#eef2ec 0% 25%, #f8faf7 0% 50%) 50% / 20px 20px;
+  border-radius: 20px;
+  box-shadow: 0 0 0 3px var(--zoop-lime-soft), 0 14px 30px rgba(0,63,56,.14);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.zoop-photo-editor__frame:active { cursor: grabbing; }
+.zoop-photo-editor__frame:focus-visible { outline: 3px solid var(--zoop-lime); outline-offset: 3px; }
+.zoop-photo-editor__frame img { position: absolute; top: 50%; left: 50%; max-width: none; pointer-events: none; }
+.zoop-photo-editor__status { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; color: var(--zoop-muted); font-size: .8rem; text-align: center; }
+.zoop-photo-editor__controls { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.zoop-photo-editor__controls input[type="range"] { flex: 1 1 160px; accent-color: var(--zoop-lime); }
+.zoop-icon-control { width: 36px; height: 36px; display: grid; place-items: center; color: var(--zoop-forest); background: #f2f6ef; border: 1px solid var(--zoop-border); border-radius: 10px; }
+.zoop-icon-control svg { width: 17px; height: 17px; }
+.zoop-icon-control:disabled, .zoop-photo-editor__controls button:disabled { opacity: .5; cursor: not-allowed; }
+.zoop-new-pet-photo { display: grid; gap: 6px; color: var(--zoop-muted); font-size: .73rem; }
+.zoop-new-pet-photo > div { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.zoop-new-pet-photo img { width: 56px; height: 70px; object-fit: cover; border-radius: 12px; }
+.zoop-photo-editor__frame.is-round { border-radius: 50%; }
+.zoop-profile-media__photo-actions { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; }
+.zoop-profile-media__photo-actions .zoop-text-button { min-height: 30px; padding: 0; font-size: .78rem; }
+.zoop-profile-media__photo-actions svg { width: 15px; height: 15px; }

@@ -10,13 +10,10 @@ import {
   type ReactNode,
 } from "react";
 import { api, setUnauthorizedHandler, TOKEN_KEY } from "./api";
-import type { UserRole } from "./types";
+import { dashboardPathFor, isExpired, parseToken, type AuthUser } from "./token";
 
-export interface AuthUser {
-  email: string;
-  role: UserRole;
-  exp?: number;
-}
+export { dashboardPathFor };
+export type { AuthUser };
 
 interface AuthContextData {
   user: AuthUser | null;
@@ -47,25 +44,6 @@ const STORAGE_KEYS = {
   nome: "zoop_nome",
   fotoUrl: "zoop_foto_url",
 };
-
-function parseToken(token: string): AuthUser | null {
-  try {
-    const base64 = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-    const payload = JSON.parse(atob(base64));
-    const role = (payload.roles?.[0] ?? payload.role) as UserRole;
-    return { email: payload.sub, role, exp: payload.exp };
-  } catch {
-    return null;
-  }
-}
-
-function isExpired(user: AuthUser | null) {
-  return !user || (user.exp != null && user.exp * 1000 <= Date.now());
-}
-
-export function dashboardPathFor(role?: UserRole | null) {
-  return role === "ROLE_PROFISSIONAL" || role === "ROLE_ADMIN" ? "/profissional" : "/tutor";
-}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(null);

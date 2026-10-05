@@ -1,0 +1,57 @@
+/* ===== Pets ===== */
+/* Garante a cor dos status mesmo dentro de blocos que estilizam "span" genericamente */
+span.zoop-status { color: #356f1c; font-size: .72rem; }
+span.zoop-status--warning { color: #946600; }
+span.zoop-status--info { color: #1662a7; }
+span.zoop-status--neutral { color: #55635f; }
+
+.zoop-pet-profile-grid--single { grid-template-columns: 1fr; }
+.zoop-pet-switcher { display: flex; flex-wrap: wrap; gap: 10px; }
+.zoop-pet-switcher button { display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 8px; color: var(--zoop-ink); text-align: left; background: #fff; border: 1px solid var(--zoop-border); border-radius: 999px; cursor: pointer; transition: border-color 150ms ease, box-shadow 150ms ease; }
+.zoop-pet-switcher button:hover { border-color: #b9d4ad; }
+.zoop-pet-switcher button.is-active { border-color: var(--zoop-lime); box-shadow: 0 0 0 3px rgba(93,170,42,.13); }
+.zoop-pet-switcher span { display: grid; }
+.zoop-pet-switcher strong { font-size: .82rem; }
+.zoop-pet-switcher small { color: var(--zoop-muted); font-size: .68rem; }
+.zoop-timeline-item + .zoop-timeline-item { margin-top: 10px; }
+.zoop-timeline-item > div { flex: 1 1 auto; min-width: 0; }
+.zoop-timeline-item > .zoop-status { flex: 0 0 auto; }
+@media (max-width: 700px) {
+  .zoop-timeline-item { flex-wrap: wrap; }
+}
+
+/* ===== Agendamentos do tutor ===== */
+.zoop-filter-chip { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 12px; padding: 5px 6px 5px 12px; color: #356f1c; background: #eaf5e4; border: 1px solid #dcebd5; border-radius: 999px; font-size: .74rem; font-weight: 700; }
+.zoop-filter-chip button { width: 22px; height: 22px; display: grid; place-items: center; color: inherit; background: transparent; border: 0; border-radius: 50%; cursor: pointer; }
+.zoop-filter-chip button:hover { background: rgba(0,0,0,.06); }
+.zoop-filter-chip svg { width: 14px; height: 14px; }
+.zoop-detail-grid--spaced { margin-top: 18px; }
+.zoop-detail-grid a { color: #4e951f; text-decoration: none; }
+.zoop-detail-grid a:hover { text-decoration: underline; }
+.zoop-calendar__days > span { cursor: default; }
+.zoop-calendar__days .is-selected.has-event::after { background: #fff; }
+.zoop-calendar__legend span:last-child i { background: var(--zoop-lime); }
+.zoop-appointment-card__copy small svg { width: 14px; height: 14px; }
+
+/* ===== Histórico do tutor ===== */
+.zoop-history-record { align-items: start; padding-block: 6px; }
+.zoop-history-record > time, .zoop-history-record > .zoop-icon-badge { margin-top: 18px; }
+.zoop-history-record__body { min-width: 0; display: grid; gap: 8px; }
+.zoop-history-record__body > button { width: 100%; }
+.zoop-history-record__body > button > .zoop-status { flex: 0 0 auto; }
+.zoop-history-record__details { display: grid; justify-items: start; gap: 10px; padding: 14px 16px; background: #f8faf7; border: 1px solid var(--zoop-border); border-radius: 14px; animation: zoop-reveal-in 220ms ease both; }
+.zoop-history-record__details > p { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--zoop-muted); font-size: .78rem; }
+.zoop-history-record__details > p svg { width: 15px; height: 15px; }
+.zoop-history-review { display: grid; gap: 4px; }
+.zoop-history-review p { margin: 0; font-size: .85rem; line-height: 1.5; }
+.zoop-metric-card strong.zoop-metric-text { font-size: 1.3rem; }
+.zoop-panel-note { display: flex; gap: 10px; margin: 0; color: var(--zoop-muted); font-size: .8rem; line-height: 1.55; }
+.zoop-panel-note svg { flex: 0 0 auto; width: 20px; height: 20px; color: var(--zoop-lime); }
+.zoop-filter-panel .zoop-secondary-button { width: 100%; justify-content: center; }
+.zoop-rating-input { align-items: center; }
+.zoop-rating-input__label { margin-left: 6px; color: var(--zoop-muted); font-size: .82rem; font-weight: 700; }
+@media (max-width: 700px) {
+  .zoop-history-record { grid-template-columns: 48px 14px minmax(0, 1fr); }
+  .zoop-history-record > .zoop-icon-badge { display: none; }
+  .zoop-history-record__body > button { flex-wrap: wrap; }
+}

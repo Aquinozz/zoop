@@ -1,0 +1,151 @@
+@media (max-width: 1220px) {
+  .zoop-dashboard { grid-template-columns: 226px minmax(0, 1fr); }
+  .zoop-app-header { grid-template-columns: 190px minmax(260px, 1fr) auto; padding-inline: 25px; }
+  .zoop-account-copy > span:nth-child(2) { display: none; }
+  .zoop-sidebar { padding-inline: 14px; }
+  .zoop-tutor-overview { grid-template-columns: 1fr 1.15fr; }
+  .zoop-reminders { grid-column: 1 / -1; }
+  .zoop-reminder-item { grid-template-columns: 52px 1fr auto; align-items: center; }
+  .zoop-reminder-item > .zoop-status { grid-column: 3; }
+  .zoop-reminders > button { width: auto; }
+  .zoop-metric-grid--four { grid-template-columns: repeat(2, 1fr); }
+  .zoop-professional-overview { grid-template-columns: 1fr; }
+  .zoop-professional-side { grid-template-columns: 1fr 1fr; }
+  .zoop-agenda-layout { grid-template-columns: 1fr; }
+  .zoop-appointment-detail { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .zoop-appointment-detail > .zoop-panel__heading { grid-column: 1 / -1; }
+  .zoop-appointment-detail > .zoop-primary-button, .zoop-appointment-detail > .zoop-split-actions, .zoop-appointment-detail > .zoop-text-button { grid-column: 1 / -1; }
+  .zoop-review-metrics { grid-template-columns: 1fr 1fr; }
+  .zoop-rating-monthly { grid-column: 1 / -1; }
+  .zoop-discovery__intro { align-items: stretch; flex-direction: column; }
+  .zoop-discovery__intro form { min-width: 0; width: 100%; }
+  .zoop-category-row { grid-template-columns: repeat(3, 1fr); }
+  .zoop-result-card { grid-template-columns: 64px minmax(180px, 1fr) minmax(180px, .8fr) 125px; }
+  .zoop-result-card__schedule { display: none; }
+  .zoop-professional-hero { grid-template-columns: 270px 1fr; }
+}
+
+@media (max-width: 960px) {
+  .zoop-dashboard { display: block; padding-top: 78px; }
+  .zoop-app-header { position: fixed; min-height: 78px; grid-template-columns: 160px minmax(0, 1fr) auto; padding: 0 18px; }
+  .zoop-app-header .zoop-brand { width: 136px; height: 52px; }
+  .zoop-app-search { height: 46px; }
+  .zoop-app-search kbd { display: none; }
+  .zoop-account-copy { display: none; }
+  .zoop-mobile-toggle { display: grid; }
+  .zoop-sidebar { position: fixed; z-index: 120; top: 78px; left: 0; width: min(310px, 86vw); min-height: calc(100vh - 78px); transform: translateX(-105%); transition: transform 320ms cubic-bezier(.16,1,.3,1); box-shadow: 20px 0 50px rgba(0,31,28,.18); }
+  .zoop-sidebar.is-open { transform: translateX(0); }
+  .zoop-sidebar-backdrop { position: fixed; z-index: 110; inset: 78px 0 0; display: block; background: rgba(0,31,28,.45); border: 0; backdrop-filter: blur(5px); animation: zoop-fade-in 220ms ease both; }
+  .zoop-app-main { padding: 28px 22px 48px; }
+  .zoop-tutor-overview { grid-template-columns: 1fr; }
+  .zoop-reminders { grid-column: auto; }
+  .zoop-quick-services__grid, .zoop-nearby__grid { grid-template-columns: repeat(2, 1fr); }
+  .zoop-pet-profile-grid { grid-template-columns: 1fr; }
+  .zoop-appointments-layout, .zoop-history-layout { grid-template-columns: 1fr; }
+  .zoop-metric-grid--three { grid-template-columns: repeat(3, 1fr); }
+  .zoop-clients-layout { grid-template-columns: 1fr; }
+  .zoop-client-detail { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .zoop-client-detail > .zoop-client-detail__identity { grid-column: 1 / -1; }
+  .zoop-client-detail > .zoop-text-button { grid-column: 1 / -1; }
+  .zoop-reviews-layout { grid-template-columns: 1fr; }
+  .zoop-review-insights { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .zoop-review-insights h2 { grid-column: 1 / -1; }
+  .zoop-review-insights > div { border: 1px solid var(--zoop-border); border-radius: 13px; padding: 12px; }
+  .zoop-review-insights .zoop-secondary-button, .zoop-review-insights > p { grid-column: 1 / -1; }
+  .zoop-login-page { display: block; overflow: visible; }
+  .zoop-login-header { height: 74px; padding-inline: 24px; }
+  .zoop-login-header .zoop-brand { width: 136px; height: 52px; }
+  .zoop-login-visual { min-height: 0; padding-bottom: 12px; }
+  .zoop-login-brand-copy { margin-top: 58px; }
+  .zoop-login-brand-copy h1 { font-size: clamp(2.7rem, 10vw, 5rem); }
+  .zoop-login-pets { position: relative; right: auto; bottom: auto; display: block; width: min(60%, 360px); max-height: none; margin: 26px auto 0; animation: none; }
+  .zoop-login-form-wrap { min-height: 640px; }
+  .zoop-discovery-layout { grid-template-columns: 1fr; }
+  .zoop-discovery-filters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .zoop-discovery-filters .zoop-panel__heading, .zoop-discovery-filters .zoop-text-button { grid-column: 1 / -1; }
+  .zoop-discovery-filters fieldset { border: 1px solid var(--zoop-border); border-radius: 13px; padding: 14px; }
+  .zoop-profile-layout { grid-template-columns: 1fr; }
+  .zoop-booking-card { position: static; }
+}
+
+@media (max-width: 700px) {
+  .zoop-app-header { grid-template-columns: 130px 1fr auto; gap: 8px; padding-inline: 12px; }
+  .zoop-app-header .zoop-brand { width: 122px; }
+  .zoop-app-header .zoop-app-search { display: none; }
+  .zoop-mobile-toggle { width: 40px; height: 40px; }
+  .zoop-app-main { padding: 24px 14px 42px; }
+  .zoop-page-intro { display: grid; min-height: 0; }
+  .zoop-page-intro h1 { font-size: 2.25rem; }
+  .zoop-page-intro p { font-size: .92rem; }
+  .zoop-page-intro__action { width: 100%; }
+  .zoop-page-intro__action > * { width: 100%; }
+  .zoop-tutor-overview { gap: 14px; }
+  .zoop-pet-summary { min-height: 260px; gap: 14px; padding-inline: 16px; }
+  .zoop-pet-summary .zoop-pet-avatar--hero { width: 150px; height: 230px; }
+  .zoop-pet-summary h2 { font-size: 2.3rem; }
+  .zoop-reminder-item { grid-template-columns: 52px 1fr; }
+  .zoop-reminder-item > .zoop-status { grid-column: 2; }
+  .zoop-quick-services, .zoop-nearby { padding: 16px; }
+  .zoop-quick-services__grid, .zoop-nearby__grid { grid-template-columns: 1fr; }
+  .zoop-trust-strip { align-items: flex-start; flex-direction: column; gap: 10px; }
+  .zoop-pet-profile { min-height: 610px; align-items: flex-end; gap: 5px; padding-inline: 14px; }
+  .zoop-pet-profile .zoop-pet-avatar--hero { width: 165px; height: 290px; }
+  .zoop-pet-profile__copy h2 { font-size: 2.8rem; }
+  .zoop-appointment-card { grid-template-columns: 62px 52px 1fr; gap: 10px; padding: 14px; }
+  .zoop-appointment-card__actions { grid-column: 1 / -1; grid-template-columns: auto 1fr 1fr; align-items: center; }
+  .zoop-appointment-card__actions .zoop-status { justify-self: start; }
+  .zoop-metric-grid--three, .zoop-metric-grid--four { grid-template-columns: 1fr; }
+  .zoop-history-record { grid-template-columns: 45px 16px 44px minmax(0, 1fr); gap: 7px; }
+  .zoop-history-record .zoop-icon-badge { width: 44px; height: 44px; }
+  .zoop-professional-side { grid-template-columns: 1fr; }
+  .zoop-schedule-table { padding: 15px; overflow-x: auto; }
+  .zoop-table-head, .zoop-schedule-row { min-width: 650px; }
+  .zoop-week-calendar { overflow-x: auto; }
+  .zoop-week-calendar__header, .zoop-week-calendar__body { min-width: 720px; }
+  .zoop-appointment-detail { display: block; }
+  .zoop-appointment-detail > * { margin-top: 12px; }
+  .zoop-client-tools { align-items: stretch; flex-direction: column; }
+  .zoop-segmented-control button { flex: 1; padding-inline: 8px; }
+  .zoop-clients-table { overflow-x: auto; }
+  .zoop-clients-table .zoop-table-head, .zoop-clients-table > button { min-width: 920px; }
+  .zoop-client-detail { display: block; }
+  .zoop-client-detail > * { margin-top: 12px; }
+  .zoop-review-metrics { grid-template-columns: 1fr; }
+  .zoop-review-toolbar { align-items: stretch; flex-direction: column; }
+  .zoop-review-card { grid-template-columns: 48px 1fr; padding: 15px; }
+  .zoop-review-card > .zoop-status { grid-column: 2; }
+  .zoop-review-insights { display: block; }
+  .zoop-review-insights > div { margin-bottom: 8px; }
+  .zoop-discovery, .zoop-profile-page { width: min(100% - 28px, 1400px); }
+  .zoop-login-header { padding-inline: 14px; }
+  .zoop-login-brand-copy { width: calc(100% - 36px); margin-top: 45px; }
+  .zoop-login-brand-copy h1 { font-size: 3rem; }
+  .zoop-login-brand-copy > div { display: grid; }
+  .zoop-login-pets { width: min(78%, 320px); margin-top: 22px; }
+  .zoop-login-form-wrap { padding: 34px 14px; }
+  .zoop-login-card { padding: 24px 18px; }
+  .zoop-role-selector { grid-template-columns: 1fr; }
+  .zoop-discovery { padding-top: 22px; }
+  .zoop-discovery__intro form { grid-template-columns: 1fr; }
+  .zoop-category-row { grid-template-columns: repeat(2, 1fr); }
+  .zoop-category-row button { min-height: 48px; padding: 8px; font-size: .72rem; }
+  .zoop-discovery-filters { grid-template-columns: 1fr; }
+  .zoop-discovery-filters .zoop-panel__heading, .zoop-discovery-filters .zoop-text-button { grid-column: auto; }
+  .zoop-result-card { grid-template-columns: 54px 1fr; padding: 14px; }
+  .zoop-specialty-list, .zoop-result-card__price { grid-column: 2; }
+  .zoop-result-card__price { justify-items: start; }
+  .zoop-result-card__price .zoop-primary-button { width: auto; }
+  .zoop-professional-hero { grid-template-columns: 1fr; padding: 16px; }
+  .zoop-doctor-portrait { min-height: 280px; }
+  .zoop-professional-hero > div:last-child { padding: 6px; }
+  .zoop-booking-card { padding: 17px; }
+  .zoop-form-grid { grid-template-columns: 1fr; }
+  .zoop-modal { padding: 25px 18px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zoop-login-pets {
+    animation: none !important;
+  }
+  .zoop-tilt-card { transform: none !important; }
+}

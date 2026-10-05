@@ -50,11 +50,13 @@ zoop/
 │   ├── servicos/                # Busca de profissionais
 │   ├── profissionais/[id]/      # Perfil público do profissional e agendamento
 │   ├── tutor/                   # Painel do tutor (pets, agendamentos, histórico)
-│   └── profissional/            # Painel do profissional (agenda, clientes, perfil e serviços, avaliações)
+│   ├── profissional/            # Painel do profissional (agenda, clientes, perfil e serviços, avaliações)
+│   ├── globals.css              # Tailwind e estilos da home/header
+│   └── styles/                  # Estilos do app por área, importados em ordem por experience.css
 ├── components/
 │   ├── zoop/                    # Componentes do app (shell, header, autocomplete, editor de fotos, UI)
-│   └── ui/                      # Componentes shadcn/ui
-├── lib/                         # api.ts, auth.tsx, services.ts, types.ts, format.ts, categories.ts, search-index.ts
+│   └── ui/                      # Componentes shadcn/ui em uso (button, badge)
+├── lib/                         # api, auth, token, services, types, format, agenda, categories, search-index
 ├── src/main/java/pet_link/      # Backend Spring Boot
 │   ├── config/                  # Segurança, JWT, Swagger, carga inicial de dados
 │   ├── controllers/             # Auth, Usuario, Prestador, Pet, Appointment, Review
@@ -66,7 +68,7 @@ zoop/
 │   ├── exceptions/              # GlobalExceptionHandler + exceções personalizadas
 │   └── utils/                   # DataUtils, ImagemUpload (validação de uploads)
 ├── src/test/                    # Testes do backend (JUnit + Mockito)
-├── tests/                       # Testes do frontend (node --test)
+├── tests/                       # Testes do frontend (node --test): formatação, agenda, token, busca e render das páginas
 ├── render/                      # nginx.conf e entrypoint.sh (Render/Docker)
 ├── docker-compose.yml
 ├── Dockerfile.combined          # Build multi-stage: backend + frontend + Nginx

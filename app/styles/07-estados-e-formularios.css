@@ -1,0 +1,91 @@
+/* ===== Estados compartilhados (vazio, carregando, erro) ===== */
+.zoop-avatar--photo { object-fit: cover; background: #eef4eb; }
+.zoop-stars__empty { color: #d9e0da; }
+
+.zoop-empty-state {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 8px;
+  min-height: 180px;
+  padding: 28px 20px;
+  text-align: center;
+}
+.zoop-empty-state > span {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  color: var(--zoop-lime);
+  background: var(--zoop-lime-soft);
+  border-radius: 50%;
+}
+.zoop-empty-state > span svg { width: 24px; height: 24px; }
+.zoop-empty-state h3 { margin: 4px 0 0; font-size: 1rem; }
+.zoop-empty-state p { margin: 0; max-width: 360px; color: var(--zoop-muted); font-size: .8rem; line-height: 1.5; }
+.zoop-empty-state .zoop-primary-button,
+.zoop-empty-state .zoop-secondary-button { margin-top: 8px; }
+
+.zoop-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 26px 18px;
+  color: var(--zoop-muted);
+  font-size: .82rem;
+  font-weight: 650;
+  text-align: center;
+}
+.zoop-state--error { color: #b3261e; }
+.zoop-state--error > svg { width: 18px; height: 18px; }
+
+/* ===== Formulários e ações de modal ===== */
+.zoop-form-grid textarea {
+  min-height: 90px;
+  padding: 10px 12px;
+  color: var(--zoop-ink);
+  font: inherit;
+  font-size: .85rem;
+  border: 1px solid var(--zoop-border);
+  border-radius: 11px;
+  outline: 0;
+  resize: vertical;
+}
+.zoop-form-grid textarea:focus { border-color: var(--zoop-lime); box-shadow: 0 0 0 3px rgba(93,170,42,.13); }
+.zoop-form-grid .is-wide { grid-column: 1 / -1; }
+.zoop-form-grid .zoop-check-row { display: flex; align-items: center; gap: 8px; color: var(--zoop-ink); font-size: .8rem; }
+.zoop-form-grid .zoop-check-row input { width: 16px; height: 16px; accent-color: var(--zoop-lime); }
+.zoop-modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+.zoop-modal-actions > * { flex: 1 1 160px; justify-content: center; }
+.zoop-modal p.zoop-modal__lead { margin: -10px 0 18px; color: var(--zoop-muted); font-size: .85rem; line-height: 1.5; }
+.zoop-modal { max-height: calc(100dvh - 40px); overflow-y: auto; }
+
+.zoop-detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 18px; margin: 0 0 20px; }
+.zoop-detail-grid div { display: grid; gap: 3px; }
+.zoop-detail-grid dt { color: var(--zoop-muted); font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.zoop-detail-grid dd { margin: 0; font-size: .88rem; font-weight: 650; }
+.zoop-detail-grid .is-wide { grid-column: 1 / -1; }
+
+.zoop-rating-input { display: flex; gap: 6px; margin-bottom: 16px; }
+.zoop-rating-input button {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  color: #d9e0da;
+  background: #f6f8f4;
+  border: 1px solid var(--zoop-border);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: transform 150ms ease, color 150ms ease;
+}
+.zoop-rating-input button:hover { transform: translateY(-2px); }
+.zoop-rating-input button.is-active { color: var(--zoop-gold); background: #fff8e1; border-color: #f3dc9a; }
+.zoop-rating-input svg { width: 20px; height: 20px; }
+
+@media (max-width: 700px) {
+  .zoop-form-grid, .zoop-detail-grid { grid-template-columns: 1fr; }
+  .zoop-modal { padding: 24px 18px; }
+}

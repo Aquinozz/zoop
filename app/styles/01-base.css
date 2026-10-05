@@ -1,0 +1,156 @@
+:root {
+  --zoop-forest: #003f38;
+  --zoop-forest-dark: #002b27;
+  --zoop-forest-deep: #001f1c;
+  --zoop-lime: #5daa2a;
+  --zoop-lime-bright: #76bb35;
+  --zoop-lime-soft: #e9f3e3;
+  --zoop-cream: #faf9f6;
+  --zoop-ink: #0c2e2a;
+  --zoop-muted: #62736f;
+  --zoop-border: #dce5dd;
+  --zoop-gold: #f4b400;
+  --zoop-shadow: 0 18px 50px rgba(0, 48, 43, 0.09);
+  --zoop-shadow-soft: 0 8px 24px rgba(0, 48, 43, 0.07);
+}
+
+.zoop-brand {
+  position: relative;
+  width: 190px;
+  height: 70px;
+  display: block;
+  flex: 0 0 auto;
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+.zoop-brand--compact {
+  width: 162px;
+  height: 60px;
+}
+
+.zoop-brand__crop {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+}
+
+.zoop-brand__crop img {
+  width: 100%;
+  height: auto;
+  display: block;
+  transform: translateY(-5%);
+  transition: transform 350ms cubic-bezier(.2,.8,.2,1), filter 350ms ease;
+}
+
+.zoop-brand:hover .zoop-brand__crop img {
+  transform: translateY(-5%) scale(1.035);
+  filter: drop-shadow(0 9px 12px rgba(93, 170, 42, .2));
+}
+
+.zoop-primary-button,
+.zoop-secondary-button,
+.zoop-danger-button,
+.zoop-text-button {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 13px;
+  text-decoration: none;
+  font-weight: 760;
+  cursor: pointer;
+  transition: transform 220ms cubic-bezier(.2,.8,.2,1), box-shadow 220ms ease, color 180ms ease, background 180ms ease, border-color 180ms ease;
+}
+
+.zoop-primary-button {
+  position: relative;
+  overflow: hidden;
+  color: #fff;
+  background: linear-gradient(135deg, var(--zoop-lime), #4a8d1e 58%, #6faf2e);
+  box-shadow: 0 10px 22px rgba(74, 141, 30, .23);
+}
+
+.zoop-primary-button::before {
+  content: "";
+  position: absolute;
+  top: -70%;
+  left: -50%;
+  width: 35%;
+  height: 240%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.38), transparent);
+  transform: rotate(20deg) translateX(-220%);
+  transition: transform 600ms ease;
+}
+
+.zoop-primary-button:hover::before {
+  transform: rotate(20deg) translateX(650%);
+}
+
+.zoop-primary-button:hover,
+.zoop-secondary-button:hover,
+.zoop-danger-button:hover {
+  transform: translateY(-2px);
+}
+
+.zoop-primary-button:hover {
+  background: linear-gradient(135deg, #6ab834, #5aa12a 58%, #80c23d);
+  box-shadow: 0 15px 30px rgba(74, 141, 30, .3);
+}
+
+.zoop-primary-button:disabled {
+  cursor: not-allowed;
+  opacity: .7;
+  transform: none;
+}
+
+.zoop-primary-button svg,
+.zoop-secondary-button svg,
+.zoop-danger-button svg,
+.zoop-text-button svg {
+  width: 19px;
+  height: 19px;
+  flex: 0 0 auto;
+}
+
+.zoop-secondary-button {
+  color: var(--zoop-forest);
+  background: #fff;
+  border: 1px solid #8bad7c;
+  box-shadow: 0 6px 16px rgba(0, 48, 43, .05);
+}
+
+.zoop-secondary-button:hover {
+  color: #fff;
+  background: var(--zoop-forest);
+  border-color: var(--zoop-forest);
+  box-shadow: 0 11px 24px rgba(0, 48, 43, .16);
+}
+
+.zoop-danger-button {
+  color: #ba2e2e;
+  background: #fff;
+  border: 1px solid #e6a0a0;
+}
+
+.zoop-danger-button:hover {
+  color: #fff;
+  background: #ba2e2e;
+  border-color: #ba2e2e;
+}
+
+.zoop-text-button {
+  min-height: 34px;
+  padding-inline: 5px;
+  color: var(--zoop-lime);
+  background: transparent;
+}
+
+.zoop-text-button:hover {
+  color: var(--zoop-forest);
+  transform: translateX(2px);
+}

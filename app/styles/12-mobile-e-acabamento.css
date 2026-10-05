@@ -1,0 +1,157 @@
+/* ===================================================================
+   Acabamento mobile (30/09/2026)
+   Regras de celular reunidas aqui de propósito: ficam depois de todas as
+   outras, então vencem sem precisar de !important (exceto onde há style inline).
+   =================================================================== */
+
+/* Dropdown do autocomplete do cabeçalho sempre na frente do conteúdo da página
+   (o bloco de busca da página tem z-index 30). */
+header.site-header { z-index: 45; }
+
+/* Com o menu lateral ou uma janela aberta, o fundo não rola nem "puxa". */
+html:has(.zoop-sidebar.is-open),
+html:has(.zoop-modal-layer) { overflow: hidden; overscroll-behavior: none; }
+.zoop-modal-layer, .zoop-modal, .zoop-sidebar { overscroll-behavior: contain; }
+
+/* "Sem foto" do pet: patinha sobre fundo suave (antes usava a arte de divulgação og.png,
+   que tem texto escrito e repetia em caixas altas). */
+.zoop-pet-avatar > span,
+.zoop-pet-avatar--hero > span {
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23003f38' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><circle cx='11' cy='4' r='2'/><circle cx='18' cy='8' r='2'/><circle cx='20' cy='16' r='2'/><path d='M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z'/></svg>") center / 44% auto no-repeat,
+    linear-gradient(145deg, #e6f1df, #cfe3c4);
+  transform: none;
+}
+.zoop-pet-avatar--sm > span, .zoop-pet-avatar--md > span { background-size: 56% auto, auto; }
+
+/* Seletor de dia da agenda: só aparece no celular. */
+.zoop-agenda-days { display: none; }
+
+@media (max-width: 960px) {
+  /* Cabeçalho do painel ocupa a largura toda (antes ficava com ~60%). */
+  .zoop-app-header { left: 0; right: 0; width: auto; }
+}
+
+@media (max-width: 700px) {
+  /* Perfil do pet: foto em cima, dados embaixo (antes ficavam lado a lado e espremidos). */
+  .zoop-pet-profile { flex-direction: column; align-items: center; min-height: 0; padding: 24px 18px 22px; gap: 18px; }
+  .zoop-pet-profile .zoop-pet-avatar--hero { width: min(220px, 62vw); height: min(270px, 76vw); }
+  .zoop-pet-profile__copy { width: 100%; align-self: stretch; padding-bottom: 0; }
+  .zoop-pet-profile__copy .zoop-secondary-button,
+  .zoop-pet-profile__copy button { width: 100%; justify-content: center; white-space: nowrap; }
+
+  /* Agenda do prestador: um dia por vez. */
+  .zoop-agenda-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 0 0 12px; }
+  .zoop-agenda-days button {
+    position: relative; display: grid; justify-items: center; gap: 1px; padding: 8px 0 9px;
+    color: var(--zoop-ink); background: #fff; border: 1px solid var(--zoop-border); border-radius: 12px; cursor: pointer;
+  }
+  .zoop-agenda-days button span { color: var(--zoop-muted); font-size: .66rem; text-transform: uppercase; letter-spacing: .04em; }
+  .zoop-agenda-days button strong { font-size: .98rem; }
+  .zoop-agenda-days button.is-today strong { color: #4b921c; }
+  .zoop-agenda-days button.is-active { color: #fff; background: var(--zoop-lime); border-color: var(--zoop-lime); box-shadow: 0 6px 14px rgba(74,141,30,.22); }
+  .zoop-agenda-days button.is-active span, .zoop-agenda-days button.is-active strong { color: #fff; }
+  .zoop-agenda-days button i { position: absolute; bottom: 3px; width: 5px; height: 5px; background: var(--zoop-lime); border-radius: 50%; }
+  .zoop-agenda-days button.is-active i { background: #fff; }
+
+  .zoop-week-calendar__header, .zoop-week-calendar__body { min-width: 0; grid-template-columns: 46px minmax(0, 1fr); }
+  .zoop-week-calendar__grid { grid-template-columns: 1fr; }
+  .zoop-agenda-slot { grid-column: 2 !important; }
+  .zoop-week-calendar [data-col] { display: none; }
+  .zoop-week-calendar[data-day="0"] [data-col="0"],
+  .zoop-week-calendar[data-day="1"] [data-col="1"],
+  .zoop-week-calendar[data-day="2"] [data-col="2"],
+  .zoop-week-calendar[data-day="3"] [data-col="3"],
+  .zoop-week-calendar[data-day="4"] [data-col="4"],
+  .zoop-week-calendar[data-day="5"] [data-col="5"],
+  .zoop-week-calendar[data-day="6"] [data-col="6"] { display: grid; }
+  .zoop-week-calendar[data-day="0"] .zoop-agenda-slot[data-col="0"],
+  .zoop-week-calendar[data-day="1"] .zoop-agenda-slot[data-col="1"],
+  .zoop-week-calendar[data-day="2"] .zoop-agenda-slot[data-col="2"],
+  .zoop-week-calendar[data-day="3"] .zoop-agenda-slot[data-col="3"],
+  .zoop-week-calendar[data-day="4"] .zoop-agenda-slot[data-col="4"],
+  .zoop-week-calendar[data-day="5"] .zoop-agenda-slot[data-col="5"],
+  .zoop-week-calendar[data-day="6"] .zoop-agenda-slot[data-col="6"] { display: flex; flex-direction: row; padding: 3px 6px; }
+  .zoop-agenda-slot .zoop-agenda-event,
+  .zoop-agenda-slot:not([data-count="1"]) .zoop-agenda-event {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: center;
+    column-gap: 6px;
+    padding: 5px 8px;
+  }
+  .zoop-agenda-slot .zoop-agenda-event small,
+  .zoop-agenda-slot:not([data-count="1"]) .zoop-agenda-event small { display: block; grid-column: 1 / -1; font-size: .7rem; }
+  .zoop-agenda-slot .zoop-agenda-event span { font-size: .72rem; }
+  .zoop-agenda-slot .zoop-agenda-event strong { font-size: .8rem; }
+  /* "Agenda de hoje" vira lista de cartões (sem rolagem lateral) */
+  .zoop-schedule-table { overflow: visible; }
+  .zoop-schedule-table .zoop-table-head { display: none; }
+  .zoop-schedule-row { min-width: 0; grid-template-columns: 58px minmax(0, 1fr); align-items: start; gap: 4px 12px; padding: 14px 4px; }
+  .zoop-schedule-row:hover { transform: none; }
+  .zoop-schedule-row time { grid-column: 1; grid-row: 1 / span 3; font-size: 1.05rem; }
+  .zoop-schedule-row > div { grid-column: 2; grid-row: 1; }
+  .zoop-schedule-row > p { grid-column: 2; grid-row: 2; }
+  .zoop-schedule-row > :last-child { grid-column: 2; grid-row: 3; justify-self: start; }
+}
+
+/* Modal preso no meio da página (01/10/2026): o .zoop-app-main terminava a animação de entrada com
+   transform: matrix(1,0,0,1,0,0) (e não "none"), o que faz o position: fixed do modal se ancorar nele
+   e não na tela. Agora a animação só vale durante a entrada e o estado final é transform: none. */
+@keyframes zoop-page-in-from { from { opacity: 0; transform: translateY(9px); } }
+.zoop-dashboard.is-mounted .zoop-app-main {
+  opacity: 1;
+  transform: none;
+  animation: zoop-page-in-from 600ms cubic-bezier(.16,1,.3,1) backwards;
+}
+html:has(.zoop-modal-layer) .zoop-app-header { z-index: 0; }
+
+@media (max-width: 700px) {
+  /* cartão de agendamento: status em linha própria e botões lado a lado, sem "Ver detalhes" quebrando */
+  .zoop-appointment-card__actions { grid-template-columns: 1fr 1fr; }
+  .zoop-appointment-card__actions .zoop-status { grid-column: 1 / -1; justify-self: start; }
+  .zoop-appointment-card__actions button { min-width: 0; white-space: nowrap; justify-content: center; }
+}
+
+/* Vários atendimentos no mesmo horário (01/10/2026): antes ficavam um em cima do outro e só aparecia um.
+   Agora cada dia/hora tem um .zoop-agenda-slot que divide o espaço, na ordem em que foram marcados. */
+.zoop-agenda-slot { z-index: 2; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 3px; padding: 2px 3px; }
+.zoop-agenda-slot .zoop-agenda-event { flex: 1 1 0; min-width: 0; min-height: 0; margin: 0; }
+@media (min-width: 701px) {
+  .zoop-agenda-slot:not([data-count="1"]) .zoop-agenda-event { display: flex; align-items: center; gap: 5px; padding: 0 6px; }
+  .zoop-agenda-slot:not([data-count="1"]) .zoop-agenda-event span { flex: none; }
+  .zoop-agenda-slot:not([data-count="1"]) .zoop-agenda-event strong { flex: 1 1 auto; min-width: 0; }
+  .zoop-agenda-slot:not([data-count="1"]) .zoop-agenda-event small { display: none; }
+}
+
+/* ===== Acabamento desktop (01/10/2026) =====
+   Tudo aqui é para telas > 700/960px ou não altera o layout do celular. */
+
+/* Barra lateral e cabeçalho "grudados" (position: sticky): o overflow-x: hidden do .zoop-dashboard
+   o transformava em container de rolagem e o sticky nunca funcionava; a lateral e o cabeçalho
+   rolavam junto com a página. "clip" corta igual, mas não cria container de rolagem. */
+.zoop-dashboard { overflow-x: clip; }
+
+/* "Meus pets": o cartão de perfil encostava na "Linha do tempo" (0px de espaço) */
+.zoop-pet-profile-grid--single { margin-bottom: 20px; }
+/* "Linha do tempo" (Meus pets): o painel não tinha espaço interno e o título ficava colado na borda */
+.zoop-pet-profile-grid + .zoop-panel { padding: 24px 26px; }
+
+@media (min-width: 701px) {
+  /* "Agenda de hoje": o selo "Aguardando confirmação" (≈150px) vazava da coluna de 118px */
+  .zoop-schedule-table .zoop-table-head,
+  .zoop-schedule-row { grid-template-columns: 82px minmax(160px, 1fr) minmax(140px, 1fr) 160px; }
+}
+
+@media (min-width: 961px) {
+  /* Início do tutor: o texto do cartão "Meu pet" ficava espremido (botão em 3 linhas) */
+  .zoop-pet-summary .zoop-pet-avatar--hero { width: clamp(120px, 11vw, 200px); height: clamp(170px, 15.5vw, 270px); }
+  .zoop-pet-summary > div:not(.zoop-pet-avatar) { min-width: 0; }
+  .zoop-pet-summary .zoop-secondary-button { white-space: nowrap; }
+}
+
+/* Calendário do prestador: a barra de rolagem do corpo empurrava as colunas e o cabeçalho
+   (Segunda…Domingo) ficava desalinhado; os dois reservam o mesmo espaço agora. */
+.zoop-week-calendar__header { overflow: hidden; scrollbar-gutter: stable; scrollbar-width: thin; }
+.zoop-week-calendar__body { scrollbar-gutter: stable; }
+.zoop-time-grid button.is-taken, .zoop-time-grid button:disabled { color: #a9b5af; background: #f3f5f2; border-color: #e2e8e3; text-decoration: line-through; cursor: not-allowed; }
