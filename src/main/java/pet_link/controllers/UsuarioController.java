@@ -9,6 +9,8 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import pet_link.dtos.MeResponseDto;
+import pet_link.dtos.TokenResponseDto;
+import pet_link.services.AuthenticationService;
 import pet_link.services.UsuarioService;
 
 @RestController
@@ -18,6 +20,13 @@ import pet_link.services.UsuarioService;
 public class UsuarioController {
 
     private final UsuarioService service;
+    private final AuthenticationService authenticationService;
+
+    @PostMapping("/me/renovar-token")
+    @Operation(summary = "Renova o token do usuário autenticado", description = "Exige um token ainda válido.")
+    public ResponseEntity<TokenResponseDto> renovarToken(@AuthenticationPrincipal UserDetails principal) {
+        return ResponseEntity.ok(authenticationService.renovar(principal.getUsername()));
+    }
 
     @PostMapping("/me/foto")
     @Operation(summary = "Upload da foto de perfil do usuário autenticado", description = "Usado por tutores; profissionais usam /prestadores/upload-foto.")

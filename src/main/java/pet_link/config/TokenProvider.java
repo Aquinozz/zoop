@@ -35,6 +35,11 @@ public class TokenProvider {
         return buildToken(user.getUsername(), user.getAuthorities());
     }
 
+    /** Gera um token novo para um usuário já autenticado (renovação de sessão). */
+    public String gerarToken(UserDetails user) {
+        return buildToken(user.getUsername(), user.getAuthorities());
+    }
+
     private String buildToken(String username, Collection<? extends GrantedAuthority> authorities){
         Date now = new Date();
         Date expiration = new Date(now.getTime() + expirationTime);

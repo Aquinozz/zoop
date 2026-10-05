@@ -24,6 +24,7 @@ import pet_link.repositories.PrestadorRepository;
 import pet_link.repositories.PrestadorSpecs;
 import pet_link.repositories.RolesRepository;
 import pet_link.repositories.UserRepository;
+import pet_link.utils.ImagemUpload;
 
 import org.springframework.web.multipart.MultipartFile;
 
@@ -171,7 +172,7 @@ public class PrestadorService {
 
         PrestadorModel prestador = validarPrestador(usuario);
 
-        String ext = extensaoDe(file);
+        String ext = ImagemUpload.validarEExtensao(file);
         String filename = "p" + prestador.getId() + "-" + System.currentTimeMillis() + ext;
         salvarArquivo(file, Paths.get(uploadDir).resolve("prestadores"), filename);
 
@@ -190,7 +191,7 @@ public class PrestadorService {
 
         PrestadorModel prestador = validarPrestador(usuario);
 
-        String ext = extensaoDe(file);
+        String ext = ImagemUpload.validarEExtensao(file);
         String filename = "banner-" + prestador.getId() + "-" + System.currentTimeMillis() + ext;
         Path dir = Paths.get(uploadDir).resolve("prestadores").resolve("banners");
         salvarArquivo(file, dir, filename);
@@ -231,14 +232,6 @@ public class PrestadorService {
             throw new BadRequestException("Usuário não possui perfil de prestador.");
         }
         return prestador;
-    }
-
-    private String extensaoDe(MultipartFile file) {
-        String originalName = file.getOriginalFilename();
-        if (originalName != null && originalName.contains(".")) {
-            return originalName.substring(originalName.lastIndexOf("."));
-        }
-        return "";
     }
 
     private void salvarArquivo(MultipartFile file, Path dir, String filename) {

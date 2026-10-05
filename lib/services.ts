@@ -26,6 +26,8 @@ export const authService = {
 };
 
 export const usuarioService = {
+  /** Troca o token atual (ainda válido) por um novo. */
+  renovarToken: () => api.post<TokenResponseDto>("/usuarios/me/renovar-token").then((r) => r.data),
   /** Foto de perfil do tutor (profissionais usam prestadorService.uploadFoto). */
   uploadFoto: (file: File) => {
     const form = new FormData();

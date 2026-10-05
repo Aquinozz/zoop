@@ -27,6 +27,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(AuthController.class)
@@ -84,6 +85,43 @@ class AuthControllerTest {
         mockMvc.perform(post("/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"a@b.com\",\"senha\":\"errada\"}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void register_senhaCurta_retorna400() throws Exception {
+        mockMvc.perform(post("/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"Ana\",\"email\":\"ana@email.com\",\"senha\":\"123\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void register_emailInvalido_retorna400() throws Exception {
+        mockMvc.perform(post("/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"Ana\",\"email\":\"nao-e-email\",\"senha\":\"123456\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void me_comTokenVencido_retorna401ComMensagem() throws Exception {
+        when(tokenProvider.getUsername(anyString())).thenThrow(new io.jsonwebtoken.ExpiredJwtException(null, null, "vencido"));
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth("token-vencido");
+
+        mockMvc.perform(get("/auth/me").headers(headers))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("sessão expirou")));
+    }
+
+    @Test
+    void me_comTokenMalformado_retorna401() throws Exception {
+        when(tokenProvider.getUsername(anyString())).thenThrow(new io.jsonwebtoken.MalformedJwtException("ruim"));
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth("lixo");
+
+        mockMvc.perform(get("/auth/me").headers(headers))
                 .andExpect(status().isUnauthorized());
     }
 

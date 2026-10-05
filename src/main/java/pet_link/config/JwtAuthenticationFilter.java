@@ -1,5 +1,7 @@
 package pet_link.config;
 
+import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.JwtException;
 import jakarta.annotation.Nonnull;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -21,6 +23,9 @@ import java.util.List;
 @Component
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
+
+    /** Atributo da requisição com o motivo de um token recusado, lido pelo entry point do 401. */
+    public static final String ERRO_TOKEN = "zoop.erroToken";
 
     private final TokenProvider tokenProvider;
 
@@ -47,22 +52,29 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
             String token = authorizationHeader.substring(7);
 
-            String username = tokenProvider.getUsername(token);
+            try {
+                String username = tokenProvider.getUsername(token);
 
-            if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+                if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
 
-                List<GrantedAuthority> authorities = tokenProvider.getRoles(token);
+                    List<GrantedAuthority> authorities = tokenProvider.getRoles(token);
 
-                UserDetails userDetails = new User(username, "", authorities);
+                    UserDetails userDetails = new User(username, "", authorities);
 
-                UsernamePasswordAuthenticationToken authenticationToken =
-                        new UsernamePasswordAuthenticationToken(
-                                userDetails,
-                                null,
-                                authorities
-                        );
+                    UsernamePasswordAuthenticationToken authenticationToken =
+                            new UsernamePasswordAuthenticationToken(
+                                    userDetails,
+                                    null,
+                                    authorities
+                            );
 
-                SecurityContextHolder.getContext().setAuthentication(authenticationToken);
+                    SecurityContextHolder.getContext().setAuthentication(authenticationToken);
+                }
+            } catch (ExpiredJwtException e) {
+                // Segue sem autenticar: rotas públicas continuam funcionando e as protegidas respondem 401.
+                request.setAttribute(ERRO_TOKEN, "Sua sessão expirou. Entre novamente.");
+            } catch (JwtException | IllegalArgumentException e) {
+                request.setAttribute(ERRO_TOKEN, "Token de acesso inválido. Entre novamente.");
             }
 
         }

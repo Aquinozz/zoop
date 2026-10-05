@@ -5,10 +5,11 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
-import { setUnauthorizedHandler, TOKEN_KEY } from "./api";
+import { api, setUnauthorizedHandler, TOKEN_KEY } from "./api";
 import type { UserRole } from "./types";
 
 export interface AuthUser {
@@ -33,6 +34,10 @@ interface AuthContextData {
   setNome: (nome: string) => void;
   setFotoUrl: (url: string | null) => void;
 }
+
+/** Renova o token quando faltar isso para vencer, desde que tenha havido uso do app na janela de atividade. */
+const RENEW_BEFORE_MS = 2 * 60 * 1000;
+const ACTIVITY_WINDOW_MS = 15 * 60 * 1000;
 
 const AuthContext = createContext<AuthContextData | undefined>(undefined);
 
@@ -108,12 +113,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => setUnauthorizedHandler(null);
   }, [signOut]);
 
-  // Expira a sessão no cliente quando o JWT vence (o backend não devolve 401 limpo para token vencido).
+  // Marca a última interação: a sessão só é renovada para quem está usando o app.
+  const lastActivity = useRef(0);
+  useEffect(() => {
+    const mark = () => { lastActivity.current = Date.now(); };
+    mark();
+    const events = ["pointerdown", "keydown", "scroll"] as const;
+    events.forEach((name) => window.addEventListener(name, mark, { passive: true }));
+    return () => events.forEach((name) => window.removeEventListener(name, mark));
+  }, []);
+
+  // Pouco antes de o JWT vencer: renova se houve uso recente; senão, encerra a sessão no vencimento.
   useEffect(() => {
     if (!user?.exp) return;
-    const remaining = user.exp * 1000 - Date.now();
-    const timer = window.setTimeout(signOut, Math.max(0, Math.min(remaining, 2 ** 31 - 1)));
-    return () => window.clearTimeout(timer);
+    const expiresAt = user.exp * 1000;
+    const clamp = (ms: number) => Math.max(0, Math.min(ms, 2 ** 31 - 1));
+    const renewTimer = window.setTimeout(() => {
+      if (Date.now() - lastActivity.current > ACTIVITY_WINDOW_MS) return;
+      api
+        .post<{ token: string }>("/usuarios/me/renovar-token")
+        .then(({ data }) => {
+          localStorage.setItem(TOKEN_KEY, data.token);
+          setToken(data.token);
+          setUser(parseToken(data.token));
+        })
+        .catch(() => undefined);
+    }, clamp(expiresAt - Date.now() - RENEW_BEFORE_MS));
+    const expireTimer = window.setTimeout(signOut, clamp(expiresAt - Date.now()));
+    return () => {
+      window.clearTimeout(renewTimer);
+      window.clearTimeout(expireTimer);
+    };
   }, [user, signOut]);
 
   const signIn = (newToken: string) => {

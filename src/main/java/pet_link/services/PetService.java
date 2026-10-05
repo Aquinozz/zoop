@@ -16,6 +16,7 @@ import pet_link.models.PetModel;
 import pet_link.models.Users;
 import pet_link.repositories.PetRepository;
 import pet_link.repositories.UserRepository;
+import pet_link.utils.ImagemUpload;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -139,8 +140,9 @@ public class PetService {
         PetModel pet = repository.findById(petId)
                 .orElseThrow(() -> new ResourceNotFoundException("Pet com ID " + petId + " não encontrado."));
 
+        String ext = ImagemUpload.validarEExtensao(file);
+
         try {
-            String ext = extrairExtensao(file.getOriginalFilename());
             // Nome único a cada envio: o navegador não reaproveita a foto antiga do cache.
             String filename = pet.getId() + "-" + System.currentTimeMillis() + ext;
             Path dir = Paths.get(uploadDir).resolve("pets");
@@ -222,12 +224,5 @@ public class PetService {
         }
         repository.findByIdAndTutor_Id(petId, current.getId())
                 .orElseThrow(() -> new ForbiddenException("Você não tem permissão para acessar este pet."));
-    }
-
-    private String extrairExtensao(String nomeOriginal) {
-        if (nomeOriginal != null && nomeOriginal.contains(".")) {
-            return nomeOriginal.substring(nomeOriginal.lastIndexOf("."));
-        }
-        return "";
     }
 }

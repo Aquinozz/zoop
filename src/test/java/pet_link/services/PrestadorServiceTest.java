@@ -64,7 +64,11 @@ class PrestadorServiceTest {
     }
 
     private MockMultipartFile arquivo(String nome) {
-        return new MockMultipartFile("file", nome, "image/jpeg", new byte[] { 1, 2, 3 });
+        // A extensão salva vem da assinatura do conteúdo, então o conteúdo acompanha o nome.
+        byte[] conteudo = nome.endsWith(".png")
+                ? new byte[] { (byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A }
+                : new byte[] { (byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0, 0, 0, 0 };
+        return new MockMultipartFile("file", nome, "image/jpeg", conteudo);
     }
 
     @Test

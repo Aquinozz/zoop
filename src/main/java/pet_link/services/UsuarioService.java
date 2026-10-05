@@ -11,6 +11,7 @@ import pet_link.exceptions.BadRequestException;
 import pet_link.exceptions.ResourceNotFoundException;
 import pet_link.models.Users;
 import pet_link.repositories.UserRepository;
+import pet_link.utils.ImagemUpload;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -37,14 +38,7 @@ public class UsuarioService {
         if (usuario.getPrestador() != null) {
             throw new BadRequestException("Profissionais alteram a foto pelo perfil profissional.");
         }
-        if (file == null || file.isEmpty()) {
-            throw new BadRequestException("Envie um arquivo de imagem.");
-        }
-
-        String nomeOriginal = file.getOriginalFilename();
-        String ext = nomeOriginal != null && nomeOriginal.contains(".")
-                ? nomeOriginal.substring(nomeOriginal.lastIndexOf("."))
-                : "";
+        String ext = ImagemUpload.validarEExtensao(file);
         String filename = "u" + usuario.getId() + "-" + System.currentTimeMillis() + ext;
 
         try {

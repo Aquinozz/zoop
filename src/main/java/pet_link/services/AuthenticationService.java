@@ -7,6 +7,7 @@ import pet_link.dtos.LoginRequestDto;
 import pet_link.dtos.RegisterRequestDto;
 import pet_link.dtos.TokenResponseDto;
 import pet_link.enums.UserRole;
+import pet_link.exceptions.ResourceNotFoundException;
 import pet_link.models.RolesEntity;
 import pet_link.models.Users;
 import pet_link.repositories.RolesRepository;
@@ -18,6 +19,7 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pet_link.exceptions.BadRequestException;
@@ -33,7 +35,16 @@ public class AuthenticationService {
     private final AuthenticationManager authenticationManager;
     private final TokenProvider tokenProvider;
 
-    private final long expiration = 86400000; // 24 horas
+    /** Mesma validade usada pelo TokenProvider ao assinar o JWT. */
+    @Value("${jwt.expiration}")
+    private long expiration;
+
+    /** Emite um token novo para quem já está autenticado (sessão deslizante enquanto o app está em uso). */
+    public TokenResponseDto renovar(String email) {
+        Users user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado."));
+        return new TokenResponseDto(tokenProvider.gerarToken(user), expiration);
+    }
 
     @Transactional
     public void register(RegisterRequestDto registerRequestDto) throws BadRequestException {
