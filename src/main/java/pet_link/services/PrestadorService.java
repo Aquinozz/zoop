@@ -6,9 +6,14 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import pet_link.dtos.AtualizarPrestadorDto;
+import pet_link.dtos.LocalDTO;
+import pet_link.dtos.PaginaDTO;
 import pet_link.dtos.PrestadorRequestDTO;
 import pet_link.dtos.PrestadorResponseDTO;
+import pet_link.enums.PrestadorType;
 import pet_link.enums.UserRole;
 import pet_link.exceptions.BadRequestException;
 import pet_link.exceptions.ResourceNotFoundException;
@@ -16,6 +21,7 @@ import pet_link.models.PrestadorModel;
 import pet_link.models.RolesEntity;
 import pet_link.models.Users;
 import pet_link.repositories.PrestadorRepository;
+import pet_link.repositories.PrestadorSpecs;
 import pet_link.repositories.RolesRepository;
 import pet_link.repositories.UserRepository;
 
@@ -103,6 +109,22 @@ public class PrestadorService {
     public List<PrestadorResponseDTO> listarTodosProfissionais() {
         return userRepository.findAllByRoleComPrestador(UserRole.ROLE_PROFISSIONAL.name()).stream()
                 .map(PrestadorResponseDTO::new)
+                .toList();
+    }
+
+    /** Busca pública paginada. Ordenações: relevancia (padrão, melhores notas primeiro), avaliacao, nome. */
+    public PaginaDTO<PrestadorResponseDTO> buscar(String q, List<PrestadorType> tipos, String local, List<String> bairros,
+                                                  Double notaMin, String ordem, int pagina, int tamanho) {
+        Pageable pageable = PageRequest.of(Math.max(0, pagina), Math.min(Math.max(1, tamanho), 50));
+        return PaginaDTO.de(
+                prestadorRepository.findAll(
+                        PrestadorSpecs.busca(q, tipos, local, bairros, notaMin, "nome".equalsIgnoreCase(ordem)), pageable),
+                PrestadorResponseDTO::from);
+    }
+
+    public List<LocalDTO> listarLocais() {
+        return prestadorRepository.findLocaisDistintos().stream()
+                .map(linha -> new LocalDTO((String) linha[0], (String) linha[1]))
                 .toList();
     }
 

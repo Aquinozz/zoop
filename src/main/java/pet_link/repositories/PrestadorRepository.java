@@ -1,6 +1,7 @@
 package pet_link.repositories;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import pet_link.enums.PrestadorType;
@@ -8,7 +9,16 @@ import pet_link.models.PrestadorModel;
 
 import java.util.List;
 
-public interface PrestadorRepository extends JpaRepository<PrestadorModel, Long> {
+public interface PrestadorRepository extends JpaRepository<PrestadorModel, Long>, JpaSpecificationExecutor<PrestadorModel> {
+
+    /** Pares bairro/cidade distintos, para filtros e sugestões de local. */
+    @Query("""
+        select distinct p.bairro, p.cidade from PrestadorModel p
+        where p.bairro is not null and p.bairro <> ''
+        order by p.bairro
+        """)
+    List<Object[]> findLocaisDistintos();
+
 
     List<PrestadorModel> findByCidadeIgnoreCase(String cidade);
 

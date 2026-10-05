@@ -11,17 +11,31 @@ import { EmptyState, ErrorState, LoadingState, PersonAvatar } from "@/components
 import { prestadorService } from "@/lib/services";
 import { serviceCategories } from "@/lib/categories";
 import { formatPrestadorType, formatRating, initialsOf, placeOf, splitServicos } from "@/lib/format";
-import type { Suggestion } from "@/lib/search-index";
-import type { PrestadorResponseDto } from "@/lib/types";
+import { loadLocais, type Suggestion } from "@/lib/search-index";
+import type { LocalDto, Pagina, PrestadorResponseDto } from "@/lib/types";
 
 const tones = ["teal", "rose", "gold", "green"] as const;
 const RAIO_KM = 30;
+const PAGE_SIZE = 10;
+const DEBOUNCE_MS = 300;
 
 type Sort = "relevancia" | "avaliacao" | "distancia" | "nome";
 
 function normalize(value: string) {
   return value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
+
+/** Devolve o valor só depois de uma pausa na digitação, para não consultar o servidor a cada tecla. */
+function useDebounced(value: string) {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebounced(value), DEBOUNCE_MS);
+    return () => window.clearTimeout(timer);
+  }, [value]);
+  return debounced;
+}
+
+type Loaded = { key: string; data: Pagina<PrestadorResponseDto> | null; error: boolean };
 
 function categoryFromParams(params: URLSearchParams) {
   const slug = params.get("categoria");
@@ -33,10 +47,11 @@ function categoryFromParams(params: URLSearchParams) {
 
 function ServicesContent() {
   const params = useSearchParams();
-  const [all, setAll] = useState<PrestadorResponseDto[]>([]);
   const [nearby, setNearby] = useState<PrestadorResponseDto[] | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const [page, setPage] = useState({ key: "", index: 0 });
+  const [reload, setReload] = useState(0);
+  const [locais, setLocais] = useState<LocalDto[]>([]);
   const [query, setQuery] = useState(params.get("q") ?? "");
   const [location, setLocation] = useState(params.get("local") ?? "");
   const [category, setCategory] = useState(categoryFromParams(params));
@@ -55,18 +70,9 @@ function ServicesContent() {
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [params]);
 
-  const load = useCallback(() => {
-    prestadorService
-      .listar()
-      .then((data) => {
-        setAll(data);
-        setError(false);
-      })
-      .catch(() => setError(true))
-      .finally(() => setLoading(false));
+  useEffect(() => {
+    loadLocais().then(setLocais).catch(() => setLocais([]));
   }, []);
-
-  useEffect(load, [load]);
 
   // Só dispara callbacks assíncronos, então pode ser chamada direto de um efeito.
   const requestNearby = useCallback(() => {
@@ -111,18 +117,47 @@ function ServicesContent() {
     if (sort === "distancia") setSort("relevancia");
   }
 
-  const source = nearby ?? all;
+  const debouncedQuery = useDebounced(query);
+  const debouncedLocation = useDebounced(location);
 
-  const availableBairros = useMemo(
-    () => Array.from(new Set(source.map((item) => item.bairro?.trim()).filter(Boolean) as string[])).sort((a, b) => a.localeCompare(b, "pt-BR")),
-    [source],
-  );
+  // Busca no servidor: filtros + página. Em "perto de mim" a lista (limitada pelo raio) é filtrada no cliente.
+  const filters = useMemo(() => ({
+    q: debouncedQuery.trim(),
+    local: debouncedLocation.trim(),
+    tipos: serviceCategories.find((item) => item.slug === category)?.types,
+    bairros,
+    notaMin: rating,
+    ordem: sort === "distancia" ? ("relevancia" as const) : sort,
+  }), [bairros, category, debouncedLocation, debouncedQuery, rating, sort]);
+  const filterKey = JSON.stringify(filters);
+  // Mudou algum filtro: volta para a primeira página.
+  const pageIndex = page.key === filterKey ? page.index : 0;
+  const requestKey = `${filterKey}|${pageIndex}|${reload}`;
 
-  const visible = useMemo(() => {
+  useEffect(() => {
+    if (nearby) return;
+    let cancelled = false;
+    prestadorService
+      .buscar({ ...filters, page: pageIndex, size: PAGE_SIZE })
+      .then((data) => { if (!cancelled) setLoaded({ key: requestKey, data, error: false }); })
+      .catch(() => { if (!cancelled) setLoaded({ key: requestKey, data: null, error: true }); });
+    return () => { cancelled = true; };
+  }, [filters, nearby, pageIndex, requestKey]);
+
+  const loading = !nearby && loaded?.key !== requestKey;
+  const error = !nearby && !loading && !!loaded?.error;
+
+  const availableBairros = useMemo(() => {
+    const names = nearby ? nearby.map((item) => item.bairro) : locais.map((item) => item.bairro);
+    return Array.from(new Set(names.map((name) => name?.trim()).filter(Boolean) as string[])).sort((a, b) => a.localeCompare(b, "pt-BR"));
+  }, [locais, nearby]);
+
+  const nearbyVisible = useMemo(() => {
+    if (!nearby) return [];
     const activeCategory = serviceCategories.find((item) => item.slug === category);
     const terms = normalize(query.trim()).split(/\s+/).filter(Boolean);
     const place = normalize(location.trim());
-    const filtered = source.filter((item) => {
+    const filtered = nearby.filter((item) => {
       const haystack = normalize(`${item.nomePrestador} ${formatPrestadorType(item.type)} ${item.servicos ?? ""} ${item.descricao ?? ""}`);
       const placeText = normalize(`${item.bairro ?? ""} ${item.cidade ?? ""}`);
       return (
@@ -138,7 +173,17 @@ function ServicesContent() {
     if (sort === "distancia") sorted.sort((a, b) => (a.distanciaKm ?? Infinity) - (b.distanciaKm ?? Infinity));
     if (sort === "nome") sorted.sort((a, b) => a.nomePrestador.localeCompare(b.nomePrestador, "pt-BR"));
     return sorted;
-  }, [bairros, category, location, query, rating, sort, source]);
+  }, [bairros, category, location, nearby, query, rating, sort]);
+
+  const result = !nearby && loaded?.key === requestKey ? loaded.data : null;
+  const visible = nearby ? nearbyVisible : result?.itens ?? [];
+  const total = nearby ? nearbyVisible.length : result?.total ?? 0;
+  const totalPages = nearby ? 1 : result?.totalPaginas ?? 1;
+
+  function goToPage(index: number) {
+    setPage({ key: filterKey, index });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
 
   // Categoria escolhida no autocomplete vira filtro de categoria, não texto de busca.
   function pickSearch(suggestion: Suggestion) {
@@ -210,7 +255,7 @@ function ServicesContent() {
           </div>
 
           <div className="zoop-results-heading">
-            <h2>{loading ? "Carregando profissionais..." : `${visible.length} ${visible.length === 1 ? "resultado encontrado" : "resultados encontrados"}`}</h2>
+            <h2>{loading ? "Carregando profissionais..." : `${total} ${total === 1 ? "resultado encontrado" : "resultados encontrados"}`}</h2>
             <select className="zoop-select" value={sort} onChange={(event) => setSort(event.target.value as Sort)} aria-label="Ordenar resultados">
               <option value="relevancia">Mais relevantes</option>
               <option value="avaliacao">Melhor avaliados</option>
@@ -220,7 +265,7 @@ function ServicesContent() {
           </div>
 
           {loading && <div className="zoop-panel"><LoadingState label="Carregando profissionais..." /></div>}
-          {error && !loading && <div className="zoop-panel"><ErrorState message="Não foi possível carregar os profissionais." onRetry={() => { setLoading(true); load(); }} /></div>}
+          {error && !loading && <div className="zoop-panel"><ErrorState message="Não foi possível carregar os profissionais." onRetry={() => setReload((value) => value + 1)} /></div>}
           {!loading && !error && visible.length === 0 && (
             <div className="zoop-panel">
               <EmptyState
@@ -247,6 +292,13 @@ function ServicesContent() {
               </article>
             );
           })}
+          {!loading && !error && totalPages > 1 && (
+            <nav className="zoop-pagination" aria-label="Páginas de resultados">
+              <button className="zoop-secondary-button" type="button" onClick={() => goToPage(pageIndex - 1)} disabled={pageIndex === 0}>Anterior</button>
+              <span>Página {pageIndex + 1} de {totalPages}</span>
+              <button className="zoop-secondary-button" type="button" onClick={() => goToPage(pageIndex + 1)} disabled={pageIndex + 1 >= totalPages}>Próxima</button>
+            </nav>
+          )}
         </section>
       </div>
     </main>

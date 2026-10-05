@@ -9,11 +9,12 @@ import { PublicHeader } from "@/components/zoop/public-header";
 import { EmptyState, LoadingState, Modal, PersonAvatar, PetAvatar, StarRating, StatusPill, SuccessMark } from "@/components/zoop/ui";
 import { agendamentoService, petService, prestadorService } from "@/lib/services";
 import { useAuth } from "@/lib/auth";
-import { capitalize, errorMessage, formatPrestadorType, formatRating, initialsOf, sameDay, splitServicos, toBackendDateTime } from "@/lib/format";
-import type { PetResponseDto, PrestadorResponseDto } from "@/lib/types";
+import { capitalize, errorMessage, formatPrestadorType, formatRating, formatShortDate, initialsOf, sameDay, splitServicos, toBackendDateTime } from "@/lib/format";
+import type { PetResponseDto, PrestadorResponseDto, ReviewResponseDto } from "@/lib/types";
 
 const WEEKDAYS = ["D", "S", "T", "Q", "Q", "S", "S"];
 const SLOT_MINUTES = 30;
+const REVIEWS_PAGE_SIZE = 5;
 
 /** Extrai a primeira faixa "HH:mm - HH:mm" do horário informado pelo prestador; usa 08h–18h se não houver. */
 function workingRange(horario?: string) {
@@ -104,6 +105,41 @@ export default function ProfessionalProfilePage() {
 
   const services = useMemo(() => splitServicos(prestador?.servicos), [prestador]);
   const slots = useMemo(() => (day ? slotsFor(day, prestador?.horarioFuncionamento) : []), [day, prestador]);
+  const [reviews, setReviews] = useState<ReviewResponseDto[]>([]);
+  const [reviewTotal, setReviewTotal] = useState(0);
+  const [reviewPage, setReviewPage] = useState(0);
+  const [loadingReviews, setLoadingReviews] = useState(false);
+
+  // Avaliações públicas, 5 por vez; "ver mais" acrescenta a próxima página.
+  function loadReviews(page: number) {
+    if (!id) return;
+    setLoadingReviews(true);
+    prestadorService
+      .avaliacoes(id, page, REVIEWS_PAGE_SIZE)
+      .then((data) => {
+        setReviews((current) => (page === 0 ? data.itens : [...current, ...data.itens]));
+        setReviewTotal(data.total);
+        setReviewPage(page);
+      })
+      .catch(() => undefined)
+      .finally(() => setLoadingReviews(false));
+  }
+
+  useEffect(() => {
+    if (!id) return;
+    let cancelled = false;
+    prestadorService
+      .avaliacoes(id, 0, REVIEWS_PAGE_SIZE)
+      .then((data) => {
+        if (cancelled) return;
+        setReviews(data.itens);
+        setReviewTotal(data.total);
+        setReviewPage(0);
+      })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [id]);
+
   const [busy, setBusy] = useState<string[]>([]);
   const [busyVersion, setBusyVersion] = useState(0);
 
@@ -251,6 +287,28 @@ export default function ProfessionalProfilePage() {
                 <p>{hasRating ? "Média das avaliações feitas por tutores após atendimentos concluídos." : "Este profissional ainda não recebeu avaliações. Elas aparecem depois dos atendimentos concluídos."}</p>
               </div>
             </section>
+
+            {reviews.length > 0 && (
+              <section className="zoop-panel zoop-public-reviews zoop-reveal" aria-label="Avaliações de tutores">
+                <div className="zoop-panel__heading"><h2>Avaliações</h2><span className="zoop-form-count">{reviewTotal}</span></div>
+                {reviews.map((review) => (
+                  <article key={review.id}>
+                    <PersonAvatar initials={initialsOf(review.tutorNome)} name={review.tutorNome} tone="rose" size="sm" photoUrl={review.tutorFotoUrl} />
+                    <div>
+                      <strong>{review.tutorNome}</strong>
+                      <small>{formatShortDate(review.dataCriacao)}</small>
+                      <StarRating value={review.nota} />
+                      {review.comentario && <p>{review.comentario}</p>}
+                    </div>
+                  </article>
+                ))}
+                {reviews.length < reviewTotal && (
+                  <button className="zoop-secondary-button" type="button" onClick={() => loadReviews(reviewPage + 1)} disabled={loadingReviews}>
+                    {loadingReviews ? "Carregando..." : "Ver mais avaliações"}
+                  </button>
+                )}
+              </section>
+            )}
           </section>
 
           <aside className="zoop-panel zoop-booking-card zoop-reveal">

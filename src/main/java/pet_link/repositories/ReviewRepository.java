@@ -1,5 +1,7 @@
 package pet_link.repositories;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -25,4 +27,7 @@ public interface ReviewRepository extends JpaRepository<ReviewModel, Long> {
     List<ReviewModel> findAll();
 
     boolean existsByAgendamento_Id(Long agendamentoId);
+
+    @EntityGraph(attributePaths = {"tutor", "prestador", "agendamento"})
+    Page<ReviewModel> findByPrestador_User_Id(Long userId, Pageable pageable);
 }

@@ -161,6 +161,10 @@ public class AppointmentService {
         Users current = usuarioAtual(email);
         AppointmentModel appointment = appointmentDoTutorOuAdmin(id, current);
 
+        if (!STATUS_QUE_OCUPAM_HORARIO.contains(appointment.getStatus())) {
+            throw new BadRequestException("Agendamentos concluídos ou cancelados não podem ser alterados.");
+        }
+
         if (dto.getDataHora() != null) {
             if (!DataUtils.isFuture(dto.getDataHora())) {
                 throw new BadRequestException("A nova data do agendamento deve ser uma data futura.");

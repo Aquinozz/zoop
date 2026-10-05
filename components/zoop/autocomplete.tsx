@@ -4,8 +4,9 @@ import { useEffect, useId, useMemo, useRef, useState, type InputHTMLAttributes }
 import { useRouter } from "next/navigation";
 import { MapPin, Search, Stethoscope, Tag } from "lucide-react";
 
-import { buildSuggestions, loadPrestadores, MIN_AUTOCOMPLETE_CHARS, type Suggestion, type SuggestionKind } from "@/lib/search-index";
-import type { PrestadorResponseDto } from "@/lib/types";
+import { fetchSuggestions, MIN_AUTOCOMPLETE_CHARS, type Suggestion, type SuggestionKind } from "@/lib/search-index";
+
+const DEBOUNCE_MS = 250;
 
 const icons = { prestador: Stethoscope, categoria: Tag, servico: Search, local: MapPin };
 
@@ -27,19 +28,29 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | 
 export function AutocompleteInput({ value, onValueChange, kind = "search", onPick, className = "", onKeyDown, onFocus, onBlur, ...inputProps }: Props) {
   const router = useRouter();
   const listId = useId();
-  const [prestadores, setPrestadores] = useState<PrestadorResponseDto[]>([]);
+  const [result, setResult] = useState<{ term: string; items: Suggestion[] }>({ term: "", items: [] });
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const blurTimer = useRef<number | undefined>(undefined);
 
   const hasMinimum = value.trim().length >= MIN_AUTOCOMPLETE_CHARS;
 
+  // Consulta o servidor depois de uma pausa na digitação; respostas de termos antigos são descartadas.
   useEffect(() => {
-    if (!hasMinimum || prestadores.length) return;
-    loadPrestadores().then(setPrestadores).catch(() => undefined);
-  }, [hasMinimum, prestadores.length]);
+    if (!hasMinimum) return;
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      fetchSuggestions(value, kind)
+        .then((items) => { if (!cancelled) setResult({ term: value, items }); })
+        .catch(() => { if (!cancelled) setResult({ term: value, items: [] }); });
+    }, DEBOUNCE_MS);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [hasMinimum, kind, value]);
 
-  const suggestions = useMemo(() => buildSuggestions(prestadores, value, kind), [kind, prestadores, value]);
+  const suggestions = useMemo(() => (hasMinimum ? result.items : []), [hasMinimum, result]);
   const visible = open && hasMinimum && suggestions.length > 0;
 
   function pick(suggestion: Suggestion) {

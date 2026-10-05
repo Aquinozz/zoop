@@ -147,3 +147,28 @@ export interface ReviewResponseDto {
   prestadorCidade?: string;
   prestadorBairro?: string;
 }
+
+/** Resposta paginada da API. */
+export interface Pagina<T> {
+  itens: T[];
+  pagina: number;
+  tamanho: number;
+  total: number;
+  totalPaginas: number;
+}
+
+export interface LocalDto {
+  bairro: string;
+  cidade?: string;
+}
+
+export interface BuscaPrestadoresParams {
+  q?: string;
+  tipos?: TipoPrestador[];
+  local?: string;
+  bairros?: string[];
+  notaMin?: number;
+  ordem?: "relevancia" | "avaliacao" | "nome";
+  page?: number;
+  size?: number;
+}

@@ -171,6 +171,41 @@ public class PetService {
     }
 
     @Transactional
+    public PetResponseDTO atualizar(Long id, PetRequestDTO dto, String email) {
+        log.info("Atualizando pet ID {} pelo usuário {}", id, email);
+        petDoAutenticadoOu404(id, email);
+        PetModel pet = repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Pet com ID " + id + " não encontrado."));
+
+        pet.setNome(dto.getNome());
+        pet.setEspecie(dto.getEspecie());
+        pet.setRaca(dto.getRaca());
+        pet.setIdade(dto.getIdade());
+
+        return new PetResponseDTO(repository.save(pet));
+    }
+
+    @Transactional
+    public PetResponseDTO removerFoto(Long id, String email) {
+        log.info("Removendo foto do pet ID {} pelo usuário {}", id, email);
+        petDoAutenticadoOu404(id, email);
+        PetModel pet = repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Pet com ID " + id + " não encontrado."));
+
+        String fotoUrl = pet.getFotoUrl();
+        if (fotoUrl != null && fotoUrl.startsWith("/uploads/pets/")) {
+            try {
+                Files.deleteIfExists(Paths.get(uploadDir).resolve("pets").resolve(Paths.get(fotoUrl).getFileName()));
+            } catch (IOException e) {
+                log.warn("Não foi possível apagar o arquivo da foto do pet {}: {}", id, e.getMessage());
+            }
+        }
+        pet.setFotoUrl(null);
+
+        return new PetResponseDTO(repository.save(pet));
+    }
+
+    @Transactional
     public void deletar(Long id, String email) {
         log.info("Deletando pet ID {} pelo usuário {}", id, email);
         petDoAutenticadoOu404(id, email);

@@ -1,5 +1,8 @@
 import { api } from "./api";
 import type {
+  BuscaPrestadoresParams,
+  LocalDto,
+  Pagina,
   AgendamentoRequestDto,
   AgendamentoResponseDto,
   AtualizarPerfilDto,
@@ -44,6 +47,10 @@ export const petService = {
       .post<PetResponseDto>(`/pets/${petId}/upload-foto`, form)
       .then((r) => r.data);
   },
+  atualizar: (id: number, data: PetRequestDto) =>
+    api.put<PetResponseDto>(`/pets/${id}`, data).then((r) => r.data),
+  removerFoto: (id: number) =>
+    api.delete<PetResponseDto>(`/pets/${id}/foto`).then((r) => r.data),
   remover: (id: number) => api.delete(`/pets/${id}`).then((r) => r.data),
 };
 
@@ -66,6 +73,22 @@ export const prestadorService = {
     api
       .get<PrestadorResponseDto[]>(`/prestadores/top-avaliados?limit=${limit}`)
       .then((r) => r.data),
+  /** Busca paginada no servidor (texto, tipos, local, bairros, nota mínima e ordenação). */
+  buscar: ({ tipos, bairros, ...rest }: BuscaPrestadoresParams = {}) => {
+    const params = new URLSearchParams();
+    Object.entries(rest).forEach(([key, value]) => {
+      if (value !== undefined && value !== "" && value !== 0) params.set(key, String(value));
+    });
+    if (rest.page === 0) params.set("page", "0");
+    if (tipos?.length) params.set("tipos", tipos.join(","));
+    if (bairros?.length) params.set("bairros", bairros.join(","));
+    return api.get<Pagina<PrestadorResponseDto>>(`/prestadores/busca?${params}`).then((r) => r.data);
+  },
+  /** Bairros e cidades onde há prestadores. */
+  locais: () => api.get<LocalDto[]>("/prestadores/locais").then((r) => r.data),
+  /** Avaliações públicas do prestador, mais recentes primeiro. */
+  avaliacoes: (id: number, page = 0, size = 5) =>
+    api.get<Pagina<ReviewResponseDto>>(`/prestadores/${id}/avaliacoes?page=${page}&size=${size}`).then((r) => r.data),
   /** Horários (HH:mm) já ocupados do prestador no dia (yyyy-MM-dd). */
   horariosOcupados: (id: number, dia: string) =>
     api.get<string[]>(`/prestadores/${id}/horarios-ocupados?data=${dia}`).then((r) => r.data),

@@ -251,6 +251,20 @@ class AppointmentServiceTest {
     }
 
     @Test
+    void atualizar_quandoFinalizadoOuCancelado_lancaBadRequest() {
+        for (AppointmentStatus status : List.of(AppointmentStatus.FINALIZADO, AppointmentStatus.CANCELADO)) {
+            AppointmentModel app = agendamento(status);
+            when(userRepository.findByEmail(tutor.getEmail())).thenReturn(Optional.of(tutor));
+            when(repository.findByIdAndTutor_Id(app.getId(), tutor.getId())).thenReturn(Optional.of(app));
+
+            assertThatThrownBy(() -> service.atualizar(app.getId(), dto(pet.getId(), prestador.getId(), tutor.getId()), tutor.getEmail()))
+                    .isInstanceOf(BadRequestException.class)
+                    .hasMessageContaining("não podem ser alterados");
+        }
+        verify(repository, never()).save(any(AppointmentModel.class));
+    }
+
+    @Test
     void atualizarStatus_prestadorPodeConfirmar() {
         AppointmentModel app = agendamento(AppointmentStatus.AGENDADO);
         when(userRepository.findByEmail(prestador.getEmail())).thenReturn(Optional.of(prestador));

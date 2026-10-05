@@ -3,7 +3,11 @@ package pet_link.services;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import pet_link.dtos.PaginaDTO;
 import pet_link.dtos.ReviewRequestDTO;
 import pet_link.dtos.ReviewResponseDTO;
 import pet_link.enums.AppointmentStatus;
@@ -97,6 +101,13 @@ public class ReviewService {
         log.info("Review criada com sucesso. Id={}", reviewSalva.getId());
 
         return new ReviewResponseDTO(reviewSalva);
+    }
+
+    /** Avaliações públicas de um profissional (id do usuário), mais recentes primeiro. */
+    public PaginaDTO<ReviewResponseDTO> listarDoPrestador(Long prestadorUserId, int pagina, int tamanho) {
+        Pageable pageable = PageRequest.of(Math.max(0, pagina), Math.min(Math.max(1, tamanho), 50),
+                Sort.by(Sort.Direction.DESC, "dataCriacao"));
+        return PaginaDTO.de(reviewRepository.findByPrestador_User_Id(prestadorUserId, pageable), ReviewResponseDTO::new);
     }
 
     public List<ReviewResponseDTO> listarTodos(String email) {

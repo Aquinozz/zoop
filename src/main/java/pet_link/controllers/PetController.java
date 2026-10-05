@@ -73,6 +73,23 @@ public class PetController {
         return ResponseEntity.ok(service.uploadFoto(id, file, principal.getUsername()));
     }
 
+    @PutMapping("/{id}")
+    @Operation(summary = "Atualizar os dados de um pet", description = "Apenas o tutor dono do pet pode alterar.")
+    public ResponseEntity<PetResponseDTO> atualizar(
+            @PathVariable Long id,
+            @RequestBody @Valid PetRequestDTO dto,
+            @AuthenticationPrincipal UserDetails principal) {
+        return ResponseEntity.ok(service.atualizar(id, dto, principal.getUsername()));
+    }
+
+    @DeleteMapping("/{id}/foto")
+    @Operation(summary = "Remover a foto do pet", description = "Apenas o tutor dono do pet pode remover.")
+    public ResponseEntity<PetResponseDTO> removerFoto(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserDetails principal) {
+        return ResponseEntity.ok(service.removerFoto(id, principal.getUsername()));
+    }
+
     @DeleteMapping("/{id}")
     @Operation(summary = "Remover um pet do sistema", description = "Exclui permanentemente um pet (apenas o dono).")
     @ApiResponses(value = {

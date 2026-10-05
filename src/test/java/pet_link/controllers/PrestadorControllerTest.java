@@ -15,6 +15,7 @@ import pet_link.config.SecurityConfiguration;
 import pet_link.config.TokenProvider;
 import pet_link.dtos.PrestadorResponseDTO;
 import pet_link.services.AppointmentService;
+import pet_link.services.ReviewService;
 import pet_link.services.PrestadorService;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -46,6 +47,9 @@ class PrestadorControllerTest {
 
     @MockBean
     private AppointmentService appointmentService;
+
+    @MockBean
+    private ReviewService reviewService;
 
     private HttpHeaders auth(String email, String... roles) {
         when(tokenProvider.getUsername(anyString())).thenReturn(email);

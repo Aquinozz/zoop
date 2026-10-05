@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Camera, CalendarDays, Crop, HeartPulse, PawPrint, Plus, Scale, Stethoscope, Tag, Trash2 } from "lucide-react";
+import { Camera, CalendarDays, Crop, HeartPulse, PawPrint, Pencil, Plus, Scale, Stethoscope, Tag, Trash2 } from "lucide-react";
 
 import { useZoopNotice } from "@/components/zoop/app-shell";
 import { PhotoEditor } from "@/components/zoop/photo-editor";
@@ -32,6 +32,7 @@ export default function PetsPage() {
   const [editor, setEditor] = useState<{ target: "pet" | "novo"; source: File | string } | null>(null);
   const [uploading, setUploading] = useState(false);
   const [removing, setRemoving] = useState<PetResponseDto | null>(null);
+  const [editing, setEditing] = useState<PetResponseDto | null>(null);
   const [removeBusy, setRemoveBusy] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const newPhotoInputRef = useRef<HTMLInputElement>(null);
@@ -69,6 +70,20 @@ export default function PetsPage() {
     setPhotoFile(null);
     setPhotoPreview(null);
     setFormError("");
+  }
+
+  async function removePhoto() {
+    if (!selected) return;
+    setUploading(true);
+    try {
+      await petService.removerFoto(selected.id);
+      notice("Foto removida.");
+      load();
+    } catch (err) {
+      notice(errorMessage(err, "Não foi possível remover a foto."));
+    } finally {
+      setUploading(false);
+    }
   }
 
   async function savePet(event: React.FormEvent<HTMLFormElement>) {
@@ -207,6 +222,11 @@ export default function PetsPage() {
                   <button className="zoop-pet-photo-button" type="button" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
                     <Camera /> {uploading ? "Enviando..." : selected.fotoUrl ? "Trocar foto" : "Adicionar foto"}
                   </button>
+                  {selected.fotoUrl && (
+                    <button className="zoop-pet-photo-button" type="button" onClick={removePhoto} disabled={uploading} aria-label="Remover foto" title="Remover foto">
+                      <Trash2 />
+                    </button>
+                  )}
                 </div>
               </div>
               <div className="zoop-pet-profile__copy">
@@ -219,7 +239,10 @@ export default function PetsPage() {
                   <div><dt><Scale /> Idade</dt><dd>{anos(selected.idade)}</dd></div>
                   <div><dt><HeartPulse /> Atendimentos</dt><dd>{history.length}</dd></div>
                 </dl>
-                <button className="zoop-danger-button" type="button" onClick={() => setRemoving(selected)}><Trash2 /> Remover pet</button>
+                <div className="zoop-pet-profile__actions">
+                  <button className="zoop-secondary-button" type="button" onClick={() => setEditing(selected)}><Pencil /> Editar dados</button>
+                  <button className="zoop-danger-button" type="button" onClick={() => setRemoving(selected)}><Trash2 /> Remover pet</button>
+                </div>
               </div>
             </TiltCard>
           </section>
@@ -284,6 +307,19 @@ export default function PetsPage() {
         />
       )}
 
+      {editing && tutorId && (
+        <EditPetModal
+          pet={editing}
+          tutorId={tutorId}
+          onClose={() => setEditing(null)}
+          onSaved={(updated) => {
+            setEditing(null);
+            notice(`Dados de ${updated.nome} atualizados.`);
+            load();
+          }}
+        />
+      )}
+
       {removing && (
         <Modal onClose={() => !removeBusy && setRemoving(null)} labelledBy="remove-pet-title">
           <span className="zoop-eyebrow">Remover pet</span>
@@ -296,5 +332,57 @@ export default function PetsPage() {
         </Modal>
       )}
     </div>
+  );
+}
+
+function EditPetModal({
+  pet,
+  tutorId,
+  onClose,
+  onSaved,
+}: {
+  pet: PetResponseDto;
+  tutorId: number;
+  onClose: () => void;
+  onSaved: (pet: PetResponseDto) => void;
+}) {
+  const [form, setForm] = useState({ nome: pet.nome, especie: pet.especie, raca: pet.raca, idade: String(pet.idade) });
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const options = especies.includes(pet.especie) ? especies : [pet.especie, ...especies];
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    const idade = Number(form.idade);
+    if (!form.nome.trim() || !form.raca.trim() || !Number.isInteger(idade) || idade < 0 || idade > 40) {
+      setError("Preencha nome, raça e uma idade válida (em anos).");
+      return;
+    }
+    setSaving(true);
+    try {
+      onSaved(await petService.atualizar(pet.id, { nome: form.nome.trim(), especie: form.especie, raca: form.raca.trim(), idade, tutorId }));
+    } catch (err) {
+      setError(errorMessage(err, "Não foi possível salvar os dados do pet."));
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Modal onClose={() => !saving && onClose()} labelledBy="edit-pet-title">
+      <span className="zoop-eyebrow">Editar pet</span>
+      <h2 id="edit-pet-title">Dados de {pet.nome}</h2>
+      <form className="zoop-form-grid" onSubmit={submit}>
+        <label><span>Nome</span><input value={form.nome} onChange={(event) => setForm((current) => ({ ...current, nome: event.target.value }))} required /></label>
+        <label><span>Espécie</span><select value={form.especie} onChange={(event) => setForm((current) => ({ ...current, especie: event.target.value }))}>{options.map((especie) => <option key={especie} value={especie}>{especie}</option>)}</select></label>
+        <label><span>Raça</span><input value={form.raca} onChange={(event) => setForm((current) => ({ ...current, raca: event.target.value }))} required /></label>
+        <label><span>Idade (anos)</span><input type="number" min={0} max={40} value={form.idade} onChange={(event) => setForm((current) => ({ ...current, idade: event.target.value }))} required /></label>
+        {error && <p className="zoop-auth-error is-wide" role="alert">{error}</p>}
+        <div className="zoop-modal-actions is-wide">
+          <button className="zoop-secondary-button" type="button" onClick={onClose} disabled={saving}>Cancelar</button>
+          <button className="zoop-primary-button" type="submit" disabled={saving}>{saving ? "Salvando..." : "Salvar alterações"}</button>
+        </div>
+      </form>
+    </Modal>
   );
 }

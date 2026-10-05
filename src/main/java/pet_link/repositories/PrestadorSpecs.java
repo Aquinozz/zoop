@@ -1,0 +1,106 @@
+package pet_link.repositories;
+
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.Predicate;
+import org.springframework.data.jpa.domain.Specification;
+import pet_link.enums.PrestadorType;
+import pet_link.models.PrestadorModel;
+
+import java.text.Normalizer;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+
+/** Filtros da busca pública de prestadores. Comparações ignoram maiúsculas e acentos. */
+public final class PrestadorSpecs {
+
+    private static final String COM_ACENTO = "áàâãäéèêëíìîïóòôõöúùûüç";
+    private static final String SEM_ACENTO = "aaaaaeeeeiiiiooooouuuuc";
+
+    /** Rótulos exibidos na interface, para que "veterin" também encontre pelo tipo. */
+    private static final Map<PrestadorType, String> ROTULOS = Map.of(
+            PrestadorType.CLINICA_VETERINARIA, "clinica veterinaria",
+            PrestadorType.VETERINARIO, "medico-veterinario veterinario",
+            PrestadorType.PETSHOP, "petshop pet shop",
+            PrestadorType.PASSEADOR, "passeador passeio",
+            PrestadorType.CRECHE_PET, "hospedagem creche hotel",
+            PrestadorType.BANHO_E_TOSA, "banho e tosa",
+            PrestadorType.PET_SITTER, "cuidador de pets pet sitter");
+
+    private PrestadorSpecs() {
+    }
+
+    public static String normalizar(String texto) {
+        if (texto == null) return "";
+        return Normalizer.normalize(texto, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase().trim();
+    }
+
+    private static Expression<String> semAcento(CriteriaBuilder cb, Expression<String> campo) {
+        return cb.function("translate", String.class, cb.lower(cb.coalesce(campo, "")), cb.literal(COM_ACENTO), cb.literal(SEM_ACENTO));
+    }
+
+    private static List<String> termos(String texto) {
+        return Arrays.stream(normalizar(texto).split("[\\s,]+")).filter(t -> !t.isBlank()).toList();
+    }
+
+    /**
+     * @param q       texto livre; cada palavra precisa aparecer em nome, serviços, descrição ou tipo
+     * @param tipos   restringe aos tipos informados (vazio = todos)
+     * @param local   cidade ou bairro; basta uma das palavras (com 3+ letras) casar
+     * @param bairros restringe aos bairros informados (vazio = todos)
+     * @param notaMin avaliação média mínima (null = sem mínimo)
+     * @param porNome true ordena por nome; false ordena pelas melhores notas (sem nota por último) e depois nome
+     */
+    public static Specification<PrestadorModel> busca(String q, Collection<PrestadorType> tipos, String local,
+                                                      Collection<String> bairros, Double notaMin, boolean porNome) {
+        return (root, query, cb) -> {
+            List<Predicate> filtros = new ArrayList<>();
+            filtros.add(cb.isNotNull(root.get("user")));
+
+            for (String termo : termos(q)) {
+                String like = "%" + termo + "%";
+                List<Predicate> alternativas = new ArrayList<>(List.of(
+                        cb.like(semAcento(cb, root.get("nome")), like),
+                        cb.like(semAcento(cb, root.get("servicos")), like),
+                        cb.like(semAcento(cb, root.get("descricao")), like)));
+                List<PrestadorType> tiposDoTermo = ROTULOS.entrySet().stream()
+                        .filter(e -> e.getValue().contains(termo))
+                        .map(Map.Entry::getKey)
+                        .toList();
+                if (!tiposDoTermo.isEmpty()) alternativas.add(root.get("type").in(tiposDoTermo));
+                filtros.add(cb.or(alternativas.toArray(Predicate[]::new)));
+            }
+
+            if (tipos != null && !tipos.isEmpty()) filtros.add(root.get("type").in(tipos));
+
+            List<Predicate> locais = termos(local).stream()
+                    .filter(t -> t.length() > 2)
+                    .flatMap(t -> List.of(
+                            cb.like(semAcento(cb, root.get("bairro")), "%" + t + "%"),
+                            cb.like(semAcento(cb, root.get("cidade")), "%" + t + "%")).stream())
+                    .toList();
+            if (!locais.isEmpty()) filtros.add(cb.or(locais.toArray(Predicate[]::new)));
+
+            if (bairros != null && !bairros.isEmpty()) {
+                filtros.add(semAcento(cb, root.get("bairro")).in(bairros.stream().map(PrestadorSpecs::normalizar).toList()));
+            }
+
+            if (notaMin != null && notaMin > 0) filtros.add(cb.greaterThanOrEqualTo(root.get("avaliacaoMedia"), notaMin));
+
+            // A ordenação fica aqui (e não no Pageable) para tratar nota nula como zero; a consulta de contagem não ordena.
+            if (query != null && query.getResultType() != Long.class && query.getResultType() != long.class) {
+                Expression<String> nome = cb.lower(root.get("nome"));
+                if (porNome) {
+                    query.orderBy(cb.asc(nome), cb.asc(root.get("id")));
+                } else {
+                    query.orderBy(cb.desc(cb.coalesce(root.<Double>get("avaliacaoMedia"), 0.0)), cb.asc(nome), cb.asc(root.get("id")));
+                }
+            }
+
+            return cb.and(filtros.toArray(Predicate[]::new));
+        };
+    }
+}

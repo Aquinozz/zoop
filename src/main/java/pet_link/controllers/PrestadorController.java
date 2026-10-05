@@ -21,7 +21,12 @@ import pet_link.dtos.PrestadorRequestDTO;
 import pet_link.dtos.PrestadorResponseDTO;
 import java.time.LocalDate;
 import org.springframework.format.annotation.DateTimeFormat;
+import pet_link.dtos.LocalDTO;
+import pet_link.dtos.PaginaDTO;
+import pet_link.dtos.ReviewResponseDTO;
+import pet_link.enums.PrestadorType;
 import pet_link.services.AppointmentService;
+import pet_link.services.ReviewService;
 import pet_link.services.PrestadorService;
 
 import java.util.List;
@@ -35,6 +40,7 @@ public class PrestadorController {
 
     private final PrestadorService service;
     private final AppointmentService appointmentService;
+    private final ReviewService reviewService;
 
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
@@ -89,6 +95,37 @@ public class PrestadorController {
             @Parameter(description = "ID do prestador", example = "1")
             @PathVariable Long id) {
         return ResponseEntity.ok(service.buscarPorId(id));
+    }
+
+    @GetMapping("/busca")
+    @Operation(summary = "Busca paginada de prestadores",
+            description = "Filtra por texto, tipos, local, bairros e nota mínima. ordem: relevancia (padrão), avaliacao ou nome.")
+    public ResponseEntity<PaginaDTO<PrestadorResponseDTO>> buscar(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) List<PrestadorType> tipos,
+            @RequestParam(required = false) String local,
+            @RequestParam(required = false) List<String> bairros,
+            @RequestParam(required = false) Double notaMin,
+            @RequestParam(defaultValue = "relevancia") String ordem,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(service.buscar(q, tipos, local, bairros, notaMin, ordem, page, size));
+    }
+
+    @GetMapping("/locais")
+    @Operation(summary = "Bairros e cidades com prestadores", description = "Usado nos filtros e nas sugestões de local.")
+    public ResponseEntity<List<LocalDTO>> listarLocais() {
+        return ResponseEntity.ok(service.listarLocais());
+    }
+
+    @GetMapping("/{id}/avaliacoes")
+    @Operation(summary = "Avaliações públicas de um prestador", description = "Paginadas, mais recentes primeiro.")
+    public ResponseEntity<PaginaDTO<ReviewResponseDTO>> avaliacoes(
+            @Parameter(description = "ID do prestador", example = "1")
+            @PathVariable Long id,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "5") int size) {
+        return ResponseEntity.ok(reviewService.listarDoPrestador(id, page, size));
     }
 
     @GetMapping("/{id}/horarios-ocupados")
