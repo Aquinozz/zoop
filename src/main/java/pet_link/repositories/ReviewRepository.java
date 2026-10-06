@@ -28,6 +28,16 @@ public interface ReviewRepository extends JpaRepository<ReviewModel, Long> {
 
     boolean existsByAgendamento_Id(Long agendamentoId);
 
+    /** Quantidade de avaliações por nota recebidas pelo profissional (id do usuário) no período. */
+    @Query("""
+            select r.nota, count(r) from ReviewModel r
+            where r.prestador.user.id = :userId and r.dataCriacao >= :inicio and r.dataCriacao < :fim
+            group by r.nota
+            """)
+    List<Object[]> contarPorNota(@Param("userId") Long userId,
+                                 @Param("inicio") java.time.LocalDateTime inicio,
+                                 @Param("fim") java.time.LocalDateTime fim);
+
     @EntityGraph(attributePaths = {"tutor", "prestador", "agendamento"})
     Page<ReviewModel> findByPrestador_User_Id(Long userId, Pageable pageable);
 }

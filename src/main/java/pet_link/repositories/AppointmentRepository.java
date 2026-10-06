@@ -1,5 +1,6 @@
 package pet_link.repositories;
 
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -34,6 +35,64 @@ public interface AppointmentRepository extends JpaRepository<AppointmentModel, L
 
     @EntityGraph(attributePaths = {"tutor", "pet", "pet.tutor", "prestador"})
     List<AppointmentModel> findByDataHoraGreaterThanEqualAndDataHoraLessThan(LocalDateTime inicio, LocalDateTime fim);
+
+    // ---- Agregações dos relatórios do profissional: sempre por prestador e período [inicio, fim) ----
+
+    @Query("""
+            select a.status, count(a) from AppointmentModel a
+            where a.prestador.id = :prestadorId and a.dataHora >= :inicio and a.dataHora < :fim
+            group by a.status
+            """)
+    List<Object[]> contarPorStatus(@Param("prestadorId") Long prestadorId,
+                                   @Param("inicio") LocalDateTime inicio, @Param("fim") LocalDateTime fim);
+
+    @Query("""
+            select a.servico, count(a) from AppointmentModel a
+            where a.prestador.id = :prestadorId and a.dataHora >= :inicio and a.dataHora < :fim
+            group by a.servico
+            order by count(a) desc
+            """)
+    List<Object[]> contarPorServico(@Param("prestadorId") Long prestadorId,
+                                    @Param("inicio") LocalDateTime inicio, @Param("fim") LocalDateTime fim);
+
+    @Query("""
+            select cast(a.dataHora as LocalDate), a.status, count(a) from AppointmentModel a
+            where a.prestador.id = :prestadorId and a.dataHora >= :inicio and a.dataHora < :fim
+            group by cast(a.dataHora as LocalDate), a.status
+            """)
+    List<Object[]> contarPorDiaEStatus(@Param("prestadorId") Long prestadorId,
+                                       @Param("inicio") LocalDateTime inicio, @Param("fim") LocalDateTime fim);
+
+    /** Uma linha: tutores distintos, pets distintos e atendimentos domiciliares. */
+    @Query("""
+            select count(distinct a.tutor.id), count(distinct a.pet.id),
+                   coalesce(sum(case when a.atendimentoDomiciliar = true then 1 else 0 end), 0)
+            from AppointmentModel a
+            where a.prestador.id = :prestadorId and a.dataHora >= :inicio and a.dataHora < :fim
+            """)
+    List<Object[]> contarClientesPetsEDomiciliares(@Param("prestadorId") Long prestadorId,
+                                                   @Param("inicio") LocalDateTime inicio, @Param("fim") LocalDateTime fim);
+
+    /** Tutores do período que nunca tinham agendado com o profissional antes dele. */
+    @Query("""
+            select count(distinct a.tutor.id) from AppointmentModel a
+            where a.prestador.id = :prestadorId and a.dataHora >= :inicio and a.dataHora < :fim
+              and not exists (
+                  select 1 from AppointmentModel b
+                  where b.prestador.id = :prestadorId and b.tutor.id = a.tutor.id and b.dataHora < :inicio)
+            """)
+    long contarClientesNovos(@Param("prestadorId") Long prestadorId,
+                             @Param("inicio") LocalDateTime inicio, @Param("fim") LocalDateTime fim);
+
+    @Query("""
+            select a.tutor.nome, count(a) from AppointmentModel a
+            where a.prestador.id = :prestadorId and a.dataHora >= :inicio and a.dataHora < :fim
+            group by a.tutor.id, a.tutor.nome
+            order by count(a) desc, a.tutor.nome asc
+            """)
+    List<Object[]> contarPorCliente(@Param("prestadorId") Long prestadorId,
+                                    @Param("inicio") LocalDateTime inicio, @Param("fim") LocalDateTime fim,
+                                    Pageable pageable);
 
     /** Existe outro agendamento ativo do prestador começando dentro da janela (inicio, fim)? */
     @Query("""

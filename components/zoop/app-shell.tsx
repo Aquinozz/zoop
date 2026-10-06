@@ -7,6 +7,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Camera,
+  ChartColumn,
   CalendarDays,
   ChevronDown,
   ClipboardList,
@@ -51,6 +52,7 @@ const professionalNav = [
   { href: "/profissional", label: "Painel", icon: Home },
   { href: "/profissional/agenda", label: "Agenda", icon: CalendarDays },
   { href: "/profissional/clientes", label: "Clientes e pets", icon: Users },
+  { href: "/profissional/relatorios", label: "Relatórios", icon: ChartColumn },
   { href: "/profissional/servicos", label: "Perfil e serviços", icon: ClipboardList },
   { href: "/profissional/avaliacoes", label: "Avaliações", icon: Star },
 ];

@@ -172,3 +172,32 @@ export interface BuscaPrestadoresParams {
   page?: number;
   size?: number;
 }
+
+/** Relatório consolidado do profissional em um período (GET /relatorios/profissional). */
+export interface RelatorioProfissional {
+  periodo: { de: string; ate: string; granularidade: "DIA" | "MES" };
+  resumo: {
+    total: number;
+    finalizados: number;
+    cancelados: number;
+    pendentes: number;
+    taxaConclusao: number;
+    taxaCancelamento: number;
+    domiciliares: number;
+    clientesAtendidos: number;
+    clientesNovos: number;
+    petsAtendidos: number;
+    notaMedia: number | null;
+    totalAvaliacoes: number;
+  };
+  porStatus: { status: AppointmentStatus; total: number }[];
+  porServico: { servico: string; total: number }[];
+  serie: { rotulo: string; total: number; finalizados: number; cancelados: number }[];
+  topClientes: { tutorNome: string; total: number }[];
+  distribuicaoNotas: { nota: number; total: number }[];
+}
+
+export interface Periodo {
+  de: string;
+  ate: string;
+}

@@ -81,6 +81,8 @@ public class SecurityConfiguration {
                         .requestMatchers("/reviews/**")
                         .hasAnyRole("TUTOR", "PROFISSIONAL", "ADMIN")
 
+                        .requestMatchers("/relatorios/**").hasRole("PROFISSIONAL")
+
                         .requestMatchers("/dados/**").hasRole("ADMIN")
 
                         .anyRequest().authenticated()

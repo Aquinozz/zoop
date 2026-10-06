@@ -23,6 +23,7 @@ Plataforma web que conecta tutores de pets a profissionais e serviços para anim
 - Lista de clientes e pets atendidos, com histórico
 - Edição do perfil: contato, descrição, local, horário, serviços, foto e banner
 - Avaliações recebidas, com distribuição de notas e média por mês
+- Relatórios por período: atendimentos, taxas de conclusão e cancelamento, serviços mais pedidos, clientes e notas, com gráficos e exportação em CSV
 
 **Regras de negócio**
 - Máquina de estados do agendamento: Agendado → Confirmado → Finalizado, com cancelamento a partir de Agendado ou Confirmado
@@ -50,7 +51,7 @@ zoop/
 │   ├── servicos/                # Busca de profissionais
 │   ├── profissionais/[id]/      # Perfil público do profissional e agendamento
 │   ├── tutor/                   # Painel do tutor (pets, agendamentos, histórico)
-│   ├── profissional/            # Painel do profissional (agenda, clientes, perfil e serviços, avaliações)
+│   ├── profissional/            # Painel do profissional (agenda, clientes, relatórios, perfil e serviços, avaliações)
 │   ├── globals.css              # Tailwind e estilos da home/header
 │   └── styles/                  # Estilos do app por área, importados em ordem por experience.css;
 │                                #   00-tokens.css concentra cores, raios, sombras e tipografia
@@ -60,7 +61,7 @@ zoop/
 ├── lib/                         # api, auth, token, services, types, format, agenda, categories, search-index
 ├── src/main/java/pet_link/      # Backend Spring Boot
 │   ├── config/                  # Segurança, JWT, Swagger, carga inicial de dados
-│   ├── controllers/             # Auth, Usuario, Prestador, Pet, Appointment, Review
+│   ├── controllers/             # Auth, Usuario, Prestador, Pet, Appointment, Review, Relatorio
 │   ├── services/                # Regras de negócio + GeocodingService (Nominatim/OpenStreetMap)
 │   ├── models/                  # Users, RolesEntity, PetModel, PrestadorModel, AppointmentModel, ReviewModel
 │   ├── dtos/                    # DTOs de requisição/resposta
@@ -162,6 +163,8 @@ Os caminhos abaixo são os do backend; pelo Nginx ou pelo Vite eles ficam sob `/
 | GET / POST | `/appointment` | Lista e cria agendamentos | Autenticado |
 | PUT / DELETE | `/appointment/{id}` | Remarca e exclui um agendamento | Tutor dono / Admin |
 | PATCH | `/appointment/{id}/status` | Confirma, finaliza ou cancela | Tutor / Profissional |
+| GET | `/relatorios/profissional` | Relatório consolidado do período (`de`, `ate`) | Profissional |
+| GET | `/relatorios/profissional/atendimentos.csv` | Atendimentos do período em CSV | Profissional |
 | GET / POST | `/reviews` | Lista e cria avaliações | Autenticado |
 | DELETE | `/reviews/{id}` | Exclui a própria avaliação | Autor / Admin |
 

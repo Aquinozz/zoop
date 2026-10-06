@@ -1,6 +1,8 @@
 import { api } from "./api";
 import type {
   BuscaPrestadoresParams,
+  Periodo,
+  RelatorioProfissional,
   LocalDto,
   Pagina,
   AgendamentoRequestDto,
@@ -127,6 +129,17 @@ export const agendamentoService = {
       .patch<AgendamentoResponseDto>(
         `/appointment/${id}/status?status=${status}`
       )
+      .then((r) => r.data),
+};
+
+export const relatorioService = {
+  /** Totais do profissional autenticado no período (yyyy-MM-dd, inclusive). */
+  profissional: ({ de, ate }: Periodo) =>
+    api.get<RelatorioProfissional>(`/relatorios/profissional?de=${de}&ate=${ate}`).then((r) => r.data),
+  /** CSV dos atendimentos do período. Vai por axios (e não por link) porque o JWT segue no cabeçalho. */
+  baixarCsv: ({ de, ate }: Periodo) =>
+    api
+      .get<Blob>(`/relatorios/profissional/atendimentos.csv?de=${de}&ate=${ate}`, { responseType: "blob" })
       .then((r) => r.data),
 };
 
