@@ -37,7 +37,7 @@ export function PublicHeader() {
     <header className="site-header">
       <div className="page-width header-main">
         <Link className="official-logo" href="/" aria-label="Zoop — página inicial">
-          <Image src="/zoop-logo-source.png" alt="Zoop" width={783} height={453} priority />
+          <Image src="/zoop-logo.webp" alt="Zoop" width={560} height={324} priority />
         </Link>
 
         <form className="top-search" onSubmit={search} role="search">

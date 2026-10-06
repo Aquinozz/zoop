@@ -15,7 +15,7 @@ export function ZoopLogo({ href = "/", compact = false, className = "" }: ZoopLo
       aria-label="Zoop — página inicial"
     >
       <span className="zoop-brand__crop" aria-hidden="true">
-        <Image src="/zoop-logo-source.png" alt="" width={783} height={453} priority />
+        <Image src="/zoop-logo.webp" alt="" width={560} height={324} priority />
       </span>
       <span className="sr-only">Zoop</span>
     </Link>

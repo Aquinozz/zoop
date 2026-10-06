@@ -1024,3 +1024,10 @@ a.professional-card:hover { border-color: rgba(90, 143, 43, 0.45); transform: tr
 .professional-avatar--photo { object-fit: cover; padding: 0; }
 .professional-meta svg { width: 18px; height: 18px; color: var(--zoop-lime-ink); }
 .professional-list__note { margin: 0; color: var(--zoop-muted, var(--zoop-muted)); font-size: .78rem; }
+
+/* No desktop o banner mantém altura suficiente para a foto dos pets aparecer sem cortar as cabeças. */
+@media (min-width: 921px) {
+  .hero {
+    min-height: 440px;
+  }
+}

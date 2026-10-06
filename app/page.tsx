@@ -54,7 +54,7 @@ export default function Home() {
             </div>
           </div>
           <div className="hero-pets" role="img" aria-label="Cachorro e gato juntos">
-            <Image src="/hero-pets.png" alt="" width={1536} height={1024} priority aria-hidden="true" />
+            <Image src="/hero-pets.webp" alt="" width={1200} height={800} priority aria-hidden="true" />
           </div>
         </section>
 
@@ -116,7 +116,7 @@ export default function Home() {
         </section>
 
         <section className="care-message page-width" id="cuidados">
-          <Image src="/zoop-symbol-source.png" alt="Símbolo Zoop com cachorro e gato" width={375} height={404} />
+          <Image src="/zoop-symbol.webp" alt="Símbolo Zoop com cachorro e gato" width={375} height={404} />
           <div>
             <span className="section-kicker">Quem ama, cuida</span>
             <h2>Uma rede de confiança para cada fase da vida do seu pet.</h2>

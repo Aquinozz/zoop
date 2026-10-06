@@ -226,7 +226,7 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
             <LogOut /><span>Sair da conta</span>
           </button>
           <div className="zoop-sidebar__brand" aria-hidden="true">
-            <Image src="/zoop-symbol-source.png" alt="" width={375} height={404} />
+            <Image src="/zoop-symbol.webp" alt="" width={375} height={404} />
           </div>
         </aside>
 

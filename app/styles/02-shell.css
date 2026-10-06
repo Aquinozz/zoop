@@ -588,9 +588,6 @@
   position: absolute;
   inset: 0;
   display: block;
-  background-image: url('/og.png');
-  background-size: 190% auto;
-  background-position: 80% 33%;
   transform: scale(1.06);
 }
 
