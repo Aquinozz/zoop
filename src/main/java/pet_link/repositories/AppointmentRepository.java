@@ -26,6 +26,15 @@ public interface AppointmentRepository extends JpaRepository<AppointmentModel, L
 
     Optional<AppointmentModel> findByIdAndTutor_Id(Long id, Long tutorId);
 
+    @EntityGraph(attributePaths = {"tutor", "pet", "pet.tutor", "prestador"})
+    List<AppointmentModel> findByTutor_IdAndDataHoraGreaterThanEqualAndDataHoraLessThan(Long tutorId, LocalDateTime inicio, LocalDateTime fim);
+
+    @EntityGraph(attributePaths = {"tutor", "pet", "pet.tutor", "prestador"})
+    List<AppointmentModel> findByPrestador_IdAndDataHoraGreaterThanEqualAndDataHoraLessThan(Long prestadorId, LocalDateTime inicio, LocalDateTime fim);
+
+    @EntityGraph(attributePaths = {"tutor", "pet", "pet.tutor", "prestador"})
+    List<AppointmentModel> findByDataHoraGreaterThanEqualAndDataHoraLessThan(LocalDateTime inicio, LocalDateTime fim);
+
     /** Existe outro agendamento ativo do prestador começando dentro da janela (inicio, fim)? */
     @Query("""
             select count(a) > 0 from AppointmentModel a

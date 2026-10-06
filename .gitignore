@@ -51,3 +51,6 @@ next-env.d.ts
 
 # maven (backend build output)
 /target/
+
+# captura de tela gerada quando o teste e2e falha
+e2e-falha.png

@@ -125,7 +125,12 @@ O container sobe o backend, o frontend Vinext e o Nginx juntos:
 # Frontend
 npm run lint
 npm test
+
+# Ponta a ponta (com backend e frontend rodando localmente)
+npm run test:e2e
 ```
+
+O `test:e2e` abre o Chrome/Chromium instalado na máquina e percorre o fluxo principal pela interface: o tutor agenda, o horário fica bloqueado, o profissional confirma e finaliza, o tutor avalia e a avaliação aparece no perfil público. Ele grava dados, então só roda contra `localhost`.
 
 > **Atenção:** o teste `PetLinkApplicationTests` sobe o contexto completo usando o banco configurado no `.env`. Não rode `./mvnw test` com o `.env` apontando para o banco de produção. Para rodar só os demais: `./mvnw test -Dtest='!PetLinkApplicationTests'`.
 

@@ -107,8 +107,14 @@ function uploadArquivo(path: string, file: File) {
 }
 
 export const agendamentoService = {
-  listar: () =>
-    api.get<AgendamentoResponseDto[]>("/appointment").then((r) => r.data),
+  /** Sem período devolve todos; `de`/`ate` (yyyy-MM-dd, inclusive) filtram no servidor. */
+  listar: (periodo: { de?: string; ate?: string } = {}) => {
+    const params = new URLSearchParams();
+    if (periodo.de) params.set("de", periodo.de);
+    if (periodo.ate) params.set("ate", periodo.ate);
+    const query = params.toString();
+    return api.get<AgendamentoResponseDto[]>(`/appointment${query ? `?${query}` : ""}`).then((r) => r.data);
+  },
   criar: (data: AgendamentoRequestDto) =>
     api.post<AgendamentoResponseDto>("/appointment", data).then((r) => r.data),
   atualizar: (id: number, data: Partial<AgendamentoRequestDto>) =>

@@ -47,6 +47,9 @@ public class AppointmentService {
             List.of(AppointmentStatus.AGENDADO, AppointmentStatus.CONFIRMADO);
 
     private void validarHorarioLivre(Long prestadorId, LocalDateTime dataHora, Long ignorarId) {
+        // Sem a trava, duas requisições simultâneas passariam pela checagem antes de qualquer uma salvar.
+        userRepository.travarPorId(prestadorId);
+
         boolean ocupado = repository.existeConflito(
                 prestadorId,
                 STATUS_QUE_OCUPAM_HORARIO,
@@ -128,15 +131,29 @@ public class AppointmentService {
     }
 
     public List<AppointmentResponseDTO> listarTodos(String email) {
+        return listarTodos(email, null, null);
+    }
+
+    /**
+     * @param de  primeiro dia do período (inclusive); null = sem limite inicial
+     * @param ate último dia do período (inclusive); null = sem limite final
+     */
+    public List<AppointmentResponseDTO> listarTodos(String email, LocalDate de, LocalDate ate) {
         Users current = usuarioAtual(email);
+        boolean semPeriodo = de == null && ate == null;
+        LocalDateTime inicio = de != null ? de.atStartOfDay() : LocalDate.of(1970, 1, 1).atStartOfDay();
+        LocalDateTime fim = ate != null ? ate.plusDays(1).atStartOfDay() : LocalDate.of(9999, 1, 1).atStartOfDay();
 
         List<AppointmentModel> appointments;
         if (temRole(current, UserRole.ROLE_ADMIN)) {
-            appointments = repository.findAll();
+            appointments = semPeriodo ? repository.findAll()
+                    : repository.findByDataHoraGreaterThanEqualAndDataHoraLessThan(inicio, fim);
         } else if (temRole(current, UserRole.ROLE_PROFISSIONAL)) {
-            appointments = repository.findByPrestador_Id(current.getId());
+            appointments = semPeriodo ? repository.findByPrestador_Id(current.getId())
+                    : repository.findByPrestador_IdAndDataHoraGreaterThanEqualAndDataHoraLessThan(current.getId(), inicio, fim);
         } else if (temRole(current, UserRole.ROLE_TUTOR)) {
-            appointments = repository.findByTutor_Id(current.getId());
+            appointments = semPeriodo ? repository.findByTutor_Id(current.getId())
+                    : repository.findByTutor_IdAndDataHoraGreaterThanEqualAndDataHoraLessThan(current.getId(), inicio, fim);
         } else {
             throw new ForbiddenException("Usuário sem permissão para listar agendamentos.");
         }

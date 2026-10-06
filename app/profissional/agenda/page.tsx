@@ -5,6 +5,7 @@ import { CalendarDays, Check, CheckCheck, ChevronLeft, ChevronRight, Home, MapPi
 
 import { useZoopNotice } from "@/components/zoop/app-shell";
 import { EmptyState, ErrorState, LoadingState, Modal, PageIntro, PersonAvatar, PetAvatar, StatusPill } from "@/components/zoop/ui";
+import { isoDay } from "@/lib/agenda";
 import { agendamentoService } from "@/lib/services";
 import { anos, errorMessage, formatDateTime, formatTime, initialsOf, parseBackendDate, sameDay, statusLabel, statusTone } from "@/lib/format";
 import type { AgendamentoResponseDto, AppointmentStatus } from "@/lib/types";
@@ -49,8 +50,14 @@ export default function ProfessionalAgenda() {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(() => {
-    agendamentoService.listar().then((data) => { setAppointments(data); setError(false); }).catch(() => setError(true));
-  }, []);
+    // Só a semana exibida é pedida ao servidor.
+    const fim = new Date(weekStart);
+    fim.setDate(weekStart.getDate() + 6);
+    agendamentoService
+      .listar({ de: isoDay(weekStart), ate: isoDay(fim) })
+      .then((data) => { setAppointments(data); setError(false); })
+      .catch(() => setError(true));
+  }, [weekStart]);
 
   useEffect(load, [load]);
 
@@ -101,6 +108,7 @@ export default function ProfessionalAgenda() {
       return next;
     });
     setSelectedId(null);
+    setAppointments(null);
   }
 
   async function applyStatus() {
@@ -130,7 +138,7 @@ export default function ProfessionalAgenda() {
         <button type="button" aria-label="Semana anterior" onClick={() => shiftWeek(-1)}><ChevronLeft /></button>
         <strong>{weekStart.toLocaleDateString("pt-BR")} — {weekEnd.toLocaleDateString("pt-BR")}</strong>
         <button type="button" aria-label="Próxima semana" onClick={() => shiftWeek(1)}><ChevronRight /></button>
-        <button className="zoop-secondary-button" type="button" onClick={() => { setWeekStart(mondayOf(new Date())); setSelectedId(null); }} disabled={isCurrentWeek}>Hoje</button>
+        <button className="zoop-secondary-button" type="button" onClick={() => { setWeekStart(mondayOf(new Date())); setSelectedId(null); setAppointments(null); }} disabled={isCurrentWeek}>Hoje</button>
         <label className="zoop-agenda-toggle"><input type="checkbox" checked={showCancelled} onChange={(event) => setShowCancelled(event.target.checked)} /> Mostrar cancelados</label>
       </div>
 

@@ -1,6 +1,8 @@
 package pet_link.repositories;
 
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import pet_link.models.Users;
@@ -13,6 +15,14 @@ public interface UserRepository extends JpaRepository<Users, Long> {
     Optional<Users> findByEmail(String email);
 
     boolean existsByEmail(String email);
+
+    /**
+     * Trava a linha do usuário até o fim da transação. Usado para que dois agendamentos
+     * simultâneos do mesmo profissional sejam verificados um de cada vez.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from Users u where u.id = :id")
+    Optional<Users> travarPorId(@Param("id") Long id);
 
     @Query("""
             select distinct u from Users u

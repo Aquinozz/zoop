@@ -18,6 +18,8 @@ import pet_link.dtos.AppointmentRequestDTO;
 import pet_link.dtos.AppointmentResponseDTO;
 import pet_link.services.AppointmentService;
 
+import java.time.LocalDate;
+import org.springframework.format.annotation.DateTimeFormat;
 import java.util.List;
 
 @Tag(name = "Appointments", description = "Endpoints relacionados ao agendamento de consultas e serviços pet")
@@ -46,8 +48,13 @@ public class AppointmentController {
     @Operation(summary = "Listar agendamentos do usuário autenticado",
             description = "Tutores veem seus agendamentos; prestadores veem os recebidos; admins veem todos.")
     @ApiResponse(responseCode = "200", description = "Lista de agendamentos recuperada com sucesso")
-    public ResponseEntity<List<AppointmentResponseDTO>> listarTodos(@AuthenticationPrincipal UserDetails principal) {
-        return ResponseEntity.ok(service.listarTodos(principal.getUsername()));
+    public ResponseEntity<List<AppointmentResponseDTO>> listarTodos(
+            @Parameter(description = "Primeiro dia do período (opcional)", example = "2026-10-05")
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate de,
+            @Parameter(description = "Último dia do período, inclusive (opcional)", example = "2026-10-11")
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate ate,
+            @AuthenticationPrincipal UserDetails principal) {
+        return ResponseEntity.ok(service.listarTodos(principal.getUsername(), de, ate));
     }
 
     @PutMapping("/{id}")

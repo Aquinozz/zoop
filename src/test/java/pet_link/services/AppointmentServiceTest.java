@@ -321,6 +321,34 @@ class AppointmentServiceTest {
     }
 
     @Test
+    void criar_travaOProfissionalAntesDeChecarConflito() {
+        when(userRepository.findByEmail(tutor.getEmail())).thenReturn(Optional.of(tutor));
+        when(userRepository.findById(prestador.getId())).thenReturn(Optional.of(prestador));
+        when(petRepository.findById(pet.getId())).thenReturn(Optional.of(pet));
+        when(repository.save(any(AppointmentModel.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.criar(dto(pet.getId(), prestador.getId(), tutor.getId()), tutor.getEmail());
+
+        var ordem = org.mockito.Mockito.inOrder(userRepository, repository);
+        ordem.verify(userRepository).travarPorId(prestador.getId());
+        ordem.verify(repository).existeConflito(eq(prestador.getId()), any(), any(), any(), any());
+        ordem.verify(repository).save(any(AppointmentModel.class));
+    }
+
+    @Test
+    void listarTodos_comPeriodo_filtraNoRepositorioComFimInclusivo() {
+        when(userRepository.findByEmail(prestador.getEmail())).thenReturn(Optional.of(prestador));
+        java.time.LocalDate de = java.time.LocalDate.of(2026, 10, 5);
+        java.time.LocalDate ate = java.time.LocalDate.of(2026, 10, 11);
+
+        service.listarTodos(prestador.getEmail(), de, ate);
+
+        verify(repository).findByPrestador_IdAndDataHoraGreaterThanEqualAndDataHoraLessThan(
+                prestador.getId(), de.atStartOfDay(), ate.plusDays(1).atStartOfDay());
+        verify(repository, never()).findByPrestador_Id(prestador.getId());
+    }
+
+    @Test
     void listarTodos_tutorUsaRepositorioDoTutor() {
         when(userRepository.findByEmail(tutor.getEmail())).thenReturn(Optional.of(tutor));
         when(repository.findByTutor_Id(tutor.getId())).thenReturn(List.of());

@@ -7,6 +7,7 @@ import { CalendarDays, Check, ChevronRight, Clock, Star, TrendingUp, UserRoundCh
 import { useZoopNotice } from "@/components/zoop/app-shell";
 import { useAuth } from "@/lib/auth";
 import { AnimatedNumber, EmptyState, ErrorState, IconBadge, LoadingState, PageIntro, PetAvatar, StarRating, StatusPill, TiltCard } from "@/components/zoop/ui";
+import { isoDay } from "@/lib/agenda";
 import { agendamentoService, authService, prestadorService } from "@/lib/services";
 import { errorMessage, formatRating, formatShortDate, formatTime, parseBackendDate, sameDay, statusLabel, statusTone } from "@/lib/format";
 import type { AgendamentoResponseDto, PrestadorResponseDto } from "@/lib/types";
@@ -21,8 +22,9 @@ export default function ProfessionalDashboard() {
   const [now] = useState(() => new Date());
 
   const load = useCallback(() => {
-    agendamentoService.listar().then((data) => { setAppointments(data); setError(false); }).catch(() => setError(true));
-  }, []);
+    // O painel só usa hoje em diante (agenda do dia, pendentes e próximos 7 dias).
+    agendamentoService.listar({ de: isoDay(now) }).then((data) => { setAppointments(data); setError(false); }).catch(() => setError(true));
+  }, [now]);
 
   useEffect(() => {
     load();
