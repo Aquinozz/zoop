@@ -50,20 +50,20 @@
   .zoop-reviews-layout { grid-template-columns: 1fr; }
   .zoop-review-insights { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
   .zoop-review-insights h2 { grid-column: 1 / -1; }
-  .zoop-review-insights > div { border: 1px solid var(--zoop-border); border-radius: 13px; padding: 12px; }
+  .zoop-review-insights > div { border: 1px solid var(--zoop-border); border-radius: var(--zoop-radius-md); padding: 12px; }
   .zoop-review-insights .zoop-secondary-button, .zoop-review-insights > p { grid-column: 1 / -1; }
   .zoop-login-page { display: block; overflow: visible; }
   .zoop-login-header { height: 74px; padding-inline: 24px; }
   .zoop-login-header .zoop-brand { width: 136px; height: 52px; }
   .zoop-login-visual { min-height: 0; padding-bottom: 12px; }
   .zoop-login-brand-copy { margin-top: 58px; }
-  .zoop-login-brand-copy h1 { font-size: clamp(2.7rem, 10vw, 5rem); }
+  .zoop-login-brand-copy h1 { font-size: clamp(2.4rem, 8vw, 4rem); }
   .zoop-login-pets { position: relative; right: auto; bottom: auto; display: block; width: min(60%, 360px); max-height: none; margin: 26px auto 0; animation: none; }
   .zoop-login-form-wrap { min-height: 640px; }
   .zoop-discovery-layout { grid-template-columns: 1fr; }
   .zoop-discovery-filters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
   .zoop-discovery-filters .zoop-panel__heading, .zoop-discovery-filters .zoop-text-button { grid-column: 1 / -1; }
-  .zoop-discovery-filters fieldset { border: 1px solid var(--zoop-border); border-radius: 13px; padding: 14px; }
+  .zoop-discovery-filters fieldset { border: 1px solid var(--zoop-border); border-radius: var(--zoop-radius-md); padding: 14px; }
   .zoop-profile-layout { grid-template-columns: 1fr; }
   .zoop-booking-card { position: static; }
 }
@@ -119,7 +119,7 @@
   .zoop-discovery, .zoop-profile-page { width: min(100% - 28px, 1400px); }
   .zoop-login-header { padding-inline: 14px; }
   .zoop-login-brand-copy { width: calc(100% - 36px); margin-top: 45px; }
-  .zoop-login-brand-copy h1 { font-size: 3rem; }
+  .zoop-login-brand-copy h1 { font-size: 2.6rem; }
   .zoop-login-brand-copy > div { display: grid; }
   .zoop-login-pets { width: min(78%, 320px); margin-top: 22px; }
   .zoop-login-form-wrap { padding: 34px 14px; }
@@ -128,7 +128,7 @@
   .zoop-discovery { padding-top: 22px; }
   .zoop-discovery__intro form { grid-template-columns: 1fr; }
   .zoop-category-row { grid-template-columns: repeat(2, 1fr); }
-  .zoop-category-row button { min-height: 48px; padding: 8px; font-size: .72rem; }
+  .zoop-category-row button { min-height: 48px; padding: 8px; font-size: var(--zoop-text-xs); }
   .zoop-discovery-filters { grid-template-columns: 1fr; }
   .zoop-discovery-filters .zoop-panel__heading, .zoop-discovery-filters .zoop-text-button { grid-column: auto; }
   .zoop-result-card { grid-template-columns: 54px 1fr; padding: 14px; }

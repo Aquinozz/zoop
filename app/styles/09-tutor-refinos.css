@@ -1,18 +1,18 @@
 /* ===== Pets ===== */
 /* Garante a cor dos status mesmo dentro de blocos que estilizam "span" genericamente */
-span.zoop-status { color: #356f1c; font-size: .72rem; }
-span.zoop-status--warning { color: #946600; }
-span.zoop-status--info { color: #1662a7; }
-span.zoop-status--neutral { color: #55635f; }
+span.zoop-status { color: var(--zoop-success-ink); font-size: var(--zoop-text-xs); }
+span.zoop-status--warning { color: var(--zoop-warning-ink); }
+span.zoop-status--info { color: var(--zoop-info-ink); }
+span.zoop-status--neutral { color: var(--zoop-neutral-ink); }
 
 .zoop-pet-profile-grid--single { grid-template-columns: 1fr; }
 .zoop-pet-switcher { display: flex; flex-wrap: wrap; gap: 10px; }
-.zoop-pet-switcher button { display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 8px; color: var(--zoop-ink); text-align: left; background: #fff; border: 1px solid var(--zoop-border); border-radius: 999px; cursor: pointer; transition: border-color 150ms ease, box-shadow 150ms ease; }
+.zoop-pet-switcher button { display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 8px; color: var(--zoop-ink); text-align: left; background: var(--zoop-surface); border: 1px solid var(--zoop-border); border-radius: var(--zoop-radius-pill); cursor: pointer; transition: border-color 150ms ease, box-shadow 150ms ease; }
 .zoop-pet-switcher button:hover { border-color: #b9d4ad; }
 .zoop-pet-switcher button.is-active { border-color: var(--zoop-lime); box-shadow: 0 0 0 3px rgba(93,170,42,.13); }
 .zoop-pet-switcher span { display: grid; }
 .zoop-pet-switcher strong { font-size: .82rem; }
-.zoop-pet-switcher small { color: var(--zoop-muted); font-size: .68rem; }
+.zoop-pet-switcher small { color: var(--zoop-muted); font-size: var(--zoop-text-xs); }
 .zoop-timeline-item + .zoop-timeline-item { margin-top: 10px; }
 .zoop-timeline-item > div { flex: 1 1 auto; min-width: 0; }
 .zoop-timeline-item > .zoop-status { flex: 0 0 auto; }
@@ -21,15 +21,15 @@ span.zoop-status--neutral { color: #55635f; }
 }
 
 /* ===== Agendamentos do tutor ===== */
-.zoop-filter-chip { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 12px; padding: 5px 6px 5px 12px; color: #356f1c; background: #eaf5e4; border: 1px solid #dcebd5; border-radius: 999px; font-size: .74rem; font-weight: 700; }
+.zoop-filter-chip { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 12px; padding: 5px 6px 5px 12px; color: var(--zoop-success-ink); background: var(--zoop-success-bg); border: 1px solid var(--zoop-success-border); border-radius: var(--zoop-radius-pill); font-size: var(--zoop-text-xs); font-weight: 700; }
 .zoop-filter-chip button { width: 22px; height: 22px; display: grid; place-items: center; color: inherit; background: transparent; border: 0; border-radius: 50%; cursor: pointer; }
 .zoop-filter-chip button:hover { background: rgba(0,0,0,.06); }
 .zoop-filter-chip svg { width: 14px; height: 14px; }
 .zoop-detail-grid--spaced { margin-top: 18px; }
-.zoop-detail-grid a { color: #4e951f; text-decoration: none; }
+.zoop-detail-grid a { color: var(--zoop-lime-ink); text-decoration: none; }
 .zoop-detail-grid a:hover { text-decoration: underline; }
 .zoop-calendar__days > span { cursor: default; }
-.zoop-calendar__days .is-selected.has-event::after { background: #fff; }
+.zoop-calendar__days .is-selected.has-event::after { background: var(--zoop-surface); }
 .zoop-calendar__legend span:last-child i { background: var(--zoop-lime); }
 .zoop-appointment-card__copy small svg { width: 14px; height: 14px; }
 
@@ -39,7 +39,7 @@ span.zoop-status--neutral { color: #55635f; }
 .zoop-history-record__body { min-width: 0; display: grid; gap: 8px; }
 .zoop-history-record__body > button { width: 100%; }
 .zoop-history-record__body > button > .zoop-status { flex: 0 0 auto; }
-.zoop-history-record__details { display: grid; justify-items: start; gap: 10px; padding: 14px 16px; background: #f8faf7; border: 1px solid var(--zoop-border); border-radius: 14px; animation: zoop-reveal-in 220ms ease both; }
+.zoop-history-record__details { display: grid; justify-items: start; gap: 10px; padding: 14px 16px; background: var(--zoop-surface-soft); border: 1px solid var(--zoop-border); border-radius: var(--zoop-radius-lg); animation: zoop-reveal-in 220ms ease both; }
 .zoop-history-record__details > p { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--zoop-muted); font-size: .78rem; }
 .zoop-history-record__details > p svg { width: 15px; height: 15px; }
 .zoop-history-review { display: grid; gap: 4px; }

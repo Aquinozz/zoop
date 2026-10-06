@@ -2,13 +2,13 @@
 .zoop-nearby-banner { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; padding: 16px 18px; }
 .zoop-nearby-banner > div { flex: 1 1 220px; display: grid; gap: 3px; }
 .zoop-nearby-banner strong { font-size: .92rem; }
-.zoop-nearby-banner small { color: var(--zoop-muted); font-size: .74rem; }
-.zoop-nearby-banner__icon { width: 44px; height: 44px; display: grid; place-items: center; color: var(--zoop-lime); background: var(--zoop-lime-soft); border-radius: 13px; }
+.zoop-nearby-banner small { color: var(--zoop-muted); font-size: var(--zoop-text-xs); }
+.zoop-nearby-banner__icon { width: 44px; height: 44px; display: grid; place-items: center; color: var(--zoop-lime); background: var(--zoop-lime-soft); border-radius: var(--zoop-radius-md); }
 .zoop-nearby-banner__icon svg { width: 22px; height: 22px; }
-.zoop-nearby-banner.is-active { border-color: #c9dfbf; background: linear-gradient(135deg, #f5faf1, #fff); }
-.zoop-select { height: 36px; padding: 0 10px; color: var(--zoop-ink); background: #fff; border: 1px solid var(--zoop-border); border-radius: 10px; font-size: .74rem; cursor: pointer; }
+.zoop-nearby-banner.is-active { border-color: #c9dfbf; background: linear-gradient(135deg, var(--zoop-surface-soft), var(--zoop-surface)); }
+.zoop-select { height: 36px; padding: 0 10px; color: var(--zoop-ink); background: var(--zoop-surface); border: 1px solid var(--zoop-border); border-radius: var(--zoop-radius-md); font-size: var(--zoop-text-xs); cursor: pointer; }
 .zoop-select:focus { outline: 0; border-color: var(--zoop-lime); box-shadow: 0 0 0 3px rgba(93,170,42,.13); }
-.zoop-distance { display: block; margin-top: 4px; color: #4b8f20; font-size: .7rem; font-weight: 700; }
+.zoop-distance { display: block; margin-top: 4px; color: var(--zoop-lime-ink); font-size: var(--zoop-text-xs); font-weight: 700; }
 
 /* ===== Perfil do profissional ===== */
 .zoop-doctor-portrait.has-banner::before { display: none; }
@@ -19,10 +19,10 @@
 .zoop-profile-rating-card p { margin: 6px 0 0; color: var(--zoop-muted); font-size: .8rem; line-height: 1.5; }
 .zoop-booking-calendar > div:first-child button:disabled { opacity: .35; cursor: not-allowed; }
 .zoop-booking-calendar > div:last-child button:disabled { color: #c3ccc6; cursor: not-allowed; background: transparent; }
-.zoop-booking-hint { margin: 0 0 12px; color: var(--zoop-muted); font-size: .74rem; }
+.zoop-booking-hint { margin: 0 0 12px; color: var(--zoop-muted); font-size: var(--zoop-text-xs); }
 .zoop-booking-card > label.zoop-booking-check { display: flex; align-items: center; gap: 8px; color: var(--zoop-ink); font-size: .78rem; }
 .zoop-booking-check input { width: 16px; height: 16px; accent-color: var(--zoop-lime); }
-.zoop-booking-input { height: 45px; padding: 0 12px; color: var(--zoop-ink); background: #fff; border: 1px solid var(--zoop-border); border-radius: 11px; outline: 0; }
+.zoop-booking-input { height: 45px; padding: 0 12px; color: var(--zoop-ink); background: var(--zoop-surface); border: 1px solid var(--zoop-border); border-radius: var(--zoop-radius-md); outline: 0; }
 .zoop-booking-input:focus { border-color: var(--zoop-lime); box-shadow: 0 0 0 3px rgba(93,170,42,.13); }
 .zoop-booking-card a.zoop-pet-selector { text-decoration: none; color: var(--zoop-ink); }
 @media (max-width: 700px) {
@@ -30,18 +30,18 @@
 }
 
 /* ===== Login / cadastro ===== */
-.zoop-create-account a { color: #4e951f; font-weight: 750; text-decoration: none; }
+.zoop-create-account a { color: var(--zoop-lime-ink); font-weight: 700; text-decoration: none; }
 .zoop-create-account a:hover { text-decoration: underline; }
-.zoop-test-accounts { margin-top: 16px; padding: 12px; background: #f6f8f4; border: 1px solid var(--zoop-border); border-radius: 12px; }
-.zoop-test-accounts > p { margin: 0 0 8px; color: var(--zoop-muted); font-size: .68rem; font-weight: 700; }
+.zoop-test-accounts { margin-top: 16px; padding: 12px; background: var(--zoop-surface-soft); border: 1px solid var(--zoop-border); border-radius: var(--zoop-radius-md); }
+.zoop-test-accounts > p { margin: 0 0 8px; color: var(--zoop-muted); font-size: var(--zoop-text-xs); font-weight: 700; }
 .zoop-test-accounts > p small { font-weight: 500; }
 .zoop-test-accounts > div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.zoop-test-accounts button { display: grid; gap: 2px; padding: 8px 10px; text-align: left; background: #fff; border: 1px solid var(--zoop-border); border-radius: 9px; cursor: pointer; transition: border-color 150ms ease; }
+.zoop-test-accounts button { display: grid; gap: 2px; padding: 8px 10px; text-align: left; background: var(--zoop-surface); border: 1px solid var(--zoop-border); border-radius: var(--zoop-radius-sm); cursor: pointer; transition: border-color 150ms ease; }
 .zoop-test-accounts button:hover { border-color: var(--zoop-lime); }
-.zoop-test-accounts strong { color: var(--zoop-ink); font-size: .72rem; }
-.zoop-test-accounts span { overflow: hidden; color: var(--zoop-muted); font-size: .64rem; text-overflow: ellipsis; white-space: nowrap; }
-.zoop-info-box { display: grid; gap: 10px; margin-top: 6px; padding: 16px; background: #f6f8f4; border: 1px solid var(--zoop-border); border-radius: 12px; }
+.zoop-test-accounts strong { color: var(--zoop-ink); font-size: var(--zoop-text-xs); }
+.zoop-test-accounts span { overflow: hidden; color: var(--zoop-muted); font-size: var(--zoop-text-xs); text-overflow: ellipsis; white-space: nowrap; }
+.zoop-info-box { display: grid; gap: 10px; margin-top: 6px; padding: 16px; background: var(--zoop-surface-soft); border: 1px solid var(--zoop-border); border-radius: var(--zoop-radius-md); }
 .zoop-info-box strong { display: inline-flex; align-items: center; gap: 8px; color: var(--zoop-ink); font-size: .85rem; }
 .zoop-info-box strong svg { width: 18px; height: 18px; flex: 0 0 auto; }
 .zoop-info-box p { margin: 0 !important; color: var(--zoop-muted); font-size: .78rem; line-height: 1.55; }
-.zoop-info-box a { color: #4e951f; font-weight: 750; }
+.zoop-info-box a { color: var(--zoop-lime-ink); font-weight: 700; }

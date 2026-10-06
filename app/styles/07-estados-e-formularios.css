@@ -1,6 +1,6 @@
 /* ===== Estados compartilhados (vazio, carregando, erro) ===== */
-.zoop-avatar--photo { object-fit: cover; background: #eef4eb; }
-.zoop-stars__empty { color: #d9e0da; }
+.zoop-avatar--photo { object-fit: cover; background: var(--zoop-surface-tint); }
+.zoop-stars__empty { color: var(--zoop-border); }
 
 .zoop-empty-state {
   display: grid;
@@ -35,10 +35,10 @@
   padding: 26px 18px;
   color: var(--zoop-muted);
   font-size: .82rem;
-  font-weight: 650;
+  font-weight: 600;
   text-align: center;
 }
-.zoop-state--error { color: #b3261e; }
+.zoop-state--error { color: var(--zoop-danger-ink); }
 .zoop-state--error > svg { width: 18px; height: 18px; }
 
 /* ===== Formulários e ações de modal ===== */
@@ -49,7 +49,7 @@
   font: inherit;
   font-size: .85rem;
   border: 1px solid var(--zoop-border);
-  border-radius: 11px;
+  border-radius: var(--zoop-radius-md);
   outline: 0;
   resize: vertical;
 }
@@ -64,8 +64,8 @@
 
 .zoop-detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 18px; margin: 0 0 20px; }
 .zoop-detail-grid div { display: grid; gap: 3px; }
-.zoop-detail-grid dt { color: var(--zoop-muted); font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
-.zoop-detail-grid dd { margin: 0; font-size: .88rem; font-weight: 650; }
+.zoop-detail-grid dt { color: var(--zoop-muted); font-size: var(--zoop-text-xs); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.zoop-detail-grid dd { margin: 0; font-size: .88rem; font-weight: 600; }
 .zoop-detail-grid .is-wide { grid-column: 1 / -1; }
 
 .zoop-rating-input { display: flex; gap: 6px; margin-bottom: 16px; }
@@ -74,15 +74,15 @@
   height: 42px;
   display: grid;
   place-items: center;
-  color: #d9e0da;
-  background: #f6f8f4;
+  color: var(--zoop-border);
+  background: var(--zoop-surface-soft);
   border: 1px solid var(--zoop-border);
-  border-radius: 12px;
+  border-radius: var(--zoop-radius-md);
   cursor: pointer;
   transition: transform 150ms ease, color 150ms ease;
 }
 .zoop-rating-input button:hover { transform: translateY(-2px); }
-.zoop-rating-input button.is-active { color: var(--zoop-gold); background: #fff8e1; border-color: #f3dc9a; }
+.zoop-rating-input button.is-active { color: var(--zoop-gold); background: var(--zoop-warning-bg); border-color: var(--zoop-warning-border); }
 .zoop-rating-input svg { width: 20px; height: 20px; }
 
 @media (max-width: 700px) {

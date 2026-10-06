@@ -15,18 +15,18 @@
   list-style: none;
   color: var(--zoop-ink);
   text-align: left;
-  background: #fff;
+  background: var(--zoop-surface);
   border: 1px solid var(--zoop-border);
-  border-radius: 14px;
+  border-radius: var(--zoop-radius-lg);
   box-shadow: 0 18px 40px rgba(0, 39, 36, .18);
   animation: zoop-fade-in 140ms ease both;
 }
-.zoop-ac-list li { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px; cursor: pointer; }
-.zoop-ac-list li.is-active { background: #eef6e8; }
+.zoop-ac-list li { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: var(--zoop-radius-md); cursor: pointer; }
+.zoop-ac-list li.is-active { background: var(--zoop-surface-tint); }
 .zoop-ac-list li > svg { flex: 0 0 auto; width: 16px; height: 16px; color: var(--zoop-lime); }
 .zoop-ac-list li span { display: grid; min-width: 0; gap: 1px; }
 .zoop-ac-list li strong { overflow: hidden; font-size: .85rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-.zoop-ac-list li small { overflow: hidden; color: var(--zoop-muted); font-size: .7rem; text-overflow: ellipsis; white-space: nowrap; }
+.zoop-ac-list li small { overflow: hidden; color: var(--zoop-muted); font-size: var(--zoop-text-xs); text-overflow: ellipsis; white-space: nowrap; }
 /* As animações de entrada criam camadas próprias; os blocos com busca ficam acima dos vizinhos para a lista não ser coberta */
 .zoop-discovery__intro, .care-finder { position: relative; z-index: 30; }
 
@@ -41,8 +41,8 @@
   max-width: 100%;
   margin: 0 auto 16px;
   overflow: hidden;
-  background: repeating-conic-gradient(#eef2ec 0% 25%, #f8faf7 0% 50%) 50% / 20px 20px;
-  border-radius: 20px;
+  background: repeating-conic-gradient(var(--zoop-surface-tint) 0% 25%, var(--zoop-surface-soft) 0% 50%) 50% / 20px 20px;
+  border-radius: var(--zoop-radius-xl);
   box-shadow: 0 0 0 3px var(--zoop-lime-soft), 0 14px 30px rgba(0,63,56,.14);
   cursor: grab;
   touch-action: none;
@@ -54,12 +54,12 @@
 .zoop-photo-editor__status { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; color: var(--zoop-muted); font-size: .8rem; text-align: center; }
 .zoop-photo-editor__controls { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .zoop-photo-editor__controls input[type="range"] { flex: 1 1 160px; accent-color: var(--zoop-lime); }
-.zoop-icon-control { width: 36px; height: 36px; display: grid; place-items: center; color: var(--zoop-forest); background: #f2f6ef; border: 1px solid var(--zoop-border); border-radius: 10px; }
+.zoop-icon-control { width: 36px; height: 36px; display: grid; place-items: center; color: var(--zoop-forest); background: var(--zoop-surface-tint); border: 1px solid var(--zoop-border); border-radius: var(--zoop-radius-md); }
 .zoop-icon-control svg { width: 17px; height: 17px; }
 .zoop-icon-control:disabled, .zoop-photo-editor__controls button:disabled { opacity: .5; cursor: not-allowed; }
-.zoop-new-pet-photo { display: grid; gap: 6px; color: var(--zoop-muted); font-size: .73rem; }
+.zoop-new-pet-photo { display: grid; gap: 6px; color: var(--zoop-muted); font-size: var(--zoop-text-xs); }
 .zoop-new-pet-photo > div { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
-.zoop-new-pet-photo img { width: 56px; height: 70px; object-fit: cover; border-radius: 12px; }
+.zoop-new-pet-photo img { width: 56px; height: 70px; object-fit: cover; border-radius: var(--zoop-radius-md); }
 .zoop-photo-editor__frame.is-round { border-radius: 50%; }
 .zoop-profile-media__photo-actions { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; }
 .zoop-profile-media__photo-actions .zoop-text-button { min-height: 30px; padding: 0; font-size: .78rem; }

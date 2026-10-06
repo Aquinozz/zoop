@@ -1,18 +1,4 @@
-:root {
-  --zoop-forest: #003f38;
-  --zoop-forest-dark: #002b27;
-  --zoop-forest-deep: #001f1c;
-  --zoop-lime: #5daa2a;
-  --zoop-lime-bright: #76bb35;
-  --zoop-lime-soft: #e9f3e3;
-  --zoop-cream: #faf9f6;
-  --zoop-ink: #0c2e2a;
-  --zoop-muted: #62736f;
-  --zoop-border: #dce5dd;
-  --zoop-gold: #f4b400;
-  --zoop-shadow: 0 18px 50px rgba(0, 48, 43, 0.09);
-  --zoop-shadow-soft: 0 8px 24px rgba(0, 48, 43, 0.07);
-}
+/* Tokens (cores, raios, sombras, tipografia): ver 00-tokens.css */
 
 .zoop-brand {
   position: relative;
@@ -21,7 +7,7 @@
   display: block;
   flex: 0 0 auto;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: var(--zoop-radius-sm);
 }
 
 .zoop-brand--compact {
@@ -60,9 +46,9 @@
   gap: 9px;
   padding: 0 20px;
   border: 0;
-  border-radius: 13px;
+  border-radius: var(--zoop-radius-md);
   text-decoration: none;
-  font-weight: 760;
+  font-weight: 700;
   cursor: pointer;
   transition: transform 220ms cubic-bezier(.2,.8,.2,1), box-shadow 220ms ease, color 180ms ease, background 180ms ease, border-color 180ms ease;
 }
@@ -70,8 +56,8 @@
 .zoop-primary-button {
   position: relative;
   overflow: hidden;
-  color: #fff;
-  background: linear-gradient(135deg, var(--zoop-lime), #4a8d1e 58%, #6faf2e);
+  color: var(--zoop-surface);
+  background: linear-gradient(135deg, var(--zoop-lime-strong), var(--zoop-lime-ink) 58%, var(--zoop-lime-strong));
   box-shadow: 0 10px 22px rgba(74, 141, 30, .23);
 }
 
@@ -98,7 +84,7 @@
 }
 
 .zoop-primary-button:hover {
-  background: linear-gradient(135deg, #6ab834, #5aa12a 58%, #80c23d);
+  background: linear-gradient(135deg, var(--zoop-lime-ink), var(--zoop-lime-deep) 58%, var(--zoop-lime-ink));
   box-shadow: 0 15px 30px rgba(74, 141, 30, .3);
 }
 
@@ -119,34 +105,34 @@
 
 .zoop-secondary-button {
   color: var(--zoop-forest);
-  background: #fff;
+  background: var(--zoop-surface);
   border: 1px solid #8bad7c;
   box-shadow: 0 6px 16px rgba(0, 48, 43, .05);
 }
 
 .zoop-secondary-button:hover {
-  color: #fff;
+  color: var(--zoop-surface);
   background: var(--zoop-forest);
   border-color: var(--zoop-forest);
   box-shadow: 0 11px 24px rgba(0, 48, 43, .16);
 }
 
 .zoop-danger-button {
-  color: #ba2e2e;
-  background: #fff;
+  color: var(--zoop-danger-ink);
+  background: var(--zoop-surface);
   border: 1px solid #e6a0a0;
 }
 
 .zoop-danger-button:hover {
-  color: #fff;
-  background: #ba2e2e;
-  border-color: #ba2e2e;
+  color: var(--zoop-surface);
+  background: var(--zoop-danger-ink);
+  border-color: var(--zoop-danger-ink);
 }
 
 .zoop-text-button {
   min-height: 34px;
   padding-inline: 5px;
-  color: var(--zoop-lime);
+  color: var(--zoop-lime-ink);
   background: transparent;
 }
 

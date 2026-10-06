@@ -28,7 +28,7 @@
   align-items: center;
   gap: 8px;
   margin: 7px 0;
-  color: #435a56;
+  color: var(--zoop-ink-soft);
   font-size: .88rem;
 }
 
@@ -57,12 +57,12 @@
 .zoop-pet-summary h2 {
   margin-top: 2px;
   font-size: clamp(2.2rem, 4vw, 3.6rem);
-  letter-spacing: -.05em;
+  letter-spacing: var(--zoop-heading-tracking);
 }
 
 .zoop-pet-summary p {
   margin: 0 0 20px;
-  color: #445853;
+  color: var(--zoop-ink-soft);
 }
 
 .zoop-pet-summary .zoop-secondary-button {
@@ -78,9 +78,9 @@
   grid-template-columns: 52px 1fr;
   gap: 12px;
   padding: 15px;
-  background: #f8faf7;
+  background: var(--zoop-surface-soft);
   border: 1px solid var(--zoop-border);
-  border-radius: 15px;
+  border-radius: var(--zoop-radius-lg);
 }
 
 .zoop-reminder-item > div {
@@ -123,11 +123,11 @@
   gap: 13px;
   padding: 14px;
   color: var(--zoop-ink);
-  background: #fff;
+  background: var(--zoop-surface);
   border: 1px solid var(--zoop-border);
-  border-radius: 16px;
+  border-radius: var(--zoop-radius-lg);
   text-decoration: none;
-  font-weight: 750;
+  font-weight: 700;
   box-shadow: 0 5px 16px rgba(0,63,56,.04);
   transition: transform 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
 }
@@ -173,9 +173,9 @@
   align-items: center;
   gap: 13px;
   padding: 17px;
-  background: #fff;
+  background: var(--zoop-surface);
   border: 1px solid var(--zoop-border);
-  border-radius: 17px;
+  border-radius: var(--zoop-radius-lg);
 }
 
 .zoop-professional-mini h3,
@@ -200,8 +200,8 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  color: #41534f;
-  font-size: .7rem;
+  color: var(--zoop-ink-soft);
+  font-size: var(--zoop-text-xs);
 }
 
 .zoop-professional-mini > div:nth-child(2) > span svg {
@@ -229,10 +229,10 @@
   gap: clamp(22px, 5vw, 72px);
   margin-top: 20px;
   padding: 15px 20px;
-  color: #31514b;
-  background: linear-gradient(90deg, #eff5eb, #fafbf9, #eff5eb);
-  border: 1px solid #dfe9dc;
-  border-radius: 16px;
+  color: var(--zoop-ink-soft);
+  background: linear-gradient(90deg, var(--zoop-surface-tint), var(--zoop-surface-soft), var(--zoop-surface-tint));
+  border: 1px solid var(--zoop-border);
+  border-radius: var(--zoop-radius-lg);
   font-size: .82rem;
   font-weight: 700;
 }
@@ -263,7 +263,7 @@
   gap: 36px;
   padding: 30px 34px 0;
   overflow: hidden;
-  background: radial-gradient(circle at 18% 15%, rgba(93,170,42,.14), transparent 38%), #fff;
+  background: radial-gradient(circle at 18% 15%, rgba(93,170,42,.14), transparent 38%), var(--zoop-surface);
 }
 
 .zoop-pet-profile .zoop-pet-avatar--hero {
@@ -280,7 +280,7 @@
   margin: 0;
   font-size: clamp(2.8rem, 5vw, 4.7rem);
   line-height: 1;
-  letter-spacing: -.06em;
+  letter-spacing: var(--zoop-heading-tracking);
 }
 
 .zoop-pet-profile__copy > p {
@@ -316,7 +316,7 @@
 
 .zoop-pet-profile__copy dd {
   margin: 0;
-  font-weight: 750;
+  font-weight: 700;
 }
 
 .zoop-timeline-item {
@@ -324,9 +324,9 @@
   align-items: center;
   gap: 15px;
   padding: 17px;
-  background: #f8faf7;
+  background: var(--zoop-surface-soft);
   border: 1px solid var(--zoop-border);
-  border-radius: 15px;
+  border-radius: var(--zoop-radius-lg);
 }
 
 .zoop-timeline-item h3,
@@ -372,18 +372,18 @@
   position: relative;
   min-height: 45px;
   padding: 0 22px;
-  color: #415752;
-  background: #fff;
+  color: var(--zoop-ink-soft);
+  background: var(--zoop-surface);
   border: 1px solid var(--zoop-border);
-  border-radius: 12px;
+  border-radius: var(--zoop-radius-md);
   cursor: pointer;
   white-space: nowrap;
   transition: color 180ms ease, background 180ms ease, box-shadow 180ms ease;
 }
 
 .zoop-tabs button.is-active {
-  color: #fff;
-  background: linear-gradient(135deg, var(--zoop-lime), #4a8d1e);
+  color: var(--zoop-surface);
+  background: linear-gradient(135deg, var(--zoop-lime-strong), var(--zoop-lime-ink));
   border-color: var(--zoop-lime);
   box-shadow: 0 9px 20px rgba(74,141,30,.2);
 }
@@ -413,15 +413,15 @@
   overflow: hidden;
   text-align: center;
   border: 1px solid #bfd2c8;
-  border-radius: 12px;
+  border-radius: var(--zoop-radius-md);
 }
 
 .zoop-appointment-card > time span {
   padding: 5px;
-  color: #fff;
+  color: var(--zoop-surface);
   background: var(--zoop-forest);
-  font-size: .7rem;
-  font-weight: 800;
+  font-size: var(--zoop-text-xs);
+  font-weight: 700;
 }
 
 .zoop-appointment-card > time strong {
@@ -433,7 +433,7 @@
 .zoop-appointment-card > time small {
   padding: 4px 0 7px;
   color: var(--zoop-muted);
-  font-size: .66rem;
+  font-size: var(--zoop-text-xs);
 }
 
 .zoop-appointment-card__copy {
@@ -456,13 +456,13 @@
   align-items: center;
   gap: 7px;
   margin-top: 5px;
-  color: #405651;
+  color: var(--zoop-ink-soft);
   font-size: .76rem;
 }
 
 .zoop-appointment-card__copy > span {
   color: var(--zoop-muted);
-  font-size: .74rem;
+  font-size: var(--zoop-text-xs);
 }
 
 .zoop-appointment-card__copy svg {
@@ -492,7 +492,7 @@
 }
 
 .zoop-calendar__heading h2 { margin: 0; font-size: 1.2rem; }
-.zoop-calendar__heading button { width: 34px; height: 34px; display: grid; place-items: center; color: var(--zoop-forest); background: #f1f5ef; border: 0; border-radius: 10px; cursor: pointer; }
+.zoop-calendar__heading button { width: 34px; height: 34px; display: grid; place-items: center; color: var(--zoop-forest); background: var(--zoop-neutral-bg); border: 0; border-radius: var(--zoop-radius-md); cursor: pointer; }
 .zoop-calendar__heading button svg { width: 18px; height: 18px; }
 
 .zoop-calendar__week,
@@ -505,8 +505,8 @@
 .zoop-calendar__week {
   margin-bottom: 9px;
   color: var(--zoop-muted);
-  font-size: .65rem;
-  font-weight: 800;
+  font-size: var(--zoop-text-2xs);
+  font-weight: 700;
 }
 
 .zoop-calendar__days {
@@ -528,8 +528,8 @@
   transition: color 180ms ease, background 180ms ease, transform 180ms ease;
 }
 
-.zoop-calendar__days > button:hover { background: #eef4eb; transform: scale(1.05); }
-.zoop-calendar__days .is-selected { color: #fff; background: var(--zoop-forest); box-shadow: 0 7px 15px rgba(0,63,56,.2); }
+.zoop-calendar__days > button:hover { background: var(--zoop-surface-tint); transform: scale(1.05); }
+.zoop-calendar__days .is-selected { color: var(--zoop-surface); background: var(--zoop-forest); box-shadow: 0 7px 15px rgba(0,63,56,.2); }
 .zoop-calendar__days .has-event::after { content: ""; position: absolute; bottom: 2px; width: 5px; height: 5px; background: var(--zoop-lime); border-radius: 50%; }
 
 .zoop-calendar__legend {
@@ -537,12 +537,12 @@
   gap: 8px;
   margin-top: 20px;
   color: var(--zoop-muted);
-  font-size: .72rem;
+  font-size: var(--zoop-text-xs);
 }
 
 .zoop-calendar__legend span { display: flex; align-items: center; gap: 8px; }
 .zoop-calendar__legend i { width: 9px; height: 9px; background: var(--zoop-forest); border-radius: 50%; }
-.zoop-calendar__legend span:last-child i { background: #efb000; }
+.zoop-calendar__legend span:last-child i { background: var(--zoop-gold); }
 
 .zoop-calendar__next {
   display: flex;
@@ -550,15 +550,15 @@
   gap: 10px;
   margin-top: 20px;
   padding: 13px;
-  color: #fff;
+  color: var(--zoop-surface);
   background: linear-gradient(145deg, var(--zoop-forest), #075148);
-  border-radius: 13px;
+  border-radius: var(--zoop-radius-md);
 }
 
 .zoop-calendar__next svg { width: 20px; height: 20px; }
 .zoop-calendar__next div { display: grid; gap: 2px; }
 .zoop-calendar__next strong { font-size: .78rem; }
-.zoop-calendar__next span { color: rgba(255,255,255,.72); font-size: .68rem; }
+.zoop-calendar__next span { color: rgba(255,255,255,.72); font-size: var(--zoop-text-xs); }
 
 .zoop-metric-grid {
   display: grid;
@@ -578,9 +578,9 @@
 }
 
 .zoop-metric-card > div { display: grid; gap: 4px; }
-.zoop-metric-card span { color: #3e5550; font-size: .78rem; }
-.zoop-metric-card strong { font-size: 2rem; line-height: 1; letter-spacing: -.04em; }
-.zoop-metric-card small { display: flex; align-items: center; gap: 4px; color: var(--zoop-lime); font-size: .68rem; }
+.zoop-metric-card span { color: var(--zoop-ink-soft); font-size: .78rem; }
+.zoop-metric-card strong { font-size: 2rem; line-height: 1; letter-spacing: var(--zoop-heading-tracking); }
+.zoop-metric-card small { display: flex; align-items: center; gap: 4px; color: var(--zoop-lime-ink); font-size: var(--zoop-text-xs); }
 .zoop-metric-card small svg { width: 13px; height: 13px; }
 
 .zoop-pet-selector {
@@ -590,11 +590,11 @@
   gap: 10px;
   padding: 4px 14px 4px 5px;
   color: var(--zoop-ink);
-  background: #fff;
+  background: var(--zoop-surface);
   border: 1px solid var(--zoop-border);
-  border-radius: 14px;
+  border-radius: var(--zoop-radius-lg);
   cursor: pointer;
-  font-weight: 750;
+  font-weight: 700;
 }
 
 .zoop-pet-selector > svg { width: 18px; height: 18px; margin-left: 8px; }
@@ -615,9 +615,9 @@
   gap: 10px;
 }
 
-.zoop-history-record > time { display: flex; align-items: flex-start; gap: 5px; color: #3f8a1c; }
+.zoop-history-record > time { display: flex; align-items: flex-start; gap: 5px; color: var(--zoop-lime-ink); }
 .zoop-history-record > time strong { font-size: 1.5rem; line-height: 1; }
-.zoop-history-record > time span { font-size: .62rem; line-height: 1.15; }
+.zoop-history-record > time span { font-size: var(--zoop-text-xs); line-height: 1.15; }
 
 .zoop-history-record__line {
   align-self: stretch;
@@ -626,8 +626,8 @@
   place-items: center;
 }
 
-.zoop-history-record__line::before { content: ""; position: absolute; top: 0; bottom: 0; width: 2px; background: #cfe0c6; }
-.zoop-history-record__line i { position: relative; width: 12px; height: 12px; background: var(--zoop-lime); border: 3px solid #eef6e8; border-radius: 50%; box-sizing: content-box; }
+.zoop-history-record__line::before { content: ""; position: absolute; top: 0; bottom: 0; width: 2px; background: var(--zoop-border-lime); }
+.zoop-history-record__line i { position: relative; width: 12px; height: 12px; background: var(--zoop-lime); border: 3px solid var(--zoop-surface-tint); border-radius: 50%; box-sizing: content-box; }
 
 .zoop-history-record__body > button {
   min-height: 74px;
@@ -638,9 +638,9 @@
   padding: 15px;
   color: var(--zoop-ink);
   text-align: left;
-  background: #fff;
+  background: var(--zoop-surface);
   border: 1px solid var(--zoop-border);
-  border-radius: 14px;
+  border-radius: var(--zoop-radius-lg);
   cursor: pointer;
   transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
 }
@@ -649,18 +649,18 @@
 .zoop-history-record__body > button > span:first-child { flex: 1 1 auto; display: grid; gap: 3px; }
 .zoop-history-record__body > button strong { font-size: .94rem; }
 .zoop-history-record__body > button small { color: var(--zoop-muted); }
-.zoop-history-record__body > button em { margin-top: 4px; color: #4f9228; font-size: .76rem; font-style: normal; animation: zoop-reveal-in 220ms ease both; }
+.zoop-history-record__body > button em { margin-top: 4px; color: var(--zoop-lime-ink); font-size: .76rem; font-style: normal; animation: zoop-reveal-in 220ms ease both; }
 .zoop-history-record__body > button > svg { width: 18px; height: 18px; transition: transform 180ms ease; }
 .zoop-history-record.is-expanded .zoop-history-record__body > button > svg { transform: rotate(90deg); }
 
 .zoop-history-layout > aside { display: grid; align-content: start; gap: 16px; }
 .zoop-filter-panel, .zoop-documents-panel { padding: 22px; }
 .zoop-filter-panel h2, .zoop-documents-panel h2 { margin: 0 0 18px; font-size: 1.15rem; }
-.zoop-filter-panel label { display: grid; gap: 6px; margin-bottom: 12px; color: var(--zoop-muted); font-size: .74rem; }
-.zoop-filter-panel select { height: 45px; padding: 0 12px; color: var(--zoop-ink); background: #fff; border: 1px solid var(--zoop-border); border-radius: 11px; }
+.zoop-filter-panel label { display: grid; gap: 6px; margin-bottom: 12px; color: var(--zoop-muted); font-size: var(--zoop-text-xs); }
+.zoop-filter-panel select { height: 45px; padding: 0 12px; color: var(--zoop-ink); background: var(--zoop-surface); border: 1px solid var(--zoop-border); border-radius: var(--zoop-radius-md); }
 .zoop-filter-panel .zoop-primary-button { width: 100%; margin-top: 7px; }
 .zoop-documents-panel > button { width: 100%; display: grid; grid-template-columns: 28px 1fr 24px; align-items: center; gap: 10px; padding: 13px 4px; color: var(--zoop-ink); text-align: left; background: transparent; border: 0; border-bottom: 1px solid var(--zoop-border); cursor: pointer; }
-.zoop-documents-panel > button:hover { color: var(--zoop-lime); }
+.zoop-documents-panel > button:hover { color: var(--zoop-lime-ink); }
 .zoop-documents-panel > button svg { width: 22px; height: 22px; }
 .zoop-documents-panel > button span { font-size: .78rem; }
 
@@ -681,19 +681,19 @@
   width: min(560px, 100%);
   padding: 30px;
   color: var(--zoop-ink);
-  background: #fff;
+  background: var(--zoop-surface);
   border: 1px solid rgba(255,255,255,.8);
-  border-radius: 24px;
+  border-radius: var(--zoop-radius-xl);
   box-shadow: 0 30px 80px rgba(0,31,28,.3);
   animation: zoop-modal-in 380ms cubic-bezier(.16,1,.3,1) both;
 }
 
 .zoop-modal h2 { margin: 2px 0 20px; font-size: 1.6rem; }
-.zoop-modal__close { position: absolute; top: 16px; right: 16px; width: 38px; height: 38px; display: grid; place-items: center; color: var(--zoop-ink); background: #eff4ec; border: 0; border-radius: 50%; cursor: pointer; }
+.zoop-modal__close { position: absolute; top: 16px; right: 16px; width: 38px; height: 38px; display: grid; place-items: center; color: var(--zoop-ink); background: var(--zoop-surface-tint); border: 0; border-radius: 50%; cursor: pointer; }
 .zoop-modal__close svg { width: 19px; height: 19px; }
 .zoop-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; margin-bottom: 20px; }
-.zoop-form-grid label { display: grid; gap: 6px; color: var(--zoop-muted); font-size: .73rem; }
-.zoop-form-grid input { height: 44px; padding: 0 12px; color: var(--zoop-ink); border: 1px solid var(--zoop-border); border-radius: 11px; outline: 0; }
+.zoop-form-grid label { display: grid; gap: 6px; color: var(--zoop-muted); font-size: var(--zoop-text-xs); }
+.zoop-form-grid input { height: 44px; padding: 0 12px; color: var(--zoop-ink); border: 1px solid var(--zoop-border); border-radius: var(--zoop-radius-md); outline: 0; }
 .zoop-form-grid input:focus { border-color: var(--zoop-lime); box-shadow: 0 0 0 3px rgba(93,170,42,.13); }
 .zoop-modal > .zoop-primary-button { width: 100%; }
 

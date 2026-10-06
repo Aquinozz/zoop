@@ -35,7 +35,7 @@ Plataforma web que conecta tutores de pets a profissionais e serviços para anim
 | Camada | Tecnologias |
 |--------|-------------|
 | Backend | Java 21, Spring Boot 3.5, Spring Data JPA, Spring Security, JWT (jjwt), Lombok, Springdoc OpenAPI |
-| Frontend | React 19, TypeScript, Vinext (Vite 8 + SSR), Tailwind CSS 4, Axios, lucide-react |
+| Frontend | React 19, TypeScript, Vinext (Vite 8 + SSR), Tailwind CSS 4, Axios, lucide-react, fonte Plus Jakarta Sans (hospedada no projeto) |
 | Banco de dados | PostgreSQL (produção) / H2 (testes) |
 | Infra | Docker, Docker Compose, Nginx, Render.com |
 | CI/CD | GitHub Actions (testes, lint e build) |
@@ -52,7 +52,8 @@ zoop/
 │   ├── tutor/                   # Painel do tutor (pets, agendamentos, histórico)
 │   ├── profissional/            # Painel do profissional (agenda, clientes, perfil e serviços, avaliações)
 │   ├── globals.css              # Tailwind e estilos da home/header
-│   └── styles/                  # Estilos do app por área, importados em ordem por experience.css
+│   └── styles/                  # Estilos do app por área, importados em ordem por experience.css;
+│                                #   00-tokens.css concentra cores, raios, sombras e tipografia
 ├── components/
 │   ├── zoop/                    # Componentes do app (shell, header, autocomplete, editor de fotos, UI)
 │   └── ui/                      # Componentes shadcn/ui em uso (button, badge)

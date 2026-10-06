@@ -1,0 +1,73 @@
+/*
+ * Tokens de design do Zoop — fonte única de cores, raios, sombras e tipografia.
+ * Vale para a home (globals.css) e para o painel (app/styles/*).
+ * Regra: nenhuma cor nova em hex nos outros arquivos; se faltar um tom, ele entra aqui.
+ */
+:root {
+  /* Marca */
+  --zoop-forest: #003f38;
+  --zoop-forest-dark: #002b27;
+  --zoop-forest-deep: #001f1c;
+  --zoop-lime: #5daa2a;          /* decorativo: ícones, barras, realces. Não usar como cor de texto. */
+  --zoop-lime-bright: #76bb35;
+  --zoop-lime-strong: #418516;   /* fundo de botões e seleções com texto branco (4,6:1) */
+  --zoop-lime-ink: #387a12;      /* texto e links verdes sobre fundo claro (5,3:1) */
+  --zoop-lime-deep: #2f6a0e;     /* estado de hover/pressionado dos botões verdes */
+  --zoop-lime-soft: #e9f3e3;
+  --zoop-gold: #f4b400;
+
+  /* Texto */
+  --zoop-ink: #0c2e2a;
+  --zoop-ink-soft: #415550;
+  --zoop-muted: #62736f;
+
+  /* Superfícies e bordas */
+  --zoop-surface: #ffffff;
+  --zoop-surface-soft: #f8faf7;
+  --zoop-surface-tint: #eef4eb;
+  --zoop-cream: #faf9f6;
+  --zoop-border: #dce5dd;
+  --zoop-border-soft: #e6ece6;
+  --zoop-border-lime: #d9e9d2;
+
+  /* Estados (texto / fundo / borda) */
+  --zoop-success-ink: #356f1c;
+  --zoop-success-bg: #eaf5e4;
+  --zoop-success-border: #dcebd5;
+  --zoop-warning-ink: #946600;
+  --zoop-warning-bg: #fff5d8;
+  --zoop-warning-border: #f3e3a8;
+  --zoop-info-ink: #1662a7;
+  --zoop-info-bg: #e8f3ff;
+  --zoop-info-border: #d5e8fa;
+  --zoop-neutral-ink: #55635f;
+  --zoop-neutral-bg: #f0f3f1;
+  --zoop-neutral-border: #e2e7e3;
+  --zoop-danger-ink: #b3261e;
+  --zoop-danger-bg: #fdebeb;
+  --zoop-danger-border: #f5c6c2;
+
+  /* Raios */
+  --zoop-radius-sm: 8px;
+  --zoop-radius-md: 12px;
+  --zoop-radius-lg: 16px;
+  --zoop-radius-xl: 24px;
+  --zoop-radius-pill: 999px;
+
+  /* Sombras */
+  --zoop-shadow: 0 18px 50px rgba(0, 48, 43, 0.09);
+  --zoop-shadow-soft: 0 8px 24px rgba(0, 48, 43, 0.07);
+  --zoop-shadow-focus: 0 0 0 3px rgba(93, 170, 42, 0.18);
+
+  /* Tipografia */
+  --zoop-font: "Plus Jakarta Sans Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --zoop-text-2xs: 0.6875rem;    /* 11px: só onde o espaço é fisicamente limitado (agenda, eixos de gráfico) */
+  --zoop-text-xs: 0.75rem;       /* 12px: piso de leitura */
+  --zoop-text-sm: 0.8125rem;
+  --zoop-text-base: 0.9375rem;
+  --zoop-text-lg: 1.125rem;
+  --zoop-text-xl: 1.5rem;
+  --zoop-heading-weight: 700;
+  --zoop-subheading-weight: 600;
+  --zoop-heading-tracking: -0.02em;
+}
