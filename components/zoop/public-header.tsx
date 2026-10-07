@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { MapPin, Menu, Search, UserRound, X } from "lucide-react";
 
-import { AppShell } from "./app-shell";
+import { AppShellPorPapel } from "./app-shell";
 import { AutocompleteInput } from "./autocomplete";
 import { dashboardPathFor, useAuth } from "@/lib/auth";
 
@@ -87,10 +87,8 @@ export function PublicHeader() {
  * do site; quem está logado continua no painel, com o menu lateral.
  */
 export function PublicShell({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated, isHydrated, user } = useAuth();
-  if (isHydrated && isAuthenticated) {
-    return <AppShell role={dashboardPathFor(user?.role) === "/tutor" ? "tutor" : "professional"}>{children}</AppShell>;
-  }
+  const { isAuthenticated, isHydrated } = useAuth();
+  if (isHydrated && isAuthenticated) return <AppShellPorPapel>{children}</AppShellPorPapel>;
   return (
     <div className="zoop-public-page">
       <PublicHeader />

@@ -3,12 +3,12 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowRight, CalendarDays, Check, ChevronLeft, ChevronRight, Clock, Mail, MapPin, Phone, ShieldCheck, Star } from "lucide-react";
+import { ArrowRight, CalendarDays, Check, ChevronLeft, ChevronRight, Clock, Mail, MapPin, MessageCircle, Phone, ShieldCheck, Star } from "lucide-react";
 
 import { MapaLocal, type Ponto } from "@/components/zoop/map";
 import { PublicShell } from "@/components/zoop/public-header";
 import { EmptyState, LoadingState, Modal, PersonAvatar, PetAvatar, StarRating, StatusPill, SuccessMark } from "@/components/zoop/ui";
-import { agendamentoService, petService, prestadorService } from "@/lib/services";
+import { agendamentoService, chatService, petService, prestadorService } from "@/lib/services";
 import { isoDay, isTaken, slotsFor } from "@/lib/agenda";
 import { useAuth } from "@/lib/auth";
 import { capitalize, errorMessage, formatPrestadorType, formatRating, formatShortDate, initialsOf, sameDay, splitServicos, toBackendDateTime } from "@/lib/format";
@@ -143,6 +143,19 @@ export default function ProfessionalProfilePage() {
     setBookingError("");
   }
 
+  async function abrirConversa() {
+    if (!isAuthenticated) {
+      router.push("/entrar");
+      return;
+    }
+    try {
+      const conversa = await chatService.iniciar(prestador!.id);
+      router.push(`/mensagens?c=${conversa.id}`);
+    } catch (err) {
+      setBookingError(errorMessage(err, "Não foi possível abrir a conversa."));
+    }
+  }
+
   async function confirmBooking() {
     setBookingError("");
     if (!isAuthenticated) {
@@ -243,6 +256,7 @@ export default function ProfessionalProfilePage() {
                 {prestador.horarioFuncionamento && <p><Clock /> {prestador.horarioFuncionamento}</p>}
                 {prestador.telefone && <p><Phone /> {prestador.telefone}</p>}
                 <p><Mail /> {prestador.email}</p>
+                {(!isAuthenticated || isTutor) && <button className="zoop-secondary-button zoop-profile-mensagem" type="button" onClick={abrirConversa}><MessageCircle /> Enviar mensagem</button>}
                 <hr />
                 <h3>Sobre</h3>
                 <p>{prestador.descricao || "Profissional da rede Zoop."}</p>

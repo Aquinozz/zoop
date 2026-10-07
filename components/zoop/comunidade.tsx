@@ -32,14 +32,17 @@ export function papelDe(autor: ComunidadeAutor) {
   return autor.equipe ? "Moderação" : autor.tipo ? formatPrestadorType(autor.tipo) : "Tutor(a)";
 }
 
-/** Foto de publicação: buscada com o token e exibida por um endereço `blob:` temporário. */
-export function FotoPrivada({ arquivo, alt }: { arquivo: string; alt: string }) {
+/**
+ * Foto protegida (publicação ou chat): buscada com o token e exibida por um endereço `blob:` temporário.
+ * `carregar` precisa ser uma função estável, como `chatService.midia`.
+ */
+export function FotoPrivada({ arquivo, alt, carregar = comunidadeService.midia }: { arquivo: string; alt: string; carregar?: (arquivo: string) => Promise<Blob> }) {
   const [url, setUrl] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelado = false;
     let objectUrl: string | undefined;
-    comunidadeService.midia(arquivo).then((blob) => {
+    carregar(arquivo).then((blob) => {
       if (cancelado) return;
       objectUrl = URL.createObjectURL(blob);
       setUrl(objectUrl);
@@ -48,7 +51,7 @@ export function FotoPrivada({ arquivo, alt }: { arquivo: string; alt: string }) 
       cancelado = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [arquivo]);
+  }, [arquivo, carregar]);
 
   // eslint-disable-next-line @next/next/no-img-element
   return url ? <img src={url} alt={alt} /> : <span className="zoop-post__foto-vazia" role="img" aria-label="Carregando foto" />;

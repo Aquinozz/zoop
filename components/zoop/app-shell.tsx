@@ -15,6 +15,7 @@ import {
   Home,
   LogOut,
   Menu,
+  MessageCircle,
   MessagesSquare,
   PawPrint,
   Search,
@@ -29,7 +30,7 @@ import { AutocompleteInput } from "./autocomplete";
 import { PersonAvatar } from "./ui";
 import { dashboardPathFor, useAuth } from "@/lib/auth";
 import { formatPrestadorType, initialsOf } from "@/lib/format";
-import { authService } from "@/lib/services";
+import { authService, chatService } from "@/lib/services";
 import type { TipoPrestador } from "@/lib/types";
 
 type Role = "tutor" | "professional";
@@ -46,6 +47,7 @@ const tutorNav = [
   { href: "/tutor/agendamentos", label: "Agendamentos", icon: CalendarDays },
   { href: "/servicos", label: "Explorar serviços", icon: Heart },
   { href: "/tutor/historico", label: "Histórico", icon: History },
+  { href: "/mensagens", label: "Mensagens", icon: MessageCircle },
   { href: "/comunidade", label: "Comunidade", icon: MessagesSquare },
 ];
 
@@ -56,8 +58,15 @@ const professionalNav = [
   { href: "/profissional/relatorios", label: "Relatórios", icon: ChartColumn },
   { href: "/profissional/servicos", label: "Perfil e serviços", icon: ClipboardList },
   { href: "/profissional/avaliacoes", label: "Avaliações", icon: Star },
+  { href: "/mensagens", label: "Mensagens", icon: MessageCircle },
   { href: "/comunidade", label: "Comunidade", icon: MessagesSquare },
 ];
+
+/** Painel das rotas comuns a tutores e profissionais: o menu lateral segue o papel de quem está logado. */
+export function AppShellPorPapel({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  return <AppShell role={dashboardPathFor(user?.role) === "/tutor" ? "tutor" : "professional"}>{children}</AppShell>;
+}
 
 export function AppShell({ role, children }: { role: Role; children: ReactNode }) {
   const pathname = usePathname();
@@ -68,6 +77,7 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
   const [notice, setNotice] = useState("");
   const [search, setSearch] = useState("");
   const [prestadorType, setPrestadorType] = useState<TipoPrestador | null>(null);
+  const [naoLidas, setNaoLidas] = useState(0);
   const nav = role === "tutor" ? tutorNav : professionalNav;
   const expectedPath = role === "tutor" ? "/tutor" : "/profissional";
   const allowed = !!user && dashboardPathFor(user.role) === expectedPath;
@@ -93,6 +103,24 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
       .catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isHydrated, isAuthenticated, allowed]);
+
+  // Selo de mensagens não lidas: consulta leve a cada 30 s, ao trocar de página e quando o chat avisa que leu.
+  useEffect(() => {
+    if (!isHydrated || !isAuthenticated || !allowed || user?.role === "ROLE_ADMIN") return;
+    let cancelado = false;
+    const consultar = () => {
+      if (document.hidden) return;
+      chatService.naoLidas().then((total) => { if (!cancelado) setNaoLidas(total); }).catch(() => undefined);
+    };
+    consultar();
+    const timer = window.setInterval(consultar, 30000);
+    window.addEventListener("zoop:chat-lido", consultar);
+    return () => {
+      cancelado = true;
+      window.clearInterval(timer);
+      window.removeEventListener("zoop:chat-lido", consultar);
+    };
+  }, [isHydrated, isAuthenticated, allowed, user?.role, pathname]);
 
   function showNotice(message: string) {
     setNotice(message);
@@ -189,6 +217,7 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
                 <Link className={active ? "is-active" : ""} href={href} key={href} onClick={() => setMenuOpen(false)}>
                   <Icon />
                   <span>{label}</span>
+                  {href === "/mensagens" && naoLidas > 0 && <b className="zoop-nav-badge" aria-label={`${naoLidas} não lidas`}>{naoLidas > 99 ? "99+" : naoLidas}</b>}
                 </Link>
               );
             })}

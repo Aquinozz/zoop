@@ -266,3 +266,21 @@ export interface ComunidadeDenuncia {
   fotos: string[];
   autor: ComunidadeAutor;
 }
+
+export interface ChatConversa {
+  id: number;
+  /** A outra pessoa da conversa. */
+  com: ComunidadeAutor;
+  previa?: string | null;
+  atualizadaEm: string;
+  naoLidas: number;
+}
+
+export interface ChatMensagem {
+  id: number;
+  texto?: string | null;
+  /** Nome do arquivo; o conteúdo vem de chatService.midia. */
+  foto?: string | null;
+  criadaEm: string;
+  minha: boolean;
+}

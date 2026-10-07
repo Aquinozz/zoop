@@ -58,8 +58,8 @@ public class SecurityConfiguration {
                         .requestMatchers("/h2-console/**").hasRole("ADMIN")
                         .requestMatchers("/swagger-ui/**").hasRole("ADMIN")
                         .requestMatchers("/v3/api-docs/**").hasRole("ADMIN")
-                        // Fotos da comunidade só saem por /comunidade/midia, com login.
-                        .requestMatchers("/uploads/comunidade/**").denyAll()
+                        // Fotos da comunidade e do chat só saem pelas rotas /midia, com login.
+                        .requestMatchers("/uploads/comunidade/**", "/uploads/chat/**").denyAll()
                         .requestMatchers("/uploads/**").permitAll()
 
                         .requestMatchers(HttpMethod.POST, "/auth/**").permitAll()
@@ -88,6 +88,9 @@ public class SecurityConfiguration {
                         .requestMatchers("/dados/**").hasRole("ADMIN")
 
                         .requestMatchers("/comunidade/moderacao/**").hasRole("ADMIN")
+
+                        .requestMatchers(HttpMethod.POST, "/chat/conversas").hasRole("TUTOR")
+                        .requestMatchers("/chat/**").hasAnyRole("TUTOR", "PROFISSIONAL")
 
                         .anyRequest().authenticated()
                 )

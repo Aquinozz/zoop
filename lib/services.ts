@@ -17,6 +17,8 @@ import type {
   ReviewRequestDto,
   ReviewResponseDto,
   TokenResponseDto,
+  ChatConversa,
+  ChatMensagem,
   ComunidadeComentario,
   ComunidadeDenuncia,
   ComunidadePerfil,
@@ -189,4 +191,21 @@ export const comunidadeService = {
   /** As fotos exigem o token, então não podem ser usadas direto em `<img src>`. */
   midia: (arquivo: string) =>
     api.get<Blob>(`/comunidade/midia/${arquivo}`, { responseType: "blob" }).then((r) => r.data),
+};
+
+export const chatService = {
+  conversas: () => api.get<ChatConversa[]>("/chat/conversas").then((r) => r.data),
+  /** Abre a conversa do tutor com o profissional, ou devolve a que já existe. */
+  iniciar: (prestadorId: number) => api.post<ChatConversa>("/chat/conversas", { prestadorId }).then((r) => r.data),
+  /** Com `depoisDe`, só as mensagens mais novas que essa. Ler marca a conversa como lida. */
+  mensagens: (conversaId: number, depoisDe?: number) =>
+    api.get<ChatMensagem[]>(`/chat/conversas/${conversaId}/mensagens`, { params: { depoisDe } }).then((r) => r.data),
+  enviar: (conversaId: number, texto: string, foto?: File | null) => {
+    const form = new FormData();
+    if (texto) form.append("texto", texto);
+    if (foto) form.append("foto", foto);
+    return api.post<ChatMensagem>(`/chat/conversas/${conversaId}/mensagens`, form).then((r) => r.data);
+  },
+  naoLidas: () => api.get<{ total: number }>("/chat/nao-lidas").then((r) => r.data.total),
+  midia: (arquivo: string) => api.get<Blob>(`/chat/midia/${arquivo}`, { responseType: "blob" }).then((r) => r.data),
 };
