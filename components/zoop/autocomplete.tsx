@@ -19,13 +19,15 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | 
    * Profissionais sempre abrem o perfil.
    */
   onPick?: (suggestion: Suggestion) => void;
+  /** Fonte própria de sugestões, no lugar da busca do Zoop. Precisa ser uma função estável. */
+  source?: (term: string) => Promise<Suggestion[]>;
 };
 
 /**
  * Input com sugestões a partir de 3 caracteres. O elemento pai precisa ter
  * `position: relative` (a lista abre alinhada à largura dele).
  */
-export function AutocompleteInput({ value, onValueChange, kind = "search", onPick, className = "", onKeyDown, onFocus, onBlur, ...inputProps }: Props) {
+export function AutocompleteInput({ value, onValueChange, kind = "search", onPick, source, className = "", onKeyDown, onFocus, onBlur, ...inputProps }: Props) {
   const router = useRouter();
   const listId = useId();
   const [result, setResult] = useState<{ term: string; items: Suggestion[] }>({ term: "", items: [] });
@@ -40,7 +42,7 @@ export function AutocompleteInput({ value, onValueChange, kind = "search", onPic
     if (!hasMinimum) return;
     let cancelled = false;
     const timer = window.setTimeout(() => {
-      fetchSuggestions(value, kind)
+      (source ? source(value) : fetchSuggestions(value, kind))
         .then((items) => { if (!cancelled) setResult({ term: value, items }); })
         .catch(() => { if (!cancelled) setResult({ term: value, items: [] }); });
     }, DEBOUNCE_MS);
@@ -48,7 +50,7 @@ export function AutocompleteInput({ value, onValueChange, kind = "search", onPic
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [hasMinimum, kind, value]);
+  }, [hasMinimum, kind, source, value]);
 
   const suggestions = useMemo(() => (hasMinimum ? result.items : []), [hasMinimum, result]);
   const visible = open && hasMinimum && suggestions.length > 0;

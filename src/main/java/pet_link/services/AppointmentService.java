@@ -122,6 +122,10 @@ public class AppointmentService {
         appointment.setServico(dto.getServico());
         appointment.setAtendimentoDomiciliar(domiciliar);
         appointment.setEnderecoAtendimento(endereco);
+        if (domiciliar) {
+            appointment.setLatitudeAtendimento(dto.getLatitudeAtendimento());
+            appointment.setLongitudeAtendimento(dto.getLongitudeAtendimento());
+        }
 
         AppointmentModel salvo = repository.save(appointment);
         log.info("Agendamento criado com sucesso. ID: {}", salvo.getId());
@@ -218,6 +222,13 @@ public class AppointmentService {
             }
             appointment.setAtendimentoDomiciliar(domiciliar);
             appointment.setEnderecoAtendimento(endereco);
+            if (!domiciliar) {
+                appointment.setLatitudeAtendimento(null);
+                appointment.setLongitudeAtendimento(null);
+            } else if (dto.getLatitudeAtendimento() != null && dto.getLongitudeAtendimento() != null) {
+                appointment.setLatitudeAtendimento(dto.getLatitudeAtendimento());
+                appointment.setLongitudeAtendimento(dto.getLongitudeAtendimento());
+            }
         } else if (dto.getEnderecoAtendimento() != null) {
             appointment.setEnderecoAtendimento(dto.getEnderecoAtendimento());
         }
@@ -300,6 +311,8 @@ public class AppointmentService {
         response.setServico(model.getServico());
         response.setAtendimentoDomiciliar(Boolean.TRUE.equals(model.getAtendimentoDomiciliar()));
         response.setEnderecoAtendimento(model.getEnderecoAtendimento());
+        response.setLatitudeAtendimento(model.getLatitudeAtendimento());
+        response.setLongitudeAtendimento(model.getLongitudeAtendimento());
 
         if (model.getTutor() != null) {
             response.setTutor(new TutorResponseDTO(model.getTutor()));

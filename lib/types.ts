@@ -111,6 +111,8 @@ export interface AgendamentoRequestDto {
   servico?: string;
   atendimentoDomiciliar?: boolean;
   enderecoAtendimento?: string;
+  latitudeAtendimento?: number;
+  longitudeAtendimento?: number;
 }
 
 export interface AgendamentoResponseDto {
@@ -120,6 +122,8 @@ export interface AgendamentoResponseDto {
   servico?: string;
   atendimentoDomiciliar?: boolean;
   enderecoAtendimento?: string;
+  latitudeAtendimento?: number | null;
+  longitudeAtendimento?: number | null;
   tutor: TutorResponseDto;
   pet: PetResponseDto;
   prestador: PrestadorResponseDto;

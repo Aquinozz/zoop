@@ -190,6 +190,8 @@ class AppointmentServiceTest {
         AppointmentRequestDTO dto = dto(pet.getId(), prestador.getId(), tutor.getId());
         dto.setAtendimentoDomiciliar(true);
         dto.setEnderecoAtendimento("Rua das Flores, 123 - Centro");
+        dto.setLatitudeAtendimento(-12.9714);
+        dto.setLongitudeAtendimento(-38.5014);
 
         when(userRepository.findByEmail(tutor.getEmail())).thenReturn(Optional.of(tutor));
         when(userRepository.findById(prestador.getId())).thenReturn(Optional.of(prestador));
@@ -200,6 +202,8 @@ class AppointmentServiceTest {
 
         assertThat(result.getAtendimentoDomiciliar()).isTrue();
         assertThat(result.getEnderecoAtendimento()).isEqualTo("Rua das Flores, 123 - Centro");
+        assertThat(result.getLatitudeAtendimento()).isEqualTo(-12.9714);
+        assertThat(result.getLongitudeAtendimento()).isEqualTo(-38.5014);
     }
 
     @Test

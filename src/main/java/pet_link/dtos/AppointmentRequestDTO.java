@@ -26,6 +26,10 @@ public class AppointmentRequestDTO {
     private Boolean atendimentoDomiciliar;
 
     private String enderecoAtendimento;
+
+    private Double latitudeAtendimento;
+    private Double longitudeAtendimento;
+
     @NotNull
     @Schema(
             example = "20/06/2026 15:30:00",

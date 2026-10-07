@@ -14,7 +14,7 @@ export type Suggestion =
   | { type: "prestador"; id: number; label: string; detail: string; href: string }
   | { type: "categoria"; label: string; detail: string; href: string }
   | { type: "servico"; label: string; detail: string; href: string }
-  | { type: "local"; label: string; detail: string; href: string };
+  | { type: "local"; label: string; detail: string; href: string; ponto?: { lat: number; lng: number } };
 
 let locaisCache: { at: number; data: Promise<LocalDto[]> } | null = null;
 

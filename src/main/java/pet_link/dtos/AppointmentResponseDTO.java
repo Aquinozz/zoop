@@ -16,6 +16,8 @@ public class AppointmentResponseDTO {
     private String servico;
     private Boolean atendimentoDomiciliar;
     private String enderecoAtendimento;
+    private Double latitudeAtendimento;
+    private Double longitudeAtendimento;
     private TutorResponseDTO tutor;
     private PetResponseDTO pet;
     private PrestadorResponseDTO prestador;

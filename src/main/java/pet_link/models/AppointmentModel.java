@@ -39,4 +39,8 @@ public class AppointmentModel {
 
     @Column(length = 300)
     private String enderecoAtendimento;
+
+    /** Ponto marcado no mapa pelo tutor para o atendimento domiciliar. */
+    private Double latitudeAtendimento;
+    private Double longitudeAtendimento;
 }

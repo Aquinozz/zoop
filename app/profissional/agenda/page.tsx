@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { CalendarDays, Check, CheckCheck, ChevronLeft, ChevronRight, Home, MapPin, Stethoscope, X } from "lucide-react";
 
 import { useZoopNotice } from "@/components/zoop/app-shell";
+import { MapaLocal } from "@/components/zoop/map";
 import { EmptyState, ErrorState, LoadingState, Modal, PageIntro, PersonAvatar, PetAvatar, StatusPill } from "@/components/zoop/ui";
 import { isoDay } from "@/lib/agenda";
 import { agendamentoService } from "@/lib/services";
@@ -221,6 +222,12 @@ export default function ProfessionalAgenda() {
                     <small>{selected.atendimentoDomiciliar ? "Atendimento domiciliar" : "Atendimento presencial"}</small>
                   </span>
                 </p>
+                {selected.atendimentoDomiciliar && selected.latitudeAtendimento != null && selected.longitudeAtendimento != null && (
+                  <div className="zoop-booking-map">
+                    <MapaLocal value={{ lat: selected.latitudeAtendimento, lng: selected.longitudeAtendimento }} />
+                    <a className="zoop-text-button" href={`https://www.google.com/maps/dir/?api=1&destination=${selected.latitudeAtendimento},${selected.longitudeAtendimento}`} target="_blank" rel="noreferrer"><MapPin /> Abrir rota no Google Maps</a>
+                  </div>
+                )}
               </div>
               <StatusPill tone={statusTone(selected.status)}>{statusLabel(selected.status)}</StatusPill>
               {actionsFor[selected.status].length > 0 ? (

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowRight, CalendarDays, Check, ChevronLeft, ChevronRight, Clock, Mail, MapPin, Phone, ShieldCheck, Star } from "lucide-react";
 
+import { MapaLocal, type Ponto } from "@/components/zoop/map";
 import { PublicHeader } from "@/components/zoop/public-header";
 import { EmptyState, LoadingState, Modal, PersonAvatar, PetAvatar, StarRating, StatusPill, SuccessMark } from "@/components/zoop/ui";
 import { agendamentoService, petService, prestadorService } from "@/lib/services";
@@ -40,6 +41,7 @@ export default function ProfessionalProfilePage() {
   const [time, setTime] = useState("");
   const [domiciliar, setDomiciliar] = useState(false);
   const [endereco, setEndereco] = useState("");
+  const [ponto, setPonto] = useState<Ponto | null>(null);
   const [confirmed, setConfirmed] = useState<Date | null>(null);
   const [bookingError, setBookingError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -160,6 +162,10 @@ export default function ProfessionalProfilePage() {
       setBookingError("Escolha o dia e o horário do atendimento.");
       return;
     }
+    if (domiciliar && !ponto) {
+      setBookingError("Escolha o endereço nas sugestões ou marque o local no mapa.");
+      return;
+    }
     if (domiciliar && !endereco.trim()) {
       setBookingError("Informe o endereço para o atendimento domiciliar.");
       return;
@@ -177,6 +183,8 @@ export default function ProfessionalProfilePage() {
         servico: servico || undefined,
         atendimentoDomiciliar: domiciliar,
         enderecoAtendimento: domiciliar ? endereco.trim() : undefined,
+        latitudeAtendimento: domiciliar ? ponto?.lat : undefined,
+        longitudeAtendimento: domiciliar ? ponto?.lng : undefined,
       });
       setConfirmed(dataHora);
       setTime("");
@@ -329,7 +337,9 @@ export default function ProfessionalProfilePage() {
             )}
             <label className="zoop-booking-check"><input type="checkbox" checked={domiciliar} onChange={(event) => setDomiciliar(event.target.checked)} /> Atendimento domiciliar</label>
             {domiciliar && (
-              <label><span>Endereço do atendimento</span><input className="zoop-booking-input" value={endereco} onChange={(event) => setEndereco(event.target.value)} placeholder="Rua, número, bairro" /></label>
+              <div className="zoop-booking-map">
+                <MapaLocal value={ponto} onChange={(novo) => { setPonto(novo); setBookingError(""); }} endereco={endereco} onEndereco={setEndereco} center={prestador.latitude != null && prestador.longitude != null ? { lat: prestador.latitude, lng: prestador.longitude } : null} />
+              </div>
             )}
             {bookingError && <p className="zoop-auth-error" role="alert">{bookingError}</p>}
             {isHydrated && isAuthenticated && !isTutor ? (

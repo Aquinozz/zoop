@@ -5,6 +5,7 @@ import Link from "next/link";
 import { CalendarDays, ChevronLeft, ChevronRight, Home, MapPin, Pencil, Plus, Stethoscope, Trash2, X } from "lucide-react";
 
 import { useZoopNotice } from "@/components/zoop/app-shell";
+import { MapaLocal, type Ponto } from "@/components/zoop/map";
 import { EmptyState, ErrorState, LoadingState, Modal, PageIntro, PetAvatar, StatusPill } from "@/components/zoop/ui";
 import { agendamentoService, petService } from "@/lib/services";
 import {
@@ -287,6 +288,11 @@ function RescheduleModal({
   const [petId, setPetId] = useState(appointment.pet?.id ?? pets[0]?.id);
   const [domiciliar, setDomiciliar] = useState(!!appointment.atendimentoDomiciliar);
   const [endereco, setEndereco] = useState(appointment.enderecoAtendimento ?? "");
+  const [ponto, setPonto] = useState<Ponto | null>(
+    appointment.latitudeAtendimento != null && appointment.longitudeAtendimento != null
+      ? { lat: appointment.latitudeAtendimento, lng: appointment.longitudeAtendimento }
+      : null,
+  );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [minDate] = useState(() => {
@@ -304,6 +310,10 @@ function RescheduleModal({
       setError("Escolha uma data e horário no futuro.");
       return;
     }
+    if (domiciliar && !ponto) {
+      setError("Escolha o endereço nas sugestões ou marque o local no mapa.");
+      return;
+    }
     if (domiciliar && !endereco.trim()) {
       setError("Informe o endereço para o atendimento domiciliar.");
       return;
@@ -315,6 +325,8 @@ function RescheduleModal({
         petId,
         atendimentoDomiciliar: domiciliar,
         enderecoAtendimento: domiciliar ? endereco.trim() : "",
+        latitudeAtendimento: domiciliar ? ponto?.lat : undefined,
+        longitudeAtendimento: domiciliar ? ponto?.lng : undefined,
       });
       onSaved();
     } catch (err) {
@@ -334,7 +346,7 @@ function RescheduleModal({
           <label className="is-wide"><span>Pet</span><select value={petId} onChange={(event) => setPetId(Number(event.target.value))}>{pets.map((pet) => <option key={pet.id} value={pet.id}>{pet.nome}</option>)}</select></label>
         )}
         <label className="zoop-check-row is-wide"><input type="checkbox" checked={domiciliar} onChange={(event) => setDomiciliar(event.target.checked)} /> Atendimento domiciliar</label>
-        {domiciliar && <label className="is-wide"><span>Endereço</span><input value={endereco} onChange={(event) => setEndereco(event.target.value)} placeholder="Rua, número, bairro" /></label>}
+        {domiciliar && <div className="zoop-booking-map is-wide"><MapaLocal value={ponto} onChange={(novo) => { setPonto(novo); setError(""); }} endereco={endereco} onEndereco={setEndereco} center={appointment.prestador.latitude != null && appointment.prestador.longitude != null ? { lat: appointment.prestador.latitude, lng: appointment.prestador.longitude } : null} /></div>}
         {error && <p className="zoop-auth-error is-wide" role="alert">{error}</p>}
         <div className="zoop-modal-actions is-wide">
           <button className="zoop-secondary-button" type="button" onClick={onClose}>Voltar</button>
