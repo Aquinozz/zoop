@@ -109,6 +109,25 @@ a {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Botão base das páginas públicas; as regras fora da camada (.login-button, .hero-buttons button...) o ajustam. */
+@layer components {
+  .btn {
+    @apply inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium whitespace-nowrap text-primary-foreground transition-all hover:bg-primary/90 focus-visible:ring-[3px] focus-visible:ring-ring/50 has-[>svg]:px-3;
+  }
+
+  .btn svg {
+    @apply pointer-events-none size-4 shrink-0;
+  }
+
+  .btn--lg {
+    @apply h-10 px-6 py-0;
+  }
+
+  .btn--outline {
+    @apply border shadow-xs;
+  }
+}
+
 button {
   -webkit-user-select: none;
   user-select: none;
@@ -342,6 +361,7 @@ main {
 }
 
 .hero-eyebrow {
+  @apply inline-flex w-fit shrink-0 items-center justify-center overflow-hidden rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap;
   margin-bottom: 14px;
   color: var(--zoop-success-ink);
   background: var(--zoop-lime-soft);
@@ -381,12 +401,6 @@ main {
   padding-inline: 24px;
   border-radius: var(--zoop-radius-md);
   font-weight: 700;
-}
-
-.hero-buttons button[data-variant="outline"] {
-  color: var(--zoop-forest-dark);
-  border: 2px solid var(--zoop-forest-dark);
-  background: rgba(255, 255, 255, 0.82);
 }
 
 .hero-pets {
@@ -645,13 +659,6 @@ main {
   flex-direction: column;
   align-items: flex-end;
   line-height: 1.1;
-}
-
-.professional-meta [data-slot="badge"] {
-  margin-bottom: 6px;
-  color: #315f1a;
-  background: var(--zoop-success-border);
-  font-size: var(--zoop-text-xs);
 }
 
 .professional-meta small {
@@ -976,9 +983,6 @@ footer {
     gap: 5px;
   }
 
-  .professional-meta [data-slot="badge"] {
-    margin: 0 6px 0 0;
-  }
 
   .care-message {
     display: block;

@@ -139,22 +139,6 @@ class PrestadorControllerTest {
     }
 
     @Test
-    void backfillCoords_tutor_retorna403() throws Exception {
-        mockMvc.perform(post("/prestadores/backfill-coords")
-                        .headers(auth("tutor@email.com", "ROLE_TUTOR")))
-                .andExpect(status().isForbidden());
-    }
-
-    @Test
-    void backfillCoords_admin_retorna200() throws Exception {
-        when(prestadorService.backfillCoords()).thenReturn(0);
-
-        mockMvc.perform(post("/prestadores/backfill-coords")
-                        .headers(auth("admin@email.com", "ROLE_ADMIN")))
-                .andExpect(status().isOk());
-    }
-
-    @Test
     void horariosOcupados_ehPublicoERetornaLista() throws Exception {
         when(appointmentService.horariosOcupados(1L, java.time.LocalDate.of(2026, 10, 12))).thenReturn(java.util.List.of("09:00", "14:30"));
 

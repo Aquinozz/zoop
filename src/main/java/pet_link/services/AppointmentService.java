@@ -12,7 +12,6 @@ import pet_link.exceptions.ForbiddenException;
 import pet_link.exceptions.ResourceNotFoundException;
 import pet_link.models.*;
 import pet_link.repositories.*;
-import pet_link.utils.DataUtils;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -102,7 +101,7 @@ public class AppointmentService {
             throw new ForbiddenException("O pet informado não pertence à sua conta.");
         }
 
-        if (!DataUtils.isFuture(dto.getDataHora())) {
+        if (dto.getDataHora() == null || !dto.getDataHora().isAfter(LocalDateTime.now())) {
             throw new BadRequestException("A data do agendamento deve ser uma data futura.");
         }
 
@@ -183,7 +182,7 @@ public class AppointmentService {
         }
 
         if (dto.getDataHora() != null) {
-            if (!DataUtils.isFuture(dto.getDataHora())) {
+            if (!dto.getDataHora().isAfter(LocalDateTime.now())) {
                 throw new BadRequestException("A nova data do agendamento deve ser uma data futura.");
             }
             appointment.setDataHora(dto.getDataHora());

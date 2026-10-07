@@ -7,8 +7,6 @@ import { useRouter } from "next/navigation";
 import { ChevronRight, MapPin, PawPrint, Search, Star } from "lucide-react";
 
 import { PublicHeader } from "@/components/zoop/public-header";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { AutocompleteInput } from "@/components/zoop/autocomplete";
 import { dashboardPathFor, useAuth } from "@/lib/auth";
 import { serviceCategories } from "@/lib/categories";
@@ -43,14 +41,14 @@ export default function Home() {
       <main>
         <section className="hero page-width" id="inicio">
           <div className="hero-copy">
-            <Badge className="hero-eyebrow">Cuidado completo para o seu pet</Badge>
+            <span className="hero-eyebrow">Cuidado completo para o seu pet</span>
             <h1>
               Conectando quem <strong>ama</strong>,<br />
               com quem <strong>cuida.</strong>
             </h1>
             <p>Serviços e profissionais para cuidar do seu pet em um só lugar.</p>
             <div className="hero-buttons">
-              <Button size="lg" onClick={() => router.push("/servicos")}>Encontrar profissionais</Button>
+              <button type="button" className="btn btn--lg" onClick={() => router.push("/servicos")}>Encontrar profissionais</button>
             </div>
           </div>
           <div className="hero-pets" role="img" aria-label="Cachorro e gato juntos">
@@ -87,7 +85,7 @@ export default function Home() {
                 <span>Localização</span>
                 <div className="finder-input"><MapPin /><AutocompleteInput kind="location" value={location} onValueChange={setLocation} onPick={() => undefined} placeholder="Cidade ou bairro" aria-label="Cidade ou bairro" /></div>
               </label>
-              <Button type="submit">Buscar</Button>
+              <button type="submit" className="btn">Buscar</button>
             </form>
 
             <div className="professional-list">
@@ -122,7 +120,7 @@ export default function Home() {
             <h2>Uma rede de confiança para cada fase da vida do seu pet.</h2>
             <p>Descubra profissionais, serviços e conteúdos selecionados para tornar o cuidado mais simples e seguro.</p>
           </div>
-          <Button variant="outline" onClick={() => router.push(isAuthenticated ? dashboardPath : "/cadastro")}>{isAuthenticated ? "Ir para minha conta" : "Criar conta grátis"} <ChevronRight /></Button>
+          <button type="button" className="btn btn--outline" onClick={() => router.push(isAuthenticated ? dashboardPath : "/cadastro")}>{isAuthenticated ? "Ir para minha conta" : "Criar conta grátis"} <ChevronRight /></button>
         </section>
       </main>
 

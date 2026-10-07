@@ -6,7 +6,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { MapPin, Menu, Search, UserRound, X } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
 import { AutocompleteInput } from "./autocomplete";
 import { dashboardPathFor, useAuth } from "@/lib/auth";
 
@@ -77,9 +76,9 @@ export function PublicHeader() {
             </Link>
           ))}
         </nav>
-        <Button className="login-button" onClick={() => router.push(accountPath)}>
+        <button type="button" className="btn login-button" onClick={() => router.push(accountPath)}>
           {isAuthenticated ? "Minha conta" : "Entrar"}
-        </Button>
+        </button>
       </div>
     </header>
   );

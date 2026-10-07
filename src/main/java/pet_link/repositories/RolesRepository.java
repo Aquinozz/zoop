@@ -10,6 +10,4 @@ public interface RolesRepository extends JpaRepository<RolesEntity, Long> {
 
 
     Optional<RolesEntity> findByNome(String nome);
-
-    boolean existsByNome(String nome);
 }

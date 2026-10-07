@@ -4,7 +4,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import pet_link.enums.PrestadorType;
 import pet_link.models.PrestadorModel;
 
 import java.util.List;
@@ -19,28 +18,6 @@ public interface PrestadorRepository extends JpaRepository<PrestadorModel, Long>
         """)
     List<Object[]> findLocaisDistintos();
 
-
-    List<PrestadorModel> findByCidadeIgnoreCase(String cidade);
-
-    List<PrestadorModel> findByCidadeIgnoreCaseAndBairroIgnoreCase(
-            String cidade,
-            String bairro
-    );
-
-    List<PrestadorModel> findByType(PrestadorType type);
-
-    List<PrestadorModel> findByCidadeIgnoreCaseAndType(
-            String cidade,
-            PrestadorType type
-    );
-
-    List<PrestadorModel> findByCidadeIgnoreCaseAndBairroIgnoreCaseAndType(
-            String cidade,
-            String bairro,
-            PrestadorType type
-    );
-
-    List<PrestadorModel> findByLatitudeIsNull();
 
     @Query("""
         select p from PrestadorModel p

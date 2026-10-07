@@ -1,15 +1,9 @@
 import vinext from "vinext";
 import { defineConfig } from "vite";
-import { sites } from "./build/sites-vite-plugin";
-
-// macOS Seatbelt blocks FSEvents, so previews need polling for HMR.
-const isSeatbeltSandbox = process.env.SANDBOX === "seatbelt";
 
 const localBindingConfig = {
   main: "./worker/index.ts",
   compatibility_flags: ["nodejs_compat"],
-  d1_databases: [],
-  r2_buckets: [],
 };
 
 export default defineConfig(async () => {
@@ -27,7 +21,6 @@ export default defineConfig(async () => {
   return {
     server: {
       host: "0.0.0.0",
-      allowedHosts: ["terminal.local"],
       proxy: {
         "/api": {
           target: apiTarget,
@@ -39,13 +32,9 @@ export default defineConfig(async () => {
           changeOrigin: true,
         },
       },
-      ...(isSeatbeltSandbox
-        ? { watch: { useFsEvents: false, usePolling: true } }
-        : {}),
     },
     plugins: [
       vinext(),
-      sites(),
       cloudflare({
         viteEnvironment: { name: "rsc", childEnvironments: ["ssr"] },
         inspectorPort: false,

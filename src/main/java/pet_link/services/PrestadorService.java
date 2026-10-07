@@ -274,30 +274,6 @@ public class PrestadorService {
                 .toList();
     }
 
-    @Transactional
-    public int backfillCoords() {
-        log.info("Iniciando backfill de coordenadas para prestadores sem geolocalização");
-        List<PrestadorModel> semCoords = prestadorRepository.findByLatitudeIsNull();
-        log.info("Encontrados {} prestadores sem coordenadas", semCoords.size());
-        int atualizados = 0;
-
-        for (PrestadorModel p : semCoords) {
-            Optional<double[]> coords = geocodingService.geocode(p.getCidade(), p.getBairro());
-            if (coords.isPresent()) {
-                p.setLatitude(coords.get()[0]);
-                p.setLongitude(coords.get()[1]);
-                prestadorRepository.save(p);
-                atualizados++;
-                log.debug("Coordenadas atualizadas para prestador {}: lat={} lng={}", p.getId(), coords.get()[0], coords.get()[1]);
-            } else {
-                log.warn("Não foi possível geocodificar prestador {} (cidade={}, bairro={})", p.getId(), p.getCidade(), p.getBairro());
-            }
-        }
-
-        log.info("Backfill concluído. {} prestadores atualizados", atualizados);
-        return atualizados;
-    }
-
     private void geocodePrestador(PrestadorModel prestador, String cidade, String bairro,
                                    Double latitude, Double longitude) {
         if (latitude != null && longitude != null) {

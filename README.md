@@ -56,8 +56,7 @@ zoop/
 │   └── styles/                  # Estilos do app por área, importados em ordem por experience.css;
 │                                #   00-tokens.css concentra cores, raios, sombras e tipografia
 ├── components/
-│   ├── zoop/                    # Componentes do app (shell, header, autocomplete, editor de fotos, UI)
-│   └── ui/                      # Componentes shadcn/ui em uso (button, badge)
+│   └── zoop/                    # Componentes do app (shell, header, autocomplete, editor de fotos, UI)
 ├── lib/                         # api, auth, token, services, types, format, agenda, categories, search-index
 ├── src/main/java/pet_link/      # Backend Spring Boot
 │   ├── config/                  # Segurança, JWT, Swagger, carga inicial de dados
@@ -68,7 +67,7 @@ zoop/
 │   ├── repositories/            # Repositórios Spring Data JPA e filtros da busca
 │   ├── enums/                   # UserRole, PrestadorType, AppointmentStatus
 │   ├── exceptions/              # GlobalExceptionHandler + exceções personalizadas
-│   └── utils/                   # DataUtils, ImagemUpload (validação de uploads)
+│   └── utils/                   # ImagemUpload (validação de uploads)
 ├── src/test/                    # Testes do backend (JUnit + Mockito)
 ├── tests/                       # Testes do frontend (node --test): formatação, agenda, token, busca e render das páginas
 ├── render/                      # nginx.conf e entrypoint.sh (Render/Docker)

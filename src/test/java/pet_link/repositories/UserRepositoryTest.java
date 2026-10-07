@@ -14,8 +14,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest(properties = {
-        "spring.jpa.database-platform=org.hibernate.dialect.H2Dialect",
-        "spring.flyway.enabled=false"
+        "spring.jpa.database-platform=org.hibernate.dialect.H2Dialect"
 })
 class UserRepositoryTest {
 

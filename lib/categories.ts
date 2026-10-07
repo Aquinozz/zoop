@@ -18,7 +18,3 @@ export const serviceCategories: ServiceCategory[] = [
   { slug: "cuidador", label: "Cuidador de pets", icon: Dog, types: ["PET_SITTER"] },
   { slug: "hospedagem", label: "Hospedagem", icon: Home, types: ["CRECHE_PET"] },
 ];
-
-export function categoryForType(type?: string | null): ServiceCategory | undefined {
-  return serviceCategories.find((category) => category.types.includes(type as TipoPrestador));
-}

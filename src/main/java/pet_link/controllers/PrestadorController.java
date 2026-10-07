@@ -30,7 +30,6 @@ import pet_link.services.ReviewService;
 import pet_link.services.PrestadorService;
 
 import java.util.List;
-import java.util.Map;
 
 @Tag(name = "Prestadores", description = "Endpoints relacionados ao gerenciamento de profissionais e clínicas")
 @RestController
@@ -137,18 +136,6 @@ public class PrestadorController {
             @Parameter(description = "Dia no formato ISO", example = "2026-10-12")
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate data) {
         return ResponseEntity.ok(appointmentService.horariosOcupados(id, data));
-    }
-
-    @PostMapping("/backfill-coords")
-    @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Backfill coordenadas de prestadores sem latitude/longitude",
-            description = "Varre todos os prestadores com latitude nula e geocodifica cidade+bairro via Nominatim")
-    public ResponseEntity<Map<String, Object>> backfillCoords() {
-        int atualizados = service.backfillCoords();
-        return ResponseEntity.ok(Map.of(
-                "atualizados", atualizados,
-                "mensagem", atualizados + " prestador(es) atualizado(s) com coordenadas"
-        ));
     }
 
     @PatchMapping("/meu-perfil")
