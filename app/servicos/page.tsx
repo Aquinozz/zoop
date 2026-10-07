@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { LocateFixed, MapPin, Search, SlidersHorizontal, Star, X } from "lucide-react";
 
 import { AutocompleteInput } from "@/components/zoop/autocomplete";
-import { PublicHeader } from "@/components/zoop/public-header";
+import { PublicShell } from "@/components/zoop/public-header";
 import { EmptyState, ErrorState, LoadingState, PersonAvatar } from "@/components/zoop/ui";
 import { prestadorService } from "@/lib/services";
 import { serviceCategories } from "@/lib/categories";
@@ -204,7 +204,7 @@ function ServicesContent() {
   }
 
   return (
-    <main className="zoop-discovery zoop-stagger">
+    <div className="zoop-discovery zoop-stagger">
       <header className="zoop-discovery__intro zoop-reveal">
         <div><span className="zoop-eyebrow">Rede verificada</span><h1>Encontre o cuidado <strong>ideal</strong></h1><p>Profissionais e serviços para o seu pet.</p></div>
         <form onSubmit={(event) => event.preventDefault()} role="search">
@@ -301,17 +301,16 @@ function ServicesContent() {
           )}
         </section>
       </div>
-    </main>
+    </div>
   );
 }
 
 export default function ServicesPage() {
   return (
-    <div className="zoop-public-page">
-      <PublicHeader />
+    <PublicShell>
       <Suspense fallback={<LoadingState />}>
         <ServicesContent />
       </Suspense>
-    </div>
+    </PublicShell>
   );
 }

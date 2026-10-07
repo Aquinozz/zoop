@@ -137,6 +137,9 @@
   margin-inline: auto;
   padding: 30px 0 70px;
 }
+/* Dentro do painel logado quem dá as margens é o .zoop-app-main. */
+.zoop-app-main .zoop-discovery,
+.zoop-app-main .zoop-profile-page { width: auto; padding: 0; }
 
 .zoop-discovery__intro {
   display: flex;
@@ -170,7 +173,7 @@
 .zoop-discovery-filters fieldset button.is-active { color: var(--zoop-lime-ink); background: var(--zoop-success-bg); border-color: var(--zoop-border-lime); }
 .zoop-discovery-filters fieldset button svg { width: 14px; height: 14px; color: var(--zoop-gold); }
 
-.zoop-discovery-results { min-width: 0; }
+.zoop-discovery-results { min-width: 0; container-type: inline-size; }
 
 .zoop-results-heading { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin: 20px 0 11px; }
 .zoop-results-heading h2 { margin: 0; font-size: 1.15rem; }
@@ -193,6 +196,17 @@
 .zoop-result-card__price { display: grid; justify-items: end; gap: 4px; }
 .zoop-result-card__price > strong { font-size: 1.28rem; }
 .zoop-result-card__price .zoop-primary-button { width: 100%; min-height: 38px; margin-top: 5px; }
+/* Pela largura da lista, não da tela: com o menu lateral do painel sobra menos espaço para o cartão. */
+@container (max-width: 860px) {
+  .zoop-result-card { grid-template-columns: 64px minmax(160px, 1fr) minmax(150px, .8fr) 125px; }
+  .zoop-result-card__schedule { display: none; }
+}
+@container (max-width: 620px) {
+  .zoop-result-card { grid-template-columns: 54px 1fr; }
+  .zoop-specialty-list, .zoop-result-card__price { grid-column: 2; }
+  .zoop-result-card__price { justify-items: start; }
+  .zoop-result-card__price .zoop-primary-button { width: auto; }
+}
 
 .zoop-breadcrumb { display: flex; align-items: center; gap: 7px; margin-bottom: 18px; color: var(--zoop-muted); font-size: .76rem; }
 .zoop-breadcrumb a { color: var(--zoop-forest); text-decoration: none; font-weight: 700; }

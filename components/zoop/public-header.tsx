@@ -6,15 +6,13 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { MapPin, Menu, Search, UserRound, X } from "lucide-react";
 
+import { AppShell } from "./app-shell";
 import { AutocompleteInput } from "./autocomplete";
 import { dashboardPathFor, useAuth } from "@/lib/auth";
 
 const navItems = [
   { href: "/", label: "Início", match: (path: string) => path === "/" },
   { href: "/servicos", label: "Serviços", match: (path: string) => path.startsWith("/servicos") || path.startsWith("/profissionais") },
-  { href: "/servicos?tipo=CLINICA_VETERINARIA", label: "Clínicas", match: () => false },
-  { href: "/servicos?tipo=VETERINARIO", label: "Veterinários", match: () => false },
-  { href: "/#cuidados", label: "Cuidados", match: () => false },
 ];
 
 /** Header único das páginas públicas (home, busca, perfil do profissional). */
@@ -81,5 +79,22 @@ export function PublicHeader() {
         </button>
       </div>
     </header>
+  );
+}
+
+/**
+ * Moldura das páginas abertas a visitantes (busca e perfil do profissional): o visitante vê o header
+ * do site; quem está logado continua no painel, com o menu lateral.
+ */
+export function PublicShell({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated, isHydrated, user } = useAuth();
+  if (isHydrated && isAuthenticated) {
+    return <AppShell role={dashboardPathFor(user?.role) === "/tutor" ? "tutor" : "professional"}>{children}</AppShell>;
+  }
+  return (
+    <div className="zoop-public-page">
+      <PublicHeader />
+      <main>{children}</main>
+    </div>
   );
 }

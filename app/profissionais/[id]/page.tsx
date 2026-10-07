@@ -6,7 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { ArrowRight, CalendarDays, Check, ChevronLeft, ChevronRight, Clock, Mail, MapPin, Phone, ShieldCheck, Star } from "lucide-react";
 
 import { MapaLocal, type Ponto } from "@/components/zoop/map";
-import { PublicHeader } from "@/components/zoop/public-header";
+import { PublicShell } from "@/components/zoop/public-header";
 import { EmptyState, LoadingState, Modal, PersonAvatar, PetAvatar, StarRating, StatusPill, SuccessMark } from "@/components/zoop/ui";
 import { agendamentoService, petService, prestadorService } from "@/lib/services";
 import { isoDay, isTaken, slotsFor } from "@/lib/agenda";
@@ -200,19 +200,18 @@ export default function ProfessionalProfilePage() {
   }
 
   if (loading) {
-    return <div className="zoop-public-page"><PublicHeader /><main className="zoop-profile-page"><LoadingState label="Carregando perfil..." /></main></div>;
+    return <PublicShell><div className="zoop-profile-page"><LoadingState label="Carregando perfil..." /></div></PublicShell>;
   }
 
   if (notFound || !prestador) {
     return (
-      <div className="zoop-public-page">
-        <PublicHeader />
-        <main className="zoop-profile-page">
+      <PublicShell>
+        <div className="zoop-profile-page">
           <div className="zoop-panel">
             <EmptyState title="Profissional não encontrado" description="O perfil que você procura não existe ou foi removido." action={<Link className="zoop-primary-button" href="/servicos">Ver profissionais</Link>} />
           </div>
-        </main>
-      </div>
+        </div>
+      </PublicShell>
     );
   }
 
@@ -221,9 +220,8 @@ export default function ProfessionalProfilePage() {
   const selectedPet = pets.find((pet) => pet.id === petId);
 
   return (
-    <div className="zoop-public-page">
-      <PublicHeader />
-      <main className="zoop-profile-page zoop-stagger">
+    <PublicShell>
+      <div className="zoop-profile-page zoop-stagger">
         <div className="zoop-breadcrumb zoop-reveal"><Link href="/servicos">Profissionais</Link><ChevronRight /><span>{name}</span></div>
         <div className="zoop-profile-layout">
           <section className="zoop-profile-main">
@@ -352,7 +350,7 @@ export default function ProfessionalProfilePage() {
             <small><ShieldCheck /> O profissional confirma o horário após a solicitação.</small>
           </aside>
         </div>
-      </main>
+      </div>
 
       {confirmed && (
         <Modal onClose={() => setConfirmed(null)} className="zoop-success-modal" labelledBy="booking-success-title">
@@ -364,6 +362,6 @@ export default function ProfessionalProfilePage() {
           <Link className="zoop-primary-button" href="/tutor/agendamentos"><Check /> Ver meus agendamentos</Link>
         </Modal>
       )}
-    </div>
+    </PublicShell>
   );
 }
