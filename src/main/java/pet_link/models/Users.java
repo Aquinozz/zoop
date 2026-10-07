@@ -47,6 +47,16 @@ public class Users implements UserDetails {
     /** Foto de perfil de tutores (profissionais usam a foto do PrestadorModel). */
     private String fotoUrl;
 
+    /** Apresentação e cidade mostradas no perfil da comunidade; ambas opcionais. */
+    @Column(length = 500)
+    private String bio;
+
+    @Column(length = 120)
+    private String cidade;
+
+    /** Nulo equivale a verdadeiro: os pets aparecem no perfil até o tutor ocultar. */
+    private Boolean mostrarPets;
+
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return roles;

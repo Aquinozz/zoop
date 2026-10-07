@@ -205,3 +205,64 @@ export interface Periodo {
   de: string;
   ate: string;
 }
+
+export type PostTipo = "RELATO" | "CONQUISTA" | "DUVIDA";
+export type ReacaoTipo = "GOSTEI" | "AJUDOU" | "PARABENS";
+export type ConteudoStatus = "PUBLICADO" | "OCULTO" | "REMOVIDO";
+export type DecisaoModeracao = "MANTER" | "OCULTAR" | "REMOVER";
+
+export interface ComunidadeAutor {
+  id: number;
+  nome: string;
+  fotoUrl?: string | null;
+  /** Tipo de profissional; nulo para tutores. */
+  tipo?: TipoPrestador | null;
+  equipe: boolean;
+}
+
+export interface ComunidadePost {
+  id: number;
+  texto: string;
+  tipo: PostTipo;
+  status: ConteudoStatus;
+  motivoModeracao?: string | null;
+  criadoEm: string;
+  autor: ComunidadeAutor;
+  pet?: { id: number; nome: string; especie: string; fotoUrl?: string | null } | null;
+  /** Nomes de arquivo; o conteúdo vem de comunidadeService.midia, com login. */
+  fotos: string[];
+  reacoes: Partial<Record<ReacaoTipo, number>>;
+  minhaReacao?: ReacaoTipo | null;
+  comentarios: number;
+  meu: boolean;
+}
+
+export interface ComunidadePerfil {
+  autor: ComunidadeAutor;
+  bio?: string | null;
+  cidade?: string | null;
+  /** Vazio quando o tutor preferiu não mostrar os pets. */
+  pets: { id: number; nome: string; especie: string; fotoUrl?: string | null }[];
+  mostrarPets: boolean;
+  meu: boolean;
+}
+
+export interface ComunidadeComentario {
+  id: number;
+  texto: string;
+  criadoEm: string;
+  autor: ComunidadeAutor;
+  meu: boolean;
+}
+
+export interface ComunidadeDenuncia {
+  id: number;
+  motivo: string;
+  criadaEm: string;
+  denunciante: string;
+  postId: number;
+  comentarioId?: number | null;
+  texto: string;
+  fotos: string[];
+  autor: ComunidadeAutor;
+}

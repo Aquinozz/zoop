@@ -1,12 +1,11 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  Camera,
   ChartColumn,
   CalendarDays,
   ChevronDown,
@@ -16,20 +15,21 @@ import {
   Home,
   LogOut,
   Menu,
+  MessagesSquare,
   PawPrint,
   Search,
   Star,
+  UserRound,
   Users,
   X,
 } from "lucide-react";
 
 import { ZoopLogo } from "./brand";
 import { AutocompleteInput } from "./autocomplete";
-import { PhotoEditor } from "./photo-editor";
 import { PersonAvatar } from "./ui";
 import { dashboardPathFor, useAuth } from "@/lib/auth";
-import { errorMessage, formatPrestadorType, initialsOf } from "@/lib/format";
-import { authService, usuarioService } from "@/lib/services";
+import { formatPrestadorType, initialsOf } from "@/lib/format";
+import { authService } from "@/lib/services";
 import type { TipoPrestador } from "@/lib/types";
 
 type Role = "tutor" | "professional";
@@ -46,6 +46,7 @@ const tutorNav = [
   { href: "/tutor/agendamentos", label: "Agendamentos", icon: CalendarDays },
   { href: "/servicos", label: "Explorar serviços", icon: Heart },
   { href: "/tutor/historico", label: "Histórico", icon: History },
+  { href: "/comunidade", label: "Comunidade", icon: MessagesSquare },
 ];
 
 const professionalNav = [
@@ -55,6 +56,7 @@ const professionalNav = [
   { href: "/profissional/relatorios", label: "Relatórios", icon: ChartColumn },
   { href: "/profissional/servicos", label: "Perfil e serviços", icon: ClipboardList },
   { href: "/profissional/avaliacoes", label: "Avaliações", icon: Star },
+  { href: "/comunidade", label: "Comunidade", icon: MessagesSquare },
 ];
 
 export function AppShell({ role, children }: { role: Role; children: ReactNode }) {
@@ -66,8 +68,6 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
   const [notice, setNotice] = useState("");
   const [search, setSearch] = useState("");
   const [prestadorType, setPrestadorType] = useState<TipoPrestador | null>(null);
-  const [photoSource, setPhotoSource] = useState<File | null>(null);
-  const photoInputRef = useRef<HTMLInputElement>(null);
   const nav = role === "tutor" ? tutorNav : professionalNav;
   const expectedPath = role === "tutor" ? "/tutor" : "/profissional";
   const allowed = !!user && dashboardPathFor(user.role) === expectedPath;
@@ -106,29 +106,6 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
       return;
     }
     router.push(`/servicos?q=${encodeURIComponent(search.trim())}`);
-  }
-
-  function pickProfilePhoto(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      showNotice("Escolha um arquivo de imagem.");
-      return;
-    }
-    setPhotoSource(file);
-  }
-
-  async function saveProfilePhoto(file: File) {
-    try {
-      const me = await usuarioService.uploadFoto(file);
-      setFotoUrl(me.fotoUrl ?? null);
-      setPhotoSource(null);
-      showNotice("Foto de perfil atualizada.");
-    } catch (err) {
-      showNotice(errorMessage(err, "Não foi possível enviar a foto."));
-      throw err;
-    }
   }
 
   function logout() {
@@ -182,15 +159,10 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
                 <>
                   <button className="zoop-account-menu-backdrop" type="button" aria-label="Fechar menu" onClick={() => setAccountMenuOpen(false)} />
                   <div className="zoop-account-menu" role="menu">
-                    {role === "tutor" ? (
-                      <button type="button" role="menuitem" onClick={() => { setAccountMenuOpen(false); photoInputRef.current?.click(); }}>
-                        <Camera /><span>{fotoUrl ? "Trocar foto de perfil" : "Adicionar foto de perfil"}</span>
-                      </button>
-                    ) : (
-                      <Link role="menuitem" href="/profissional/servicos" onClick={() => setAccountMenuOpen(false)}>
-                        <Camera /><span>Foto e perfil</span>
-                      </Link>
-                    )}
+                    {/* Profissionais editam foto e apresentação no perfil profissional; os demais, no perfil da comunidade. */}
+                    <Link role="menuitem" href={user?.role === "ROLE_PROFISSIONAL" ? "/profissional/servicos" : "/comunidade/perfil/me"} onClick={() => setAccountMenuOpen(false)}>
+                      <UserRound /><span>Meu perfil</span>
+                    </Link>
                     <button
                       type="button"
                       role="menuitem"
@@ -232,17 +204,6 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
 
         {menuOpen && <button className="zoop-sidebar-backdrop" type="button" aria-label="Fechar menu" onClick={() => setMenuOpen(false)} />}
         <main className="zoop-app-main">{children}</main>
-        <input ref={photoInputRef} className="sr-only" type="file" accept="image/*" onChange={pickProfilePhoto} tabIndex={-1} aria-hidden="true" />
-        {photoSource && (
-          <PhotoEditor
-            source={photoSource}
-            format="quadrado"
-            eyebrow="Minha conta"
-            title="Foto de perfil"
-            onCancel={() => setPhotoSource(null)}
-            onSave={saveProfilePhoto}
-          />
-        )}
         {notice && <div className="zoop-toast" role="status" aria-live="polite"><PawPrint />{notice}</div>}
       </div>
     </NoticeContext.Provider>

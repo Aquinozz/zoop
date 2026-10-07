@@ -25,6 +25,13 @@ Plataforma web que conecta tutores de pets a profissionais e serviços para anim
 - Avaliações recebidas, com distribuição de notas e média por mês
 - Relatórios por período: atendimentos, taxas de conclusão e cancelamento, serviços mais pedidos, clientes e notas, com gráficos e exportação em CSV
 
+**Comunidade** (qualquer usuário logado)
+- Feed com publicações de texto e até 4 fotos, marcadas como relato, conquista ou dúvida, com vínculo opcional a um pet do autor
+- Comentários e reações ("Gostei", "Ajudou", "Parabéns")
+- Denúncia de publicações e comentários; o admin mantém, oculta ou remove pela fila de moderação, e o autor vê o motivo
+- As fotos só são entregues a usuários logados
+- Perfil de cada membro, aberto pelo nome nas publicações: foto, apresentação, cidade, pets (o tutor pode ocultá-los) e publicações; "Meu perfil" no menu da conta leva à edição
+
 **Regras de negócio**
 - Máquina de estados do agendamento: Agendado → Confirmado → Finalizado, com cancelamento a partir de Agendado ou Confirmado
 - Um profissional não pode ter dois atendimentos ativos começando a menos de 30 minutos um do outro
@@ -52,6 +59,7 @@ zoop/
 │   ├── profissionais/[id]/      # Perfil público do profissional e agendamento
 │   ├── tutor/                   # Painel do tutor (pets, agendamentos, histórico)
 │   ├── profissional/            # Painel do profissional (agenda, clientes, relatórios, perfil e serviços, avaliações)
+│   ├── comunidade/              # Comunidade: feed, publicações, comentários e moderação
 │   ├── globals.css              # Tailwind e estilos da home/header
 │   └── styles/                  # Estilos do app por área, importados em ordem por experience.css;
 │                                #   00-tokens.css concentra cores, raios, sombras e tipografia
@@ -60,7 +68,7 @@ zoop/
 ├── lib/                         # api, auth, token, services, types, format, agenda, categories, search-index
 ├── src/main/java/pet_link/      # Backend Spring Boot
 │   ├── config/                  # Segurança, JWT, Swagger, carga inicial de dados
-│   ├── controllers/             # Auth, Usuario, Prestador, Pet, Appointment, Review, Relatorio
+│   ├── controllers/             # Auth, Usuario, Prestador, Pet, Appointment, Review, Relatorio, Comunidade
 │   ├── services/                # Regras de negócio + GeocodingService (Nominatim/OpenStreetMap)
 │   ├── models/                  # Users, RolesEntity, PetModel, PrestadorModel, AppointmentModel, ReviewModel
 │   ├── dtos/                    # DTOs de requisição/resposta
@@ -164,6 +172,17 @@ Os caminhos abaixo são os do backend; pelo Nginx ou pelo Vite eles ficam sob `/
 | PATCH | `/appointment/{id}/status` | Confirma, finaliza ou cancela | Tutor / Profissional |
 | GET | `/relatorios/profissional` | Relatório consolidado do período (`de`, `ate`) | Profissional |
 | GET | `/relatorios/profissional/atendimentos.csv` | Atendimentos do período em CSV | Profissional |
+| GET / POST | `/comunidade/posts` | Feed paginado (`tipo`, `meus`) e nova publicação com fotos | Autenticado |
+| GET | `/comunidade/perfis/{id}`, `/comunidade/perfis/me` | Perfil de um membro na comunidade | Autenticado |
+| PUT | `/comunidade/perfil` | Edita apresentação, cidade e visibilidade dos pets | Tutor / Admin |
+| DELETE | `/comunidade/posts/{id}` | Exclui a publicação | Autor / Admin |
+| GET / POST | `/comunidade/posts/{id}/comentarios` | Lista e cria comentários | Autenticado |
+| DELETE | `/comunidade/comentarios/{id}` | Exclui o comentário | Autor / Admin |
+| PUT / DELETE | `/comunidade/posts/{id}/reacao` | Reage ou retira a reação | Autenticado |
+| POST | `/comunidade/denuncias` | Denuncia publicação ou comentário | Autenticado |
+| GET | `/comunidade/moderacao/denuncias` | Fila de denúncias pendentes | Admin |
+| POST | `/comunidade/moderacao/denuncias/{id}/decisao` | Mantém, oculta ou remove o conteúdo | Admin |
+| GET | `/comunidade/midia/{arquivo}` | Foto de uma publicação | Autenticado |
 | GET / POST | `/reviews` | Lista e cria avaliações | Autenticado |
 | DELETE | `/reviews/{id}` | Exclui a própria avaliação | Autor / Admin |
 

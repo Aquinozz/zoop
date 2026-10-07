@@ -17,3 +17,4 @@
 @import "./styles/12-mobile-e-acabamento.css"; /* Ajustes de celular e acabamento do desktop */
 @import "./styles/13-paginacao-e-avaliacoes.css"; /* Paginação, avaliações públicas e ações do pet */
 @import "./styles/14-relatorios.css"; /* Relatórios do profissional: filtros, cartões e gráficos */
+@import "./styles/15-comunidade.css"; /* Comunidade: compositor, publicações, comentários e moderação */

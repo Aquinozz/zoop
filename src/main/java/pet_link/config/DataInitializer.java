@@ -5,13 +5,16 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
+import pet_link.enums.PostTipo;
 import pet_link.enums.PrestadorType;
 import pet_link.enums.UserRole;
 import pet_link.models.PetModel;
+import pet_link.models.PostModel;
 import pet_link.models.PrestadorModel;
 import pet_link.models.RolesEntity;
 import pet_link.models.Users;
 import pet_link.repositories.PetRepository;
+import pet_link.repositories.PostRepository;
 import pet_link.repositories.PrestadorRepository;
 import pet_link.repositories.RolesRepository;
 import pet_link.repositories.UserRepository;
@@ -26,6 +29,7 @@ public class DataInitializer implements CommandLineRunner {
     private final PetRepository petRepository;
     private final org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
     private final PrestadorRepository prestadorRepository;
+    private final PostRepository postRepository;
 
     @Value("${ADMIN_EMAIL:admin@petlink.com}")
     private String adminEmail;
@@ -383,6 +387,21 @@ public class DataInitializer implements CommandLineRunner {
             banho2.setLatitude(-12.9500);
             banho2.setLongitude(-38.4500);
             prestadorRepository.save(banho2);
+        }
+
+        // Publicação inicial da comunidade, assinada pela equipe (sem membros ou interações de exemplo).
+        if (postRepository.count() == 0) {
+            PostModel boasVindas = new PostModel();
+            boasVindas.setAutor(userRepository.findByEmail(adminEmail).orElseThrow());
+            boasVindas.setTipo(PostTipo.RELATO);
+            boasVindas.setCriadoEm(java.time.LocalDateTime.now());
+            boasVindas.setTexto("""
+                    Boas-vindas à comunidade Zoop! Este é um espaço para compartilhar o dia a dia e as conquistas do seu pet, tirar dúvidas e trocar experiências.
+
+                    Algumas regras: trate todos com respeito, não publique dados pessoais de outras pessoas e nada de propaganda ou spam. A comunidade não substitui o atendimento veterinário: em caso de urgência, procure um profissional.
+
+                    Viu algo fora das regras? Use "Denunciar" na publicação e a equipe analisa.""");
+            postRepository.save(boasVindas);
         }
     }
 }

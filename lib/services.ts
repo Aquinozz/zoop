@@ -17,6 +17,13 @@ import type {
   ReviewRequestDto,
   ReviewResponseDto,
   TokenResponseDto,
+  ComunidadeComentario,
+  ComunidadeDenuncia,
+  ComunidadePerfil,
+  ComunidadePost,
+  DecisaoModeracao,
+  PostTipo,
+  ReacaoTipo,
 } from "./types";
 
 export const authService = {
@@ -148,4 +155,38 @@ export const reviewService = {
   criar: (data: ReviewRequestDto) =>
     api.post<ReviewResponseDto>("/reviews", data).then((r) => r.data),
   remover: (id: number) => api.delete(`/reviews/${id}`).then((r) => r.data),
+};
+
+export const comunidadeService = {
+  listar: (params: { tipo?: PostTipo; meus?: boolean; autorId?: number; page?: number }) =>
+    api.get<Pagina<ComunidadePost>>("/comunidade/posts", { params }).then((r) => r.data),
+  /** `"me"` devolve o perfil do próprio usuário. */
+  perfil: (id: number | "me") => api.get<ComunidadePerfil>(`/comunidade/perfis/${id}`).then((r) => r.data),
+  editarPerfil: (dados: { bio: string; cidade: string; mostrarPets: boolean }) =>
+    api.put<ComunidadePerfil>("/comunidade/perfil", dados).then((r) => r.data),
+  publicar: ({ texto, tipo, petId, fotos }: { texto: string; tipo: PostTipo; petId?: number; fotos: File[] }) => {
+    const form = new FormData();
+    form.append("texto", texto);
+    form.append("tipo", tipo);
+    if (petId) form.append("petId", String(petId));
+    fotos.forEach((foto) => form.append("fotos", foto));
+    return api.post<ComunidadePost>("/comunidade/posts", form).then((r) => r.data);
+  },
+  excluir: (id: number) => api.delete(`/comunidade/posts/${id}`).then((r) => r.data),
+  comentarios: (postId: number) =>
+    api.get<ComunidadeComentario[]>(`/comunidade/posts/${postId}/comentarios`).then((r) => r.data),
+  comentar: (postId: number, texto: string) =>
+    api.post<ComunidadeComentario>(`/comunidade/posts/${postId}/comentarios`, { texto }).then((r) => r.data),
+  excluirComentario: (id: number) => api.delete(`/comunidade/comentarios/${id}`).then((r) => r.data),
+  /** `null` retira a reação. */
+  reagir: (postId: number, tipo: ReacaoTipo | null) =>
+    (tipo ? api.put(`/comunidade/posts/${postId}/reacao`, { tipo }) : api.delete(`/comunidade/posts/${postId}/reacao`)).then((r) => r.data),
+  denunciar: (alvo: { postId?: number; comentarioId?: number }, motivo: string) =>
+    api.post("/comunidade/denuncias", { ...alvo, motivo }).then((r) => r.data),
+  denuncias: () => api.get<ComunidadeDenuncia[]>("/comunidade/moderacao/denuncias").then((r) => r.data),
+  decidir: (id: number, decisao: DecisaoModeracao, motivo?: string) =>
+    api.post(`/comunidade/moderacao/denuncias/${id}/decisao`, { decisao, motivo }).then((r) => r.data),
+  /** As fotos exigem o token, então não podem ser usadas direto em `<img src>`. */
+  midia: (arquivo: string) =>
+    api.get<Blob>(`/comunidade/midia/${arquivo}`, { responseType: "blob" }).then((r) => r.data),
 };
