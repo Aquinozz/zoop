@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 import pet_link.enums.PostTipo;
 import pet_link.enums.PrestadorType;
 import pet_link.enums.UserRole;
+import pet_link.models.HorarioDia;
 import pet_link.models.PetModel;
 import pet_link.models.PostModel;
 import pet_link.models.PrestadorModel;
@@ -18,6 +19,10 @@ import pet_link.repositories.PostRepository;
 import pet_link.repositories.PrestadorRepository;
 import pet_link.repositories.RolesRepository;
 import pet_link.repositories.UserRepository;
+import pet_link.utils.Disponibilidade;
+
+import java.time.DayOfWeek;
+import java.time.LocalTime;
 
 @RequiredArgsConstructor
 @Component
@@ -36,6 +41,14 @@ public class DataInitializer implements CommandLineRunner {
 
     @Value("${ADMIN_PASSWORD:admin123}")
     private String adminPassword;
+
+    /** Acrescenta dias à semana de atendimento do profissional e refaz o texto do horário a partir dela. */
+    private static void atende(PrestadorModel prestador, DayOfWeek de, DayOfWeek ate, int abre, int fecha) {
+        for (int dia = de.getValue(); dia <= ate.getValue(); dia++) {
+            prestador.getHorarios().add(new HorarioDia(DayOfWeek.of(dia), LocalTime.of(abre, 0), LocalTime.of(fecha, 0)));
+        }
+        prestador.setHorarioFuncionamento(Disponibilidade.texto(prestador.getHorarios()));
+    }
 
     @Override
     public void run(String... args) {
@@ -107,7 +120,8 @@ public class DataInitializer implements CommandLineRunner {
             prestador.setServicos("Consulta, Vacinação, Cirurgia, Banho e Tosa");
             prestador.setAvaliacaoMedia(4.8);
             prestador.setTelefone("71 98459613");
-            prestador.setHorarioFuncionamento("Seg a Sex: 08h às 18h | Sáb: 08h às 13h");
+            atende(prestador, DayOfWeek.MONDAY, DayOfWeek.FRIDAY, 8, 18);
+            atende(prestador, DayOfWeek.SATURDAY, DayOfWeek.SATURDAY, 8, 13);
             prestador.setUser(usuarioPrestador);
             prestador.setLatitude(-12.9027);
             prestador.setLongitude(-38.4411);
@@ -132,7 +146,8 @@ public class DataInitializer implements CommandLineRunner {
             creche.setServicos("Hospedagem diária, Passeio, Alimentação especial, Banho e Tosa");
             creche.setAvaliacaoMedia(4.5);
             creche.setTelefone("71 98765-4321");
-            creche.setHorarioFuncionamento("Seg a Sex: 07h às 19h | Sáb: 08h às 17h");
+            atende(creche, DayOfWeek.MONDAY, DayOfWeek.FRIDAY, 7, 19);
+            atende(creche, DayOfWeek.SATURDAY, DayOfWeek.SATURDAY, 8, 17);
             creche.setUser(usuarioCreche);
             creche.setLatitude(-13.0039);
             creche.setLongitude(-38.4507);
@@ -157,7 +172,8 @@ public class DataInitializer implements CommandLineRunner {
             petshop.setServicos("Banho e Tosa, Acessórios, Ração Premium, Farmácia Pet, Transporte");
             petshop.setAvaliacaoMedia(4.2);
             petshop.setTelefone("71 93333-2222");
-            petshop.setHorarioFuncionamento("Seg a Sáb: 09h às 20h | Dom: 10h às 16h");
+            atende(petshop, DayOfWeek.MONDAY, DayOfWeek.SATURDAY, 9, 20);
+            atende(petshop, DayOfWeek.SUNDAY, DayOfWeek.SUNDAY, 10, 16);
             petshop.setUser(usuarioPetshop);
             petshop.setLatitude(-13.0086);
             petshop.setLongitude(-38.5322);
@@ -182,7 +198,7 @@ public class DataInitializer implements CommandLineRunner {
             vet.setServicos("Consulta, Vacinação, Check-up, Exames, Cirurgia");
             vet.setAvaliacaoMedia(4.9);
             vet.setTelefone("71 99999-1111");
-            vet.setHorarioFuncionamento("Seg a Sex: 08h às 18h");
+            atende(vet, DayOfWeek.MONDAY, DayOfWeek.FRIDAY, 8, 18);
             vet.setUser(usuarioVet);
             vet.setLatitude(-12.9880);
             vet.setLongitude(-38.5068);
@@ -207,7 +223,7 @@ public class DataInitializer implements CommandLineRunner {
             banho.setServicos("Banho, Tosa, Hidratação, Perfumaria Pet");
             banho.setAvaliacaoMedia(4.6);
             banho.setTelefone("71 98888-2222");
-            banho.setHorarioFuncionamento("Seg a Sáb: 08h às 18h");
+            atende(banho, DayOfWeek.MONDAY, DayOfWeek.SATURDAY, 8, 18);
             banho.setUser(usuarioBanho);
             banho.setLatitude(-13.0012);
             banho.setLongitude(-38.5089);
@@ -232,7 +248,7 @@ public class DataInitializer implements CommandLineRunner {
             passeador.setServicos("Passeio individual, Passeio em grupo, Adestramento básico");
             passeador.setAvaliacaoMedia(4.3);
             passeador.setTelefone("71 97777-3333");
-            passeador.setHorarioFuncionamento("Seg a Dom: 06h às 20h");
+            atende(passeador, DayOfWeek.MONDAY, DayOfWeek.SUNDAY, 6, 20);
             passeador.setUser(usuarioPasseador);
             passeador.setLatitude(-12.9855);
             passeador.setLongitude(-38.5120);
@@ -307,7 +323,7 @@ public class DataInitializer implements CommandLineRunner {
             petshop2.setServicos("Ração natural, Suplementos, Brinquedos, Acessórios, Banho");
             petshop2.setAvaliacaoMedia(4.1);
             petshop2.setTelefone("71 94444-6666");
-            petshop2.setHorarioFuncionamento("Seg a Sáb: 10h às 20h");
+            atende(petshop2, DayOfWeek.MONDAY, DayOfWeek.SATURDAY, 10, 20);
             petshop2.setUser(usuarioPetshop2);
             petshop2.setLatitude(-12.9650);
             petshop2.setLongitude(-38.4600);
@@ -332,7 +348,7 @@ public class DataInitializer implements CommandLineRunner {
             paradise.setServicos("Hospedagem, Creche, Spa, Adestramento, Transporte");
             paradise.setAvaliacaoMedia(4.0);
             paradise.setTelefone("71 93333-7777");
-            paradise.setHorarioFuncionamento("Seg a Dom: 07h às 22h");
+            atende(paradise, DayOfWeek.MONDAY, DayOfWeek.SUNDAY, 7, 22);
             paradise.setUser(usuarioParadise);
             paradise.setLatitude(-12.9800);
             paradise.setLongitude(-38.5000);
@@ -357,7 +373,7 @@ public class DataInitializer implements CommandLineRunner {
             vet2.setServicos("Consulta, Dermatologia, Vacinação, Exames laboratoriais");
             vet2.setAvaliacaoMedia(3.9);
             vet2.setTelefone("71 92222-8888");
-            vet2.setHorarioFuncionamento("Seg a Sex: 09h às 17h");
+            atende(vet2, DayOfWeek.MONDAY, DayOfWeek.FRIDAY, 9, 17);
             vet2.setUser(usuarioVet2);
             vet2.setLatitude(-12.9400);
             vet2.setLongitude(-38.4800);
@@ -382,7 +398,7 @@ public class DataInitializer implements CommandLineRunner {
             banho2.setServicos("Banho, Tosa na tesoura, Tosa máquina, Hidratação");
             banho2.setAvaliacaoMedia(3.8);
             banho2.setTelefone("71 91111-9999");
-            banho2.setHorarioFuncionamento("Seg a Sáb: 08h às 18h");
+            atende(banho2, DayOfWeek.MONDAY, DayOfWeek.SATURDAY, 8, 18);
             banho2.setUser(usuarioBanho2);
             banho2.setLatitude(-12.9500);
             banho2.setLongitude(-38.4500);

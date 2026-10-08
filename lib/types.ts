@@ -66,6 +66,15 @@ export interface PetRequestDto {
   tutorId: number;
 }
 
+export type DiaSemana = "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY";
+
+/** Período de atendimento de um dia da semana; `abre` e `fecha` em HH:mm. */
+export interface HorarioDia {
+  dia: DiaSemana;
+  abre: string;
+  fecha: string;
+}
+
 export interface PrestadorResponseDto {
   id: number;
   nomePrestador: string;
@@ -78,6 +87,10 @@ export interface PrestadorResponseDto {
   bairro?: string;
   type: TipoPrestador;
   horarioFuncionamento?: string;
+  /** Semana de atendimento; só vem no perfil individual. Vazio = agenda ainda não configurada. */
+  horarios?: HorarioDia[];
+  /** Datas (yyyy-MM-dd) em que o profissional não atende. */
+  diasBloqueados?: string[];
   latitude?: number;
   longitude?: number;
   distanciaKm?: number;
@@ -92,6 +105,8 @@ export interface AtualizarPerfilDto {
   bairro?: string;
   servicos?: string;
   horarioFuncionamento?: string;
+  horarios?: HorarioDia[];
+  diasBloqueados?: string[];
   latitude?: number;
   longitude?: number;
   fotoUrl?: string;

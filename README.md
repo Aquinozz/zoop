@@ -21,7 +21,8 @@ Plataforma web que conecta tutores de pets a profissionais e serviços para anim
 - Painel com solicitações pendentes e agenda do dia
 - Agenda semanal com confirmação, finalização e cancelamento de atendimentos
 - Lista de clientes e pets atendidos, com histórico
-- Edição do perfil: contato, descrição, local, horário, serviços, foto e banner
+- Edição do perfil: contato, descrição, local, serviços, foto e banner
+- Horário de atendimento por dia da semana e bloqueio de datas (folgas, feriados, férias)
 - Avaliações recebidas, com distribuição de notas e média por mês
 - Relatórios por período: atendimentos, taxas de conclusão e cancelamento, serviços mais pedidos, clientes e notas, com gráficos e exportação em CSV
 
@@ -41,6 +42,7 @@ Plataforma web que conecta tutores de pets a profissionais e serviços para anim
 - Máquina de estados do agendamento: Agendado → Confirmado → Finalizado, com cancelamento a partir de Agendado ou Confirmado
 - Um profissional não pode ter dois atendimentos ativos começando a menos de 30 minutos um do outro
 - Agendamentos finalizados ou cancelados não podem ser editados
+- O atendimento precisa caber no período do dia definido pelo profissional e não pode cair em data bloqueada; quem ainda não definiu a semana aceita qualquer horário
 - Só é possível avaliar atendimentos finalizados, uma vez por atendimento
 
 ## Stack
@@ -81,7 +83,7 @@ zoop/
 │   ├── repositories/            # Repositórios Spring Data JPA e filtros da busca
 │   ├── enums/                   # UserRole, PrestadorType, AppointmentStatus
 │   ├── exceptions/              # GlobalExceptionHandler + exceções personalizadas
-│   └── utils/                   # ImagemUpload (validação de uploads)
+│   └── utils/                   # ImagemUpload (validação de uploads), Disponibilidade (semana e datas bloqueadas)
 ├── src/test/                    # Testes do backend (JUnit + Mockito)
 ├── tests/                       # Testes do frontend (node --test): formatação, agenda, token, busca e render das páginas
 ├── render/                      # nginx.conf e entrypoint.sh (Render/Docker)
@@ -167,7 +169,7 @@ Os caminhos abaixo são os do backend; pelo Nginx ou pelo Vite eles ficam sob `/
 | GET | `/prestadores/{id}` | Perfil do profissional | Público |
 | GET | `/prestadores/{id}/avaliacoes` | Avaliações do profissional (paginadas) | Público |
 | GET | `/prestadores/{id}/horarios-ocupados` | Horários ocupados em um dia | Público |
-| PATCH | `/prestadores/meu-perfil` | Atualiza o próprio perfil | Profissional |
+| PATCH | `/prestadores/meu-perfil` | Atualiza o próprio perfil, a semana de atendimento (`horarios`) e as datas bloqueadas (`diasBloqueados`) | Profissional |
 | POST | `/prestadores/upload-foto`, `/upload-banner` | Foto e banner do profissional | Profissional |
 | POST | `/prestadores` | Cadastra um profissional | Admin |
 | GET / POST | `/pets` | Lista e cadastra pets | Tutor / Admin |

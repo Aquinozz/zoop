@@ -12,6 +12,7 @@ import pet_link.exceptions.ForbiddenException;
 import pet_link.exceptions.ResourceNotFoundException;
 import pet_link.models.*;
 import pet_link.repositories.*;
+import pet_link.utils.Disponibilidade;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -105,6 +106,7 @@ public class AppointmentService {
             throw new BadRequestException("A data do agendamento deve ser uma data futura.");
         }
 
+        Disponibilidade.exigirAtendimento(prestador.getPrestador(), dto.getDataHora(), DURACAO_ATENDIMENTO_MINUTOS);
         validarHorarioLivre(prestador.getId(), dto.getDataHora(), SEM_AGENDAMENTO);
 
         boolean domiciliar = Boolean.TRUE.equals(dto.getAtendimentoDomiciliar());
@@ -211,6 +213,9 @@ public class AppointmentService {
         }
 
         if ((dto.getDataHora() != null || dto.getPrestadorId() != null) && appointment.getPrestador() != null) {
+            if (appointment.getPrestador().getPrestador() != null) {
+                Disponibilidade.exigirAtendimento(appointment.getPrestador().getPrestador(), appointment.getDataHora(), DURACAO_ATENDIMENTO_MINUTOS);
+            }
             validarHorarioLivre(appointment.getPrestador().getId(), appointment.getDataHora(), appointment.getId());
         }
 

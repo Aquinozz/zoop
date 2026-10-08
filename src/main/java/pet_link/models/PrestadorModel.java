@@ -5,6 +5,12 @@ import lombok.Getter;
 import lombok.Setter;
 import pet_link.enums.PrestadorType;
 
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
 @Getter
 @Setter
 @Entity
@@ -35,8 +41,20 @@ public class PrestadorModel {
 
     private Double avaliacaoMedia;
 
+    /** Texto de exibição; é gerado a partir de `horarios` quando o profissional salva a semana. */
     @Column
     private String horarioFuncionamento;
+
+    /** Período de atendimento por dia da semana (no máximo um por dia). Vazio = agenda ainda não configurada. */
+    @ElementCollection
+    @CollectionTable(name = "prestador_horarios", joinColumns = @JoinColumn(name = "prestador_id"))
+    private List<HorarioDia> horarios = new ArrayList<>();
+
+    /** Datas em que o profissional não atende (folga, feriado, férias). */
+    @ElementCollection
+    @CollectionTable(name = "prestador_dias_bloqueados", joinColumns = @JoinColumn(name = "prestador_id"))
+    @Column(name = "dia")
+    private Set<LocalDate> diasBloqueados = new HashSet<>();
 
     private Double latitude;
 

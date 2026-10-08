@@ -1,3 +1,15 @@
+import type { DiaSemana, HorarioDia } from "./types";
+
+/** O que a agenda precisa saber do profissional: a semana estruturada, as datas bloqueadas e o texto antigo. */
+export type AgendaDoProfissional = {
+  horarioFuncionamento?: string | null;
+  horarios?: HorarioDia[] | null;
+  diasBloqueados?: string[] | null;
+};
+
+/** Na ordem de `Date.getDay()`. */
+const DIAS: DiaSemana[] = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
+
 /** Duração de um atendimento, em minutos. Igual à regra de conflito do backend. */
 export const SLOT_MINUTES = 30;
 
@@ -12,9 +24,25 @@ export function workingRange(horario?: string | null) {
   return end > start ? { start, end } : { start: 8 * 60, end: 18 * 60 };
 }
 
+/**
+ * Período de atendimento do dia, em minutos, ou `null` se o profissional não atende (dia fora da semana ou data bloqueada).
+ * Sem semana estruturada, vale o texto do horário para todos os dias, como antes dela existir.
+ */
+export function rangeFor(day: Date, agenda?: AgendaDoProfissional | string | null) {
+  if (!agenda || typeof agenda === "string") return workingRange(agenda);
+  if (agenda.diasBloqueados?.includes(isoDay(day))) return null;
+  if (!agenda.horarios?.length) return workingRange(agenda.horarioFuncionamento);
+  const horario = agenda.horarios.find((item) => item.dia === DIAS[day.getDay()]);
+  return horario ? { start: toMinutes(horario.abre), end: toMinutes(horario.fecha) } : null;
+}
+
+export const diaDisponivel = (day: Date, agenda?: AgendaDoProfissional | string | null) => rangeFor(day, agenda) !== null;
+
 /** Horários (HH:mm) oferecidos no dia: dentro do expediente e pelo menos 30 minutos à frente de `now`. */
-export function slotsFor(day: Date, horario?: string | null, now: Date = new Date()) {
-  const { start, end } = workingRange(horario);
+export function slotsFor(day: Date, agenda?: AgendaDoProfissional | string | null, now: Date = new Date()) {
+  const range = rangeFor(day, agenda);
+  if (!range) return [];
+  const { start, end } = range;
   const slots: string[] = [];
   for (let minutes = start; minutes + SLOT_MINUTES <= end; minutes += SLOT_MINUTES) {
     const slot = new Date(day);
@@ -26,10 +54,10 @@ export function slotsFor(day: Date, horario?: string | null, now: Date = new Dat
   return slots;
 }
 
-const toMinutes = (time: string) => {
+function toMinutes(time: string) {
   const [hours, minutes] = time.split(":").map(Number);
   return hours * 60 + minutes;
-};
+}
 
 /** Um horário está ocupado se já existe agendamento começando a menos de um atendimento de distância (mesma regra do backend). */
 export function isTaken(slot: string, busy: string[]) {
@@ -37,4 +65,6 @@ export function isTaken(slot: string, busy: string[]) {
 }
 
 /** Data local no formato yyyy-MM-dd (sem conversão de fuso). */
-export const isoDay = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+export function isoDay(date: Date) {
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}

@@ -4,8 +4,13 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import pet_link.enums.PrestadorType;
+import pet_link.models.HorarioDia;
 import pet_link.models.PrestadorModel;
 import pet_link.models.Users;
+
+import java.time.LocalDate;
+import java.util.Comparator;
+import java.util.List;
 
 @Data
 @AllArgsConstructor
@@ -28,6 +33,9 @@ public class PrestadorResponseDTO {
     private Double distanciaKm;
     private String fotoUrl;
     private String bannerUrl;
+    /** Só vêm preenchidos no perfil individual (ver comDisponibilidade), não nas listagens. */
+    private List<HorarioDia> horarios;
+    private List<LocalDate> diasBloqueados;
 
     public PrestadorResponseDTO(Users prestador) {
         if (prestador != null) {
@@ -52,6 +60,13 @@ public class PrestadorResponseDTO {
                 this.avaliacaoMedia = 0.0;
             }
         }
+    }
+
+    /** Inclui a semana e as datas bloqueadas de hoje em diante. Precisa ser chamado dentro de uma transação. */
+    public PrestadorResponseDTO comDisponibilidade(PrestadorModel prestador) {
+        this.horarios = prestador.getHorarios().stream().sorted(Comparator.comparing(HorarioDia::getDia)).toList();
+        this.diasBloqueados = prestador.getDiasBloqueados().stream().filter(dia -> !dia.isBefore(LocalDate.now())).sorted().toList();
+        return this;
     }
 
     public static PrestadorResponseDTO from(PrestadorModel prestador) {

@@ -1,0 +1,96 @@
+package pet_link.utils;
+
+import lombok.experimental.UtilityClass;
+import pet_link.exceptions.BadRequestException;
+import pet_link.models.HorarioDia;
+import pet_link.models.PrestadorModel;
+
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
+
+/** Regras da agenda semanal e das datas bloqueadas do profissional. */
+@UtilityClass
+public class Disponibilidade {
+
+    public static final int MAX_DIAS_BLOQUEADOS = 60;
+    private static final String[] DIAS = {"Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"};
+
+    /** Um período por dia, com abertura antes do fechamento; devolve a semana em ordem. */
+    public static List<HorarioDia> validar(List<HorarioDia> horarios) {
+        Set<DayOfWeek> vistos = EnumSet.noneOf(DayOfWeek.class);
+        for (HorarioDia horario : horarios) {
+            if (horario.getDia() == null || horario.getAbre() == null || horario.getFecha() == null) {
+                throw new BadRequestException("Informe o dia e os horários de abertura e fechamento.");
+            }
+            if (!horario.getAbre().isBefore(horario.getFecha())) {
+                throw new BadRequestException("O horário de abertura deve ser antes do fechamento.");
+            }
+            if (!vistos.add(horario.getDia())) {
+                throw new BadRequestException("Informe apenas um período por dia da semana.");
+            }
+        }
+        return horarios.stream().sorted(Comparator.comparing(HorarioDia::getDia)).toList();
+    }
+
+    /** Só datas de hoje em diante, sem repetição e até o limite. */
+    public static Set<LocalDate> validarBloqueios(Collection<LocalDate> datas) {
+        Set<LocalDate> futuras = new TreeSet<>();
+        for (LocalDate data : datas) {
+            if (data != null && !data.isBefore(LocalDate.now())) futuras.add(data);
+        }
+        if (futuras.size() > MAX_DIAS_BLOQUEADOS) {
+            throw new BadRequestException("É possível bloquear até " + MAX_DIAS_BLOQUEADOS + " datas.");
+        }
+        return futuras;
+    }
+
+    /** Texto de exibição, juntando dias seguidos com o mesmo horário: "Seg a Sex: 08h às 18h | Sáb: 08h às 13h". */
+    public static String texto(List<HorarioDia> horarios) {
+        List<HorarioDia> semana = horarios.stream().sorted(Comparator.comparing(HorarioDia::getDia)).toList();
+        List<String> grupos = new ArrayList<>();
+        int inicio = 0;
+        for (int i = 1; i <= semana.size(); i++) {
+            HorarioDia primeiro = semana.get(inicio);
+            boolean continua = i < semana.size()
+                    && semana.get(i).getDia().getValue() == semana.get(i - 1).getDia().getValue() + 1
+                    && semana.get(i).getAbre().equals(primeiro.getAbre())
+                    && semana.get(i).getFecha().equals(primeiro.getFecha());
+            if (continua) continue;
+            String dias = DIAS[primeiro.getDia().getValue() - 1];
+            if (i - 1 > inicio) dias += " a " + DIAS[semana.get(i - 1).getDia().getValue() - 1];
+            grupos.add(dias + ": " + hora(primeiro.getAbre()) + " às " + hora(primeiro.getFecha()));
+            inicio = i;
+        }
+        return String.join(" | ", grupos);
+    }
+
+    /**
+     * Recusa o atendimento em data bloqueada ou fora do período do dia.
+     * Profissional sem semana cadastrada aceita qualquer horário, como antes da agenda estruturada.
+     */
+    public static void exigirAtendimento(PrestadorModel prestador, LocalDateTime inicio, int duracaoMinutos) {
+        if (prestador.getDiasBloqueados().contains(inicio.toLocalDate())) {
+            throw new BadRequestException("O profissional não atende nesta data.");
+        }
+        if (prestador.getHorarios().isEmpty()) return;
+        LocalDateTime fim = inicio.plusMinutes(duracaoMinutos);
+        boolean cabe = fim.toLocalDate().equals(inicio.toLocalDate()) && prestador.getHorarios().stream().anyMatch(horario ->
+                horario.getDia() == inicio.getDayOfWeek()
+                        && !inicio.toLocalTime().isBefore(horario.getAbre())
+                        && !fim.toLocalTime().isAfter(horario.getFecha()));
+        if (!cabe) throw new BadRequestException("O profissional não atende neste horário.");
+    }
+
+    private static String hora(LocalTime hora) {
+        return String.format(hora.getMinute() == 0 ? "%02dh" : "%02dh%02d", hora.getHour(), hora.getMinute());
+    }
+}

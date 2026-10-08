@@ -9,7 +9,7 @@ import { MapaLocal, type Ponto } from "@/components/zoop/map";
 import { PublicShell } from "@/components/zoop/public-header";
 import { EmptyState, LoadingState, Modal, PersonAvatar, PetAvatar, StarRating, StatusPill, SuccessMark } from "@/components/zoop/ui";
 import { agendamentoService, chatService, petService, prestadorService } from "@/lib/services";
-import { isoDay, isTaken, slotsFor } from "@/lib/agenda";
+import { diaDisponivel, isoDay, isTaken, slotsFor } from "@/lib/agenda";
 import { useAuth } from "@/lib/auth";
 import { capitalize, errorMessage, formatPrestadorType, formatRating, formatShortDate, initialsOf, sameDay, splitServicos, toBackendDateTime } from "@/lib/format";
 import type { PetResponseDto, PrestadorResponseDto, ReviewResponseDto } from "@/lib/types";
@@ -70,7 +70,7 @@ export default function ProfessionalProfilePage() {
   }, [isAuthenticated, isTutor]);
 
   const services = useMemo(() => splitServicos(prestador?.servicos), [prestador]);
-  const slots = useMemo(() => (day ? slotsFor(day, prestador?.horarioFuncionamento) : []), [day, prestador]);
+  const slots = useMemo(() => (day ? slotsFor(day, prestador) : []), [day, prestador]);
   const [reviews, setReviews] = useState<ReviewResponseDto[]>([]);
   const [reviewTotal, setReviewTotal] = useState(0);
   const [reviewPage, setReviewPage] = useState(0);
@@ -312,7 +312,7 @@ export default function ProfessionalProfilePage() {
                   <button
                     className={day && sameDay(day, value) ? "is-selected" : value >= today ? "is-available" : ""}
                     type="button"
-                    disabled={value < today}
+                    disabled={value < today || !diaDisponivel(value, prestador)}
                     onClick={() => pickDay(value)}
                     key={value.toISOString()}
                     aria-label={value.toLocaleDateString("pt-BR", { day: "numeric", month: "long" })}
@@ -321,6 +321,7 @@ export default function ProfessionalProfilePage() {
                   </button>
                 ) : <span key={`empty-${index}`} />)}
               </div>
+              {(prestador.horarios?.length || prestador.diasBloqueados?.length) ? <p className="zoop-booking-hint">Os dias apagados estão fora do atendimento deste profissional.</p> : null}
             </div>
             <fieldset>
               <legend>{day ? `Horários em ${day.toLocaleDateString("pt-BR", { day: "2-digit", month: "long" })}` : "Escolha um dia para ver os horários"}</legend>

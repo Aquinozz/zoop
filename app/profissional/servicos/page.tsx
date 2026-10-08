@@ -9,16 +9,41 @@ import { useAuth } from "@/lib/auth";
 import { PhotoEditor } from "@/components/zoop/photo-editor";
 import { ErrorState, LoadingState, PageIntro, PersonAvatar } from "@/components/zoop/ui";
 import { authService, prestadorService } from "@/lib/services";
+import { isoDay } from "@/lib/agenda";
 import { errorMessage, formatPrestadorType, initialsOf, splitServicos } from "@/lib/format";
-import type { PrestadorResponseDto } from "@/lib/types";
+import type { DiaSemana, PrestadorResponseDto } from "@/lib/types";
 
 type Form = {
   telefone: string;
   descricao: string;
   cidade: string;
   bairro: string;
-  horarioFuncionamento: string;
 };
+
+const DIAS: { dia: DiaSemana; nome: string }[] = [
+  { dia: "MONDAY", nome: "Segunda" },
+  { dia: "TUESDAY", nome: "Terça" },
+  { dia: "WEDNESDAY", nome: "Quarta" },
+  { dia: "THURSDAY", nome: "Quinta" },
+  { dia: "FRIDAY", nome: "Sexta" },
+  { dia: "SATURDAY", nome: "Sábado" },
+  { dia: "SUNDAY", nome: "Domingo" },
+];
+const MAX_DIAS_BLOQUEADOS = 60;
+
+type Semana = Record<DiaSemana, { ativo: boolean; abre: string; fecha: string }>;
+
+function toSemana(profile?: PrestadorResponseDto | null): Semana {
+  const semana = Object.fromEntries(DIAS.map(({ dia }) => [dia, { ativo: false, abre: "08:00", fecha: "18:00" }])) as Semana;
+  for (const horario of profile?.horarios ?? []) semana[horario.dia] = { ativo: true, abre: horario.abre, fecha: horario.fecha };
+  return semana;
+}
+
+/** "2026-10-12" → "12 de out. de 2026", sem passar por UTC (que mudaria o dia no fuso do Brasil). */
+function formatarDia(iso: string) {
+  const [ano, mes, dia] = iso.split("-").map(Number);
+  return new Date(ano, mes - 1, dia).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "short", year: "numeric" });
+}
 
 function toForm(profile: PrestadorResponseDto): Form {
   return {
@@ -26,7 +51,6 @@ function toForm(profile: PrestadorResponseDto): Form {
     descricao: profile.descricao ?? "",
     cidade: profile.cidade ?? "",
     bairro: profile.bairro ?? "",
-    horarioFuncionamento: profile.horarioFuncionamento ?? "",
   };
 }
 
@@ -35,7 +59,11 @@ export default function ProfessionalProfilePage() {
   const { setFotoUrl } = useAuth();
   const [profile, setProfile] = useState<PrestadorResponseDto | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "error" | "no-profile">("loading");
-  const [form, setForm] = useState<Form>({ telefone: "", descricao: "", cidade: "", bairro: "", horarioFuncionamento: "" });
+  const [form, setForm] = useState<Form>({ telefone: "", descricao: "", cidade: "", bairro: "" });
+  const [semana, setSemana] = useState<Semana>(() => toSemana());
+  const [bloqueados, setBloqueados] = useState<string[]>([]);
+  const [novaData, setNovaData] = useState("");
+  const [hoje] = useState(() => isoDay(new Date()));
   const [services, setServices] = useState<string[]>([]);
   const [newService, setNewService] = useState("");
   const [saving, setSaving] = useState(false);
@@ -48,6 +76,8 @@ export default function ProfessionalProfilePage() {
   const apply = useCallback((data: PrestadorResponseDto) => {
     setProfile(data);
     setForm(toForm(data));
+    setSemana(toSemana(data));
+    setBloqueados(data.diasBloqueados ?? []);
     setServices(splitServicos(data.servicos));
   }, []);
 
@@ -94,6 +124,12 @@ export default function ProfessionalProfilePage() {
       setFormError("Adicione pelo menos um serviço.");
       return;
     }
+    const horarios = DIAS.filter(({ dia }) => semana[dia].ativo).map(({ dia }) => ({ dia, abre: semana[dia].abre, fecha: semana[dia].fecha }));
+    const invalido = horarios.find((horario) => !horario.abre || !horario.fecha || horario.abre >= horario.fecha);
+    if (invalido) {
+      setFormError(`Em ${DIAS.find(({ dia }) => dia === invalido.dia)?.nome.toLowerCase()}, o horário de abertura deve ser antes do fechamento.`);
+      return;
+    }
     setSaving(true);
     try {
       const updated = await prestadorService.atualizarPerfil({
@@ -101,7 +137,8 @@ export default function ProfessionalProfilePage() {
         descricao: form.descricao.trim(),
         cidade: form.cidade.trim(),
         bairro: form.bairro.trim(),
-        horarioFuncionamento: form.horarioFuncionamento.trim(),
+        horarios,
+        diasBloqueados: bloqueados,
         servicos: services.join(", "),
       });
       apply(updated);
@@ -230,12 +267,62 @@ export default function ProfessionalProfilePage() {
           <div className="zoop-panel__heading"><h2>Informações</h2></div>
           <div className="zoop-form-grid">
             <label><span>Telefone</span><input value={form.telefone} onChange={(event) => update("telefone", event.target.value)} placeholder="(71) 99999-0000" inputMode="tel" /></label>
-            <label><span>Horário de funcionamento</span><input value={form.horarioFuncionamento} onChange={(event) => update("horarioFuncionamento", event.target.value)} placeholder="Seg a Sex, 08:00 - 18:00" /></label>
             <label><span>Cidade</span><input value={form.cidade} onChange={(event) => update("cidade", event.target.value)} required /></label>
             <label><span>Bairro</span><input value={form.bairro} onChange={(event) => update("bairro", event.target.value)} required /></label>
             <label className="is-wide"><span>Sobre você</span><textarea value={form.descricao} onChange={(event) => update("descricao", event.target.value)} maxLength={1000} placeholder="Conte sua experiência, especialidades e diferenciais." /></label>
           </div>
-          <p className="zoop-form-hint">O horário no formato &quot;08:00 - 18:00&quot; define os horários oferecidos aos tutores no agendamento. Cidade e bairro são usados para calcular sua localização na busca &quot;perto de mim&quot;.</p>
+          <p className="zoop-form-hint">Cidade e bairro são usados para calcular sua localização na busca &quot;perto de mim&quot;.</p>
+        </section>
+
+        <section className="zoop-panel">
+          <div className="zoop-panel__heading"><h2>Horário de atendimento</h2></div>
+          <p className="zoop-form-hint">
+            Marque os dias em que você atende e o horário de cada um. Os tutores só conseguem agendar dentro deles, em horários de 30 em 30 minutos.
+            {!profile.horarios?.length && (profile.horarioFuncionamento
+              ? ` Enquanto nenhum dia estiver marcado, vale o horário informado antes ("${profile.horarioFuncionamento}") para todos os dias.`
+              : " Enquanto nenhum dia estiver marcado, os tutores podem pedir qualquer dia, das 8h às 18h.")}
+          </p>
+          <div className="zoop-semana">
+            {DIAS.map(({ dia, nome }) => {
+              const linha = semana[dia];
+              const mudar = (campos: Partial<Semana[DiaSemana]>) => setSemana((atual) => ({ ...atual, [dia]: { ...atual[dia], ...campos } }));
+              return (
+                <div className={linha.ativo ? "" : "is-fechado"} key={dia}>
+                  <label><input type="checkbox" checked={linha.ativo} onChange={(event) => mudar({ ativo: event.target.checked })} /> {nome}</label>
+                  {linha.ativo ? (
+                    <>
+                      <input type="time" step={1800} value={linha.abre} onChange={(event) => mudar({ abre: event.target.value })} aria-label={`${nome}: abre às`} required />
+                      <span>às</span>
+                      <input type="time" step={1800} value={linha.fecha} onChange={(event) => mudar({ fecha: event.target.value })} aria-label={`${nome}: fecha às`} required />
+                    </>
+                  ) : <small>Não atende</small>}
+                </div>
+              );
+            })}
+          </div>
+
+          <h3 className="zoop-semana__titulo">Dias sem atendimento</h3>
+          <p className="zoop-form-hint">Folgas, feriados e férias: essas datas ficam indisponíveis no calendário dos tutores (até {MAX_DIAS_BLOQUEADOS} datas). Agendamentos já marcados nelas não são cancelados automaticamente.</p>
+          <div className="zoop-service-chips">
+            {bloqueados.map((data) => (
+              <span key={data}>
+                {formatarDia(data)}
+                <button type="button" onClick={() => setBloqueados((atual) => atual.filter((item) => item !== data))} aria-label={`Liberar ${formatarDia(data)}`}><X /></button>
+              </span>
+            ))}
+            {!bloqueados.length && <p className="zoop-form-hint">Nenhuma data bloqueada.</p>}
+          </div>
+          <div className="zoop-service-add">
+            <input type="date" min={hoje} value={novaData} onChange={(event) => setNovaData(event.target.value)} aria-label="Data sem atendimento" />
+            <button
+              className="zoop-secondary-button"
+              type="button"
+              disabled={!novaData || novaData < hoje || bloqueados.includes(novaData) || bloqueados.length >= MAX_DIAS_BLOQUEADOS}
+              onClick={() => { setBloqueados((atual) => [...atual, novaData].sort()); setNovaData(""); }}
+            >
+              <Plus /> Bloquear data
+            </button>
+          </div>
         </section>
 
         <section className="zoop-panel">

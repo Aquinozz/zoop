@@ -45,3 +45,33 @@ test("isoDay formata a data local sem trocar o dia por causa do fuso", () => {
   assert.equal(agenda.isoDay(new Date(2026, 0, 3, 23, 59)), "2026-01-03");
   assert.equal(agenda.isoDay(new Date(2026, 11, 31, 0, 0)), "2026-12-31");
 });
+
+// Semana estruturada: segunda a sexta 09h–12h, sábado 08h–10h, com o dia 13/10/2026 bloqueado.
+const semana = {
+  horarioFuncionamento: "Seg a Sex: 09h às 12h | Sáb: 08h às 10h",
+  horarios: [
+    ...["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"].map((dia) => ({ dia, abre: "09:00", fecha: "12:00" })),
+    { dia: "SATURDAY", abre: "08:00", fecha: "10:00" },
+  ],
+  diasBloqueados: ["2026-10-13"],
+};
+const muitoAntes = new Date(2026, 9, 1, 8, 0);
+
+test("slotsFor usa o período do dia da semana quando há agenda estruturada", () => {
+  assert.deepEqual(agenda.slotsFor(new Date(2026, 9, 12), semana, muitoAntes), ["09:00", "09:30", "10:00", "10:30", "11:00", "11:30"]); // segunda
+  assert.deepEqual(agenda.slotsFor(new Date(2026, 9, 17), semana, muitoAntes), ["08:00", "08:30", "09:00", "09:30"]); // sábado
+});
+
+test("dia sem atendimento ou bloqueado não oferece horários", () => {
+  assert.deepEqual(agenda.slotsFor(new Date(2026, 9, 18), semana, muitoAntes), []); // domingo
+  assert.equal(agenda.diaDisponivel(new Date(2026, 9, 18), semana), false);
+  assert.deepEqual(agenda.slotsFor(new Date(2026, 9, 13), semana, muitoAntes), []); // terça bloqueada
+  assert.equal(agenda.diaDisponivel(new Date(2026, 9, 13), semana), false);
+  assert.equal(agenda.diaDisponivel(new Date(2026, 9, 14), semana), true);
+});
+
+test("sem agenda estruturada vale o texto do horário em todos os dias; data bloqueada continua valendo", () => {
+  const soTexto = { horarioFuncionamento: "09:00 - 11:00", horarios: [], diasBloqueados: ["2026-10-13"] };
+  assert.deepEqual(agenda.slotsFor(new Date(2026, 9, 18), soTexto, muitoAntes), ["09:00", "09:30", "10:00", "10:30"]); // domingo
+  assert.deepEqual(agenda.slotsFor(new Date(2026, 9, 13), soTexto, muitoAntes), []);
+});

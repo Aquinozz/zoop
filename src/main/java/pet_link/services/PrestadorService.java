@@ -17,6 +17,7 @@ import pet_link.enums.PrestadorType;
 import pet_link.enums.UserRole;
 import pet_link.exceptions.BadRequestException;
 import pet_link.exceptions.ResourceNotFoundException;
+import pet_link.models.HorarioDia;
 import pet_link.models.PrestadorModel;
 import pet_link.models.RolesEntity;
 import pet_link.models.Users;
@@ -24,6 +25,7 @@ import pet_link.repositories.PrestadorRepository;
 import pet_link.repositories.PrestadorSpecs;
 import pet_link.repositories.RolesRepository;
 import pet_link.repositories.UserRepository;
+import pet_link.utils.Disponibilidade;
 import pet_link.utils.ImagemUpload;
 
 import org.springframework.web.multipart.MultipartFile;
@@ -33,10 +35,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 @Slf4j
 @Service
@@ -92,6 +96,7 @@ public class PrestadorService {
         return new PrestadorResponseDTO(usuarioSalvo);
     }
 
+    @Transactional(readOnly = true)
     public PrestadorResponseDTO buscarPorId(Long id) {
         log.debug("Buscando prestador pelo usuário ID {}", id);
         Users profissional = userRepository.findById(id)
@@ -104,7 +109,8 @@ public class PrestadorService {
             throw new BadRequestException("O usuário informado não possui permissões de um profissional cadastrado.");
         }
 
-        return new PrestadorResponseDTO(profissional);
+        PrestadorResponseDTO dto = new PrestadorResponseDTO(profissional);
+        return profissional.getPrestador() != null ? dto.comDisponibilidade(profissional.getPrestador()) : dto;
     }
 
     public List<PrestadorResponseDTO> listarTodosProfissionais() {
@@ -154,6 +160,18 @@ public class PrestadorService {
         if (dto.getBairro() != null) prestador.setBairro(dto.getBairro());
         if (dto.getServicos() != null) prestador.setServicos(dto.getServicos());
         if (dto.getHorarioFuncionamento() != null) prestador.setHorarioFuncionamento(dto.getHorarioFuncionamento());
+        if (dto.getHorarios() != null) {
+            List<HorarioDia> semana = Disponibilidade.validar(dto.getHorarios());
+            prestador.getHorarios().clear();
+            prestador.getHorarios().addAll(semana);
+            // Lista vazia volta ao estado "agenda não configurada" e preserva o texto que já existia.
+            if (!semana.isEmpty()) prestador.setHorarioFuncionamento(Disponibilidade.texto(semana));
+        }
+        if (dto.getDiasBloqueados() != null) {
+            Set<LocalDate> bloqueios = Disponibilidade.validarBloqueios(dto.getDiasBloqueados());
+            prestador.getDiasBloqueados().clear();
+            prestador.getDiasBloqueados().addAll(bloqueios);
+        }
 
         String cidade = dto.getCidade() != null ? dto.getCidade() : prestador.getCidade();
         String bairro = dto.getBairro() != null ? dto.getBairro() : prestador.getBairro();
@@ -161,7 +179,7 @@ public class PrestadorService {
 
         prestadorRepository.save(prestador);
         log.info("Perfil do prestador {} atualizado com sucesso", email);
-        return new PrestadorResponseDTO(usuario);
+        return new PrestadorResponseDTO(usuario).comDisponibilidade(prestador);
     }
 
     @Transactional
@@ -180,7 +198,7 @@ public class PrestadorService {
         prestadorRepository.save(prestador);
         log.info("Foto do prestador {} salva em {}", prestador.getId(), prestador.getFotoUrl());
 
-        return new PrestadorResponseDTO(usuario);
+        return new PrestadorResponseDTO(usuario).comDisponibilidade(usuario.getPrestador());
     }
 
     @Transactional
@@ -200,7 +218,7 @@ public class PrestadorService {
         prestadorRepository.save(prestador);
         log.info("Banner do prestador {} salvo em {}", prestador.getId(), prestador.getBannerUrl());
 
-        return new PrestadorResponseDTO(usuario);
+        return new PrestadorResponseDTO(usuario).comDisponibilidade(usuario.getPrestador());
     }
 
     @Transactional
@@ -223,7 +241,7 @@ public class PrestadorService {
             log.info("Banner do prestador {} removido com sucesso", prestador.getId());
         }
 
-        return new PrestadorResponseDTO(usuario);
+        return new PrestadorResponseDTO(usuario).comDisponibilidade(usuario.getPrestador());
     }
 
     private PrestadorModel validarPrestador(Users usuario) {

@@ -74,3 +74,13 @@
 .zoop-monthly-bars span { align-self: end; width: 100%; max-width: 34px; min-height: 4px; background: linear-gradient(180deg, var(--zoop-lime-bright), var(--zoop-lime)); border-radius: 8px 8px 3px 3px; }
 .zoop-monthly-bars small { color: var(--zoop-muted); font-size: var(--zoop-text-2xs); white-space: nowrap; }
 .zoop-review-card { grid-template-columns: auto minmax(0, 1fr); }
+
+/* Horário de atendimento por dia da semana */
+.zoop-semana { display: grid; gap: 8px; margin: 12px 0 20px; }
+.zoop-semana > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 44px; padding: 6px 12px; border: 1px solid var(--zoop-border); border-radius: var(--zoop-radius-md); }
+.zoop-semana > div.is-fechado { background: var(--zoop-surface-soft); }
+.zoop-semana label { display: flex; align-items: center; gap: 8px; flex: 0 0 120px; color: var(--zoop-ink); font-size: .9rem; font-weight: 600; }
+.zoop-semana input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--zoop-lime); }
+.zoop-semana input[type="time"] { height: 38px; padding: 0 10px; color: var(--zoop-ink); font: inherit; font-size: .88rem; background: var(--zoop-surface); border: 1px solid var(--zoop-border); border-radius: var(--zoop-radius-sm); }
+.zoop-semana span, .zoop-semana small { color: var(--zoop-muted); font-size: .82rem; }
+.zoop-semana__titulo { margin: 0 0 6px; color: var(--zoop-ink); font-size: .95rem; }
