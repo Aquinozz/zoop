@@ -2,9 +2,6 @@ package pet_link.services;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.io.FileSystemResource;
-import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -13,6 +10,7 @@ import pet_link.dtos.ComunidadeDTO;
 import pet_link.exceptions.BadRequestException;
 import pet_link.exceptions.ForbiddenException;
 import pet_link.exceptions.ResourceNotFoundException;
+import pet_link.models.ArquivoModel;
 import pet_link.models.ConversaModel;
 import pet_link.models.MensagemModel;
 import pet_link.models.Users;
@@ -21,10 +19,6 @@ import pet_link.repositories.MensagemRepository;
 import pet_link.repositories.UserRepository;
 import pet_link.utils.ImagemUpload;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
@@ -39,15 +33,16 @@ public class ChatService {
 
     private static final int MAX_TEXTO = 2000;
     private static final int MAX_PREVIA = 120;
+    /** Pasta das fotos do chat; fica fora do acesso público de /uploads. */
+    private static final String PASTA = "chat";
     /** Só nomes gerados aqui (UUID + extensão), o que também impede caminhos como "../". */
     private static final Pattern ARQUIVO = Pattern.compile("[0-9a-f-]{36}\\.(jpg|png|webp)");
 
     private final ConversaRepository conversaRepository;
     private final MensagemRepository mensagemRepository;
     private final UserRepository userRepository;
+    private final ArquivoService arquivoService;
 
-    @Value("${app.upload-dir:./uploads}")
-    private String uploadDir;
 
     @Transactional(readOnly = true)
     public List<ChatDTO.Conversa> conversas(String email) {
@@ -112,13 +107,7 @@ public class ChatService {
         mensagem.setCriadaEm(LocalDateTime.now());
         if (temFoto) {
             String nome = UUID.randomUUID() + ImagemUpload.validarEExtensao(foto);
-            try {
-                Files.createDirectories(pastaDeMidia());
-                Files.copy(foto.getInputStream(), pastaDeMidia().resolve(nome));
-            } catch (IOException e) {
-                log.error("Erro ao salvar foto do chat de {}: {}", email, e.getMessage(), e);
-                throw new RuntimeException("Não foi possível salvar a foto.");
-            }
+            arquivoService.salvar(PASTA, nome, foto);
             mensagem.setFoto(nome);
         }
 
@@ -134,18 +123,12 @@ public class ChatService {
     }
 
     /** A foto só sai para quem participa da conversa em que ela foi enviada. */
-    @Transactional(readOnly = true)
-    public Resource midia(String email, String arquivo) {
+    @Transactional
+    public ArquivoModel midia(String email, String arquivo) {
         if (!ARQUIVO.matcher(arquivo).matches()) throw new ResourceNotFoundException("Arquivo não encontrado.");
         MensagemModel mensagem = mensagemRepository.findByFoto(arquivo).orElseThrow(() -> new ResourceNotFoundException("Arquivo não encontrado."));
         conversaDe(mensagem.getConversa().getId(), usuario(email));
-        Resource resource = new FileSystemResource(pastaDeMidia().resolve(arquivo));
-        if (!resource.exists()) throw new ResourceNotFoundException("Arquivo não encontrado.");
-        return resource;
-    }
-
-    private Path pastaDeMidia() {
-        return Paths.get(uploadDir).resolve("chat");
+        return arquivoService.ler(PASTA + "/" + arquivo).orElseThrow(() -> new ResourceNotFoundException("Arquivo não encontrado."));
     }
 
     private Users usuario(String email) {

@@ -35,6 +35,9 @@ class PetServiceTest {
     @Mock
     private UserRepository userRepository;
 
+    @Mock
+    private ArquivoService arquivoService;
+
     @InjectMocks
     private PetService service;
 

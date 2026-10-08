@@ -53,6 +53,9 @@ class ComunidadeServiceTest {
     @Mock
     private PetRepository petRepository;
 
+    @Mock
+    private ArquivoService arquivoService;
+
     @InjectMocks
     private ComunidadeService service;
 

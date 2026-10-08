@@ -2,7 +2,6 @@ package pet_link.services;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,11 +29,6 @@ import pet_link.utils.ImagemUpload;
 
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
@@ -51,10 +45,9 @@ public class PrestadorService {
     private final UserRepository userRepository;
     private final RolesRepository rolesRepository;
     private final GeocodingService geocodingService;
+    private final ArquivoService arquivoService;
     private final PasswordEncoder passwordEncoder;
 
-    @Value("${app.upload-dir:./uploads}")
-    private String uploadDir;
 
     @Transactional
     public PrestadorResponseDTO criar(PrestadorRequestDTO dto) {
@@ -192,9 +185,9 @@ public class PrestadorService {
 
         String ext = ImagemUpload.validarEExtensao(file);
         String filename = "p" + prestador.getId() + "-" + System.currentTimeMillis() + ext;
-        salvarArquivo(file, Paths.get(uploadDir).resolve("prestadores"), filename);
-
-        prestador.setFotoUrl("/uploads/prestadores/" + filename);
+        String fotoUrl = arquivoService.salvar("prestadores", filename, file);
+        arquivoService.removerPorUrl(prestador.getFotoUrl());
+        prestador.setFotoUrl(fotoUrl);
         prestadorRepository.save(prestador);
         log.info("Foto do prestador {} salva em {}", prestador.getId(), prestador.getFotoUrl());
 
@@ -211,10 +204,9 @@ public class PrestadorService {
 
         String ext = ImagemUpload.validarEExtensao(file);
         String filename = "banner-" + prestador.getId() + "-" + System.currentTimeMillis() + ext;
-        Path dir = Paths.get(uploadDir).resolve("prestadores").resolve("banners");
-        salvarArquivo(file, dir, filename);
-
-        prestador.setBannerUrl("/uploads/prestadores/banners/" + filename);
+        String bannerUrl = arquivoService.salvar("prestadores/banners", filename, file);
+        arquivoService.removerPorUrl(prestador.getBannerUrl());
+        prestador.setBannerUrl(bannerUrl);
         prestadorRepository.save(prestador);
         log.info("Banner do prestador {} salvo em {}", prestador.getId(), prestador.getBannerUrl());
 
@@ -230,12 +222,7 @@ public class PrestadorService {
         PrestadorModel prestador = validarPrestador(usuario);
 
         if (prestador.getBannerUrl() != null) {
-            try {
-                String nomeArquivo = Paths.get(prestador.getBannerUrl()).getFileName().toString();
-                Files.deleteIfExists(Paths.get(uploadDir).resolve("prestadores").resolve("banners").resolve(nomeArquivo));
-            } catch (IOException e) {
-                log.warn("Não foi possível remover o arquivo de banner do disco: {}", e.getMessage());
-            }
+            arquivoService.removerPorUrl(prestador.getBannerUrl());
             prestador.setBannerUrl(null);
             prestadorRepository.save(prestador);
             log.info("Banner do prestador {} removido com sucesso", prestador.getId());
@@ -252,16 +239,6 @@ public class PrestadorService {
         return prestador;
     }
 
-    private void salvarArquivo(MultipartFile file, Path dir, String filename) {
-        try {
-            Files.createDirectories(dir);
-            Files.copy(file.getInputStream(), dir.resolve(filename), StandardCopyOption.REPLACE_EXISTING);
-            log.debug("Arquivo salvo: {}", dir.resolve(filename));
-        } catch (IOException e) {
-            log.error("Erro ao salvar arquivo {}: {}", filename, e.getMessage(), e);
-            throw new RuntimeException("Erro ao salvar arquivo.", e);
-        }
-    }
 
     public List<PrestadorResponseDTO> listarProximos(double lat, double lng, double raioKm) {
         log.debug("Buscando prestadores próximos: lat={} lng={} raio={}km", lat, lng, raioKm);

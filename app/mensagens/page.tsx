@@ -9,6 +9,7 @@ import { useZoopNotice } from "@/components/zoop/app-shell";
 import { FotoPrivada, papelDe, perfilHref } from "@/components/zoop/comunidade";
 import { EmptyState, ErrorState, LoadingState, PageIntro, PersonAvatar } from "@/components/zoop/ui";
 import { useAuth } from "@/lib/auth";
+import { reduzirImagem } from "@/lib/imagem";
 import { errorMessage, formatShortDate, formatTime, initialsOf, parseBackendDate, sameDay } from "@/lib/format";
 import { chatService } from "@/lib/services";
 import type { ChatConversa, ChatMensagem } from "@/lib/types";
@@ -65,10 +66,11 @@ function Conversa({ conversa, onAtividade }: { conversa: ChatConversa; onAtivida
     if (lista.current) lista.current.scrollTop = lista.current.scrollHeight;
   }, [total]);
 
-  function escolherFoto(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
+  async function escolherFoto(event: React.ChangeEvent<HTMLInputElement>) {
+    const original = event.target.files?.[0];
     event.target.value = "";
-    if (!file) return;
+    if (!original) return;
+    const file = await reduzirImagem(original);
     if (file.size > MAX_FOTO_BYTES) {
       notice("A foto pode ter até 5 MB.");
       return;

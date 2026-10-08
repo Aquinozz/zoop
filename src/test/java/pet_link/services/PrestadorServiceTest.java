@@ -3,12 +3,10 @@ package pet_link.services;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.api.io.TempDir;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.test.util.ReflectionTestUtils;
 import pet_link.dtos.PrestadorResponseDTO;
 import pet_link.exceptions.BadRequestException;
 import pet_link.exceptions.ResourceNotFoundException;
@@ -18,8 +16,6 @@ import pet_link.models.Users;
 import pet_link.repositories.PrestadorRepository;
 import pet_link.repositories.UserRepository;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -27,6 +23,10 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -38,18 +38,17 @@ class PrestadorServiceTest {
     @Mock
     private UserRepository userRepository;
 
+    @Mock
+    private ArquivoService arquivoService;
+
     @InjectMocks
     private PrestadorService service;
-
-    @TempDir
-    Path tempDir;
 
     private Users usuario;
     private PrestadorModel prestador;
 
     @BeforeEach
     void setUp() {
-        ReflectionTestUtils.setField(service, "uploadDir", tempDir.toString());
         usuario = Users.builder()
                 .id(1L)
                 .nome("Vet Teste")
@@ -74,39 +73,37 @@ class PrestadorServiceTest {
     @Test
     void uploadFoto_salvaArquivoComTimestampENovaUrl() {
         when(userRepository.findByEmail(usuario.getEmail())).thenReturn(Optional.of(usuario));
+        when(arquivoService.salvar(eq("prestadores"), anyString(), any())).thenAnswer(inv -> "/uploads/prestadores/" + inv.getArgument(1));
+        prestador.setFotoUrl("/uploads/prestadores/p5-1.jpg");
 
         var result = service.uploadFoto(usuario.getEmail(), arquivo("antiga.jpg"));
 
         assertThat(result.getFotoUrl()).startsWith("/uploads/prestadores/p5-").endsWith(".jpg");
         assertThat(result.getFotoUrl()).doesNotMatch(".*/p5\\.jpg");
-        assertThat(Files.exists(tempDir.resolve("prestadores").resolve(
-                result.getFotoUrl().substring(result.getFotoUrl().lastIndexOf('/') + 1)))).isTrue();
+        // A foto anterior sai do armazenamento para não acumular.
+        verify(arquivoService).removerPorUrl("/uploads/prestadores/p5-1.jpg");
     }
 
     @Test
     void uploadBanner_salvaEmSubpastaBannersERetornaUrl() {
         when(userRepository.findByEmail(usuario.getEmail())).thenReturn(Optional.of(usuario));
+        when(arquivoService.salvar(eq("prestadores/banners"), anyString(), any())).thenAnswer(inv -> "/uploads/prestadores/banners/" + inv.getArgument(1));
 
         var result = service.uploadBanner(usuario.getEmail(), arquivo("capa.png"));
 
         assertThat(result.getBannerUrl()).startsWith("/uploads/prestadores/banners/banner-5-").endsWith(".png");
-        assertThat(Files.exists(tempDir.resolve("prestadores").resolve("banners").resolve(
-                result.getBannerUrl().substring(result.getBannerUrl().lastIndexOf('/') + 1)))).isTrue();
     }
 
     @Test
-    void removerBanner_limpaUrlEApagaArquivo() throws Exception {
+    void removerBanner_limpaUrlEApagaArquivo() {
         when(userRepository.findByEmail(usuario.getEmail())).thenReturn(Optional.of(usuario));
-        Path banners = tempDir.resolve("prestadores").resolve("banners");
-        Files.createDirectories(banners);
-        Files.write(banners.resolve("banner-5-123.png"), new byte[] { 1 });
         prestador.setBannerUrl("/uploads/prestadores/banners/banner-5-123.png");
 
         var result = service.removerBanner(usuario.getEmail());
 
         assertThat(result.getBannerUrl()).isNull();
         assertThat(prestador.getBannerUrl()).isNull();
-        assertThat(Files.exists(banners.resolve("banner-5-123.png"))).isFalse();
+        verify(arquivoService).removerPorUrl("/uploads/prestadores/banners/banner-5-123.png");
     }
 
     @Test

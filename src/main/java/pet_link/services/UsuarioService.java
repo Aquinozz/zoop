@@ -2,7 +2,6 @@ package pet_link.services;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -13,21 +12,13 @@ import pet_link.models.Users;
 import pet_link.repositories.UserRepository;
 import pet_link.utils.ImagemUpload;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
-
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class UsuarioService {
 
     private final UserRepository userRepository;
-
-    @Value("${app.upload-dir:./uploads}")
-    private String uploadDir;
+    private final ArquivoService arquivoService;
 
     @Transactional
     public MeResponseDto uploadFoto(String email, MultipartFile file) {
@@ -41,16 +32,9 @@ public class UsuarioService {
         String ext = ImagemUpload.validarEExtensao(file);
         String filename = "u" + usuario.getId() + "-" + System.currentTimeMillis() + ext;
 
-        try {
-            Path dir = Paths.get(uploadDir).resolve("usuarios");
-            Files.createDirectories(dir);
-            Files.copy(file.getInputStream(), dir.resolve(filename), StandardCopyOption.REPLACE_EXISTING);
-        } catch (IOException e) {
-            log.error("Erro ao salvar foto do usuário {}: {}", usuario.getId(), e.getMessage(), e);
-            throw new RuntimeException("Erro ao salvar arquivo.", e);
-        }
-
-        usuario.setFotoUrl("/uploads/usuarios/" + filename);
+        String fotoUrl = arquivoService.salvar("usuarios", filename, file);
+        arquivoService.removerPorUrl(usuario.getFotoUrl());
+        usuario.setFotoUrl(fotoUrl);
         userRepository.save(usuario);
         log.info("Foto do usuário {} salva em {}", usuario.getId(), usuario.getFotoUrl());
 

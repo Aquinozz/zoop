@@ -8,6 +8,7 @@ import { Autor, FotoPrivada, ListaDePosts, MAX_MOTIVO, tiposDePost } from "@/com
 import { EmptyState, ErrorState, LoadingState, PageIntro, StatusPill } from "@/components/zoop/ui";
 import { useAuth } from "@/lib/auth";
 import { errorMessage } from "@/lib/format";
+import { reduzirImagem } from "@/lib/imagem";
 import { comunidadeService, petService } from "@/lib/services";
 import type { ComunidadeDenuncia, DecisaoModeracao, PetResponseDto, PostTipo } from "@/lib/types";
 
@@ -36,9 +37,10 @@ function Compositor({ onPublicado }: { onPublicado: () => void }) {
     petService.listar().then(setPets).catch(() => undefined);
   }, [user?.role]);
 
-  function escolherFotos(event: React.ChangeEvent<HTMLInputElement>) {
-    const escolhidas = Array.from(event.target.files ?? []);
+  async function escolherFotos(event: React.ChangeEvent<HTMLInputElement>) {
+    const originais = Array.from(event.target.files ?? []);
     event.target.value = "";
+    const escolhidas = await Promise.all(originais.map((foto) => reduzirImagem(foto)));
     const novas = [...fotos, ...escolhidas.filter((foto) => foto.size <= MAX_FOTO_BYTES)];
     setErro(novas.length > MAX_FOTOS ? `Envie até ${MAX_FOTOS} fotos por publicação.` : novas.length < fotos.length + escolhidas.length ? "Cada foto pode ter até 5 MB." : "");
     setFotos(novas.slice(0, MAX_FOTOS));

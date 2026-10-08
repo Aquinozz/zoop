@@ -4,16 +4,15 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.core.io.Resource;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.MediaTypeFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import pet_link.models.ArquivoModel;
 import pet_link.dtos.ChatDTO;
 import pet_link.services.ChatService;
 
@@ -68,11 +67,11 @@ public class ChatController {
 
     @GetMapping("/midia/{arquivo}")
     @Operation(summary = "Foto de uma mensagem; só para os participantes da conversa")
-    public ResponseEntity<Resource> midia(@PathVariable String arquivo, @AuthenticationPrincipal UserDetails principal) {
-        Resource resource = service.midia(principal.getUsername(), arquivo);
+    public ResponseEntity<byte[]> midia(@PathVariable String arquivo, @AuthenticationPrincipal UserDetails principal) {
+        ArquivoModel foto = service.midia(principal.getUsername(), arquivo);
         return ResponseEntity.ok()
-                .contentType(MediaTypeFactory.getMediaType(resource).orElse(MediaType.APPLICATION_OCTET_STREAM))
+                .contentType(MediaType.parseMediaType(foto.getContentType()))
                 .cacheControl(CacheControl.maxAge(Duration.ofDays(7)).cachePrivate())
-                .body(resource);
+                .body(foto.getConteudo());
     }
 }

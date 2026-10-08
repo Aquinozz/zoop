@@ -2,9 +2,6 @@ package pet_link.services;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.io.FileSystemResource;
-import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -21,6 +18,7 @@ import pet_link.enums.ReacaoTipo;
 import pet_link.exceptions.BadRequestException;
 import pet_link.exceptions.ForbiddenException;
 import pet_link.exceptions.ResourceNotFoundException;
+import pet_link.models.ArquivoModel;
 import pet_link.models.ComentarioModel;
 import pet_link.models.DenunciaModel;
 import pet_link.models.PostModel;
@@ -34,10 +32,6 @@ import pet_link.repositories.ReacaoRepository;
 import pet_link.repositories.UserRepository;
 import pet_link.utils.ImagemUpload;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -53,6 +47,8 @@ import java.util.regex.Pattern;
 public class ComunidadeService {
 
     private static final int MAX_FOTOS = 4;
+    /** Pasta das fotos da comunidade; fica fora do acesso público de /uploads. */
+    private static final String PASTA = "comunidade";
     private static final int MAX_TEXTO = 2000;
     private static final int MAX_PAGINA = 50;
     /** Só nomes gerados aqui (UUID + extensão), o que também impede caminhos como "../". */
@@ -64,9 +60,8 @@ public class ComunidadeService {
     private final DenunciaRepository denunciaRepository;
     private final UserRepository userRepository;
     private final PetRepository petRepository;
+    private final ArquivoService arquivoService;
 
-    @Value("${app.upload-dir:./uploads}")
-    private String uploadDir;
 
     @Transactional(readOnly = true)
     public PaginaDTO<ComunidadeDTO.Post> listar(String email, PostTipo tipo, boolean meus, Long autorId, int page, int size) {
@@ -142,16 +137,10 @@ public class ComunidadeService {
 
         // Valida todas antes de gravar a primeira, para não deixar arquivos soltos se uma for recusada.
         List<String> extensoes = arquivos.stream().map(ImagemUpload::validarEExtensao).toList();
-        try {
-            Files.createDirectories(pastaDeMidia());
-            for (int i = 0; i < arquivos.size(); i++) {
-                String nome = UUID.randomUUID() + extensoes.get(i);
-                Files.copy(arquivos.get(i).getInputStream(), pastaDeMidia().resolve(nome));
-                post.getFotos().add(nome);
-            }
-        } catch (IOException e) {
-            log.error("Erro ao salvar fotos da publicação de {}: {}", email, e.getMessage(), e);
-            throw new RuntimeException("Não foi possível salvar as fotos.");
+        for (int i = 0; i < arquivos.size(); i++) {
+            String nome = UUID.randomUUID() + extensoes.get(i);
+            arquivoService.salvar(PASTA, nome, arquivos.get(i));
+            post.getFotos().add(nome);
         }
 
         return paraDTO(postRepository.save(post), eu, Map.of(), null, 0);
@@ -281,15 +270,9 @@ public class ComunidadeService {
         log.info("Moderação: {} decidiu {} na denúncia {}", email, decisao, denunciaId);
     }
 
-    public Resource midia(String arquivo) {
+    public ArquivoModel midia(String arquivo) {
         if (!ARQUIVO.matcher(arquivo).matches()) throw new ResourceNotFoundException("Arquivo não encontrado.");
-        Resource resource = new FileSystemResource(pastaDeMidia().resolve(arquivo));
-        if (!resource.exists()) throw new ResourceNotFoundException("Arquivo não encontrado.");
-        return resource;
-    }
-
-    private Path pastaDeMidia() {
-        return Paths.get(uploadDir).resolve("comunidade");
+        return arquivoService.ler(PASTA + "/" + arquivo).orElseThrow(() -> new ResourceNotFoundException("Arquivo não encontrado."));
     }
 
     private Users usuario(String email) {

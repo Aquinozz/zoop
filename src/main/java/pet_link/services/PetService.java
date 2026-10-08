@@ -2,7 +2,6 @@ package pet_link.services;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -18,11 +17,6 @@ import pet_link.repositories.PetRepository;
 import pet_link.repositories.UserRepository;
 import pet_link.utils.ImagemUpload;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.util.List;
 
 @Slf4j
@@ -31,10 +25,9 @@ import java.util.List;
 public class PetService {
 
     private final PetRepository repository;
+    private final ArquivoService arquivoService;
     private final UserRepository userRepository;
 
-    @Value("${app.upload-dir:./uploads}")
-    private String uploadDir;
 
     private Users usuarioAtual(String email) {
         return userRepository.findByEmail(email)
@@ -142,34 +135,25 @@ public class PetService {
 
         String ext = ImagemUpload.validarEExtensao(file);
 
-        try {
-            // Nome único a cada envio: o navegador não reaproveita a foto antiga do cache.
-            String filename = pet.getId() + "-" + System.currentTimeMillis() + ext;
-            Path dir = Paths.get(uploadDir).resolve("pets");
-            Files.createDirectories(dir);
-            Path filePath = dir.resolve(filename);
-            Files.copy(file.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
+        // Nome único a cada envio: o navegador não reaproveita a foto antiga do cache.
+        String filename = pet.getId() + "-" + System.currentTimeMillis() + ext;
+        String fotoUrl = arquivoService.salvar("pets", filename, file);
+        arquivoService.removerPorUrl(pet.getFotoUrl());
+        pet.setFotoUrl(fotoUrl);
+        repository.save(pet);
+        log.info("Foto do pet {} salva em {}", pet.getId(), fotoUrl);
 
-            String fotoUrl = "/uploads/pets/" + filename;
-            pet.setFotoUrl(fotoUrl);
-            repository.save(pet);
-            log.info("Foto do pet {} salva em {}", pet.getId(), fotoUrl);
-
-            PetResponseDTO response = new PetResponseDTO();
-            response.setId(pet.getId());
-            response.setNome(pet.getNome());
-            response.setEspecie(pet.getEspecie());
-            response.setRaca(pet.getRaca());
-            response.setIdade(pet.getIdade());
-            response.setFotoUrl(pet.getFotoUrl());
-            if (pet.getTutor() != null) {
-                response.setTutor(new TutorResponseDTO(pet.getTutor()));
-            }
-            return response;
-        } catch (IOException e) {
-            log.error("Erro ao salvar a foto do pet {}: {}", petId, e.getMessage(), e);
-            throw new RuntimeException("Erro ao salvar arquivo de foto.", e);
+        PetResponseDTO response = new PetResponseDTO();
+        response.setId(pet.getId());
+        response.setNome(pet.getNome());
+        response.setEspecie(pet.getEspecie());
+        response.setRaca(pet.getRaca());
+        response.setIdade(pet.getIdade());
+        response.setFotoUrl(pet.getFotoUrl());
+        if (pet.getTutor() != null) {
+            response.setTutor(new TutorResponseDTO(pet.getTutor()));
         }
+        return response;
     }
 
     @Transactional
@@ -194,14 +178,7 @@ public class PetService {
         PetModel pet = repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Pet com ID " + id + " não encontrado."));
 
-        String fotoUrl = pet.getFotoUrl();
-        if (fotoUrl != null && fotoUrl.startsWith("/uploads/pets/")) {
-            try {
-                Files.deleteIfExists(Paths.get(uploadDir).resolve("pets").resolve(Paths.get(fotoUrl).getFileName()));
-            } catch (IOException e) {
-                log.warn("Não foi possível apagar o arquivo da foto do pet {}: {}", id, e.getMessage());
-            }
-        }
+        arquivoService.removerPorUrl(pet.getFotoUrl());
         pet.setFotoUrl(null);
 
         return new PetResponseDTO(repository.save(pet));
