@@ -27,6 +27,7 @@ import {
 
 import { ZoopLogo } from "./brand";
 import { AutocompleteInput } from "./autocomplete";
+import { Notificacoes } from "./notificacoes";
 import { PersonAvatar } from "./ui";
 import { dashboardPathFor, useAuth } from "@/lib/auth";
 import { formatPrestadorType, initialsOf } from "@/lib/format";
@@ -179,6 +180,7 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
             <AutocompleteInput value={search} onValueChange={setSearch} placeholder="O que você procura para o seu pet?" aria-label="Pesquisar na Zoop" />
           </form>
           <div className="zoop-app-account">
+            <Notificacoes />
             <div className="zoop-account-menu-wrap">
               <button
                 className="zoop-account-copy"

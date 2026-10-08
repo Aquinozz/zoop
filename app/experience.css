@@ -20,3 +20,4 @@
 @import "./styles/15-comunidade.css"; /* Comunidade: compositor, publicações, comentários e moderação */
 @import "./styles/16-chat.css"; /* Chat entre tutor e profissional */
 @import "./styles/17-admin.css"; /* Painel do administrador */
+@import "./styles/18-notificacoes.css"; /* Sino de notificações */

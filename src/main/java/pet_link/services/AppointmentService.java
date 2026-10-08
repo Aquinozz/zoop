@@ -30,6 +30,7 @@ public class AppointmentService {
     private final AppointmentRepository repository;
     private final UserRepository userRepository;
     private final PetRepository petRepository;
+    private final NotificacaoService notificacaoService;
 
     private static final Map<AppointmentStatus, Set<AppointmentStatus>> TRANSICOES = new EnumMap<>(AppointmentStatus.class);
 
@@ -131,6 +132,8 @@ public class AppointmentService {
 
         AppointmentModel salvo = repository.save(appointment);
         log.info("Agendamento criado com sucesso. ID: {}", salvo.getId());
+        notificacaoService.notificar(prestador,
+                tutor.getNome() + " pediu um agendamento de " + servicoDe(salvo) + " para " + quando(salvo) + ".", "/profissional/agenda");
 
         return converterParaDTO(salvo);
     }
@@ -240,6 +243,10 @@ public class AppointmentService {
 
         AppointmentModel salvo = repository.save(appointment);
         log.info("Agendamento ID {} atualizado com sucesso.", salvo.getId());
+        if (dto.getDataHora() != null && salvo.getTutor() != null) {
+            notificacaoService.notificar(salvo.getPrestador(),
+                    salvo.getTutor().getNome() + " remarcou " + servicoDe(salvo) + " para " + quando(salvo) + ".", "/profissional/agenda");
+        }
 
         return converterParaDTO(salvo);
     }
@@ -262,8 +269,36 @@ public class AppointmentService {
         appointment.setStatus(novoStatus);
         AppointmentModel salvo = repository.save(appointment);
         log.info("Status do agendamento ID {} atualizado para {}", id, status);
+        avisarMudancaDeStatus(salvo, novoStatus, current);
 
         return converterParaDTO(salvo);
+    }
+
+    /** Avisa a outra parte: o tutor quando o profissional age, e o profissional quando o tutor cancela. */
+    private void avisarMudancaDeStatus(AppointmentModel agendamento, AppointmentStatus status, Users autor) {
+        Users tutor = agendamento.getTutor();
+        Users prestador = agendamento.getPrestador();
+        if (tutor == null || prestador == null) return;
+        String nomePrestador = prestador.getPrestador() != null ? prestador.getPrestador().getNome() : prestador.getNome();
+        String oQue = servicoDe(agendamento) + " de " + quando(agendamento);
+        boolean foiOTutor = autor.getId().equals(tutor.getId());
+        switch (status) {
+            case CONFIRMADO -> notificacaoService.notificar(tutor, nomePrestador + " confirmou " + oQue + ".", "/tutor/agendamentos");
+            case FINALIZADO -> notificacaoService.notificar(tutor, nomePrestador + " concluiu " + oQue + ". Que tal avaliar o atendimento?", "/tutor/historico");
+            case CANCELADO -> {
+                if (foiOTutor) notificacaoService.notificar(prestador, tutor.getNome() + " cancelou " + oQue + ".", "/profissional/agenda");
+                else notificacaoService.notificar(tutor, nomePrestador + " cancelou " + oQue + ".", "/tutor/agendamentos");
+            }
+            default -> { }
+        }
+    }
+
+    private static String servicoDe(AppointmentModel agendamento) {
+        return agendamento.getServico() == null || agendamento.getServico().isBlank() ? "atendimento" : agendamento.getServico();
+    }
+
+    private static String quando(AppointmentModel agendamento) {
+        return agendamento.getDataHora().format(DateTimeFormatter.ofPattern("dd/MM 'às' HH:mm"));
     }
 
     private void validarTransicao(AppointmentModel appointment, AppointmentStatus novo, Users current) {

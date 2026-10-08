@@ -56,6 +56,9 @@ class ComunidadeServiceTest {
     @Mock
     private ArquivoService arquivoService;
 
+    @Mock
+    private NotificacaoService notificacaoService;
+
     @InjectMocks
     private ComunidadeService service;
 
@@ -177,5 +180,17 @@ class ComunidadeServiceTest {
                 .isInstanceOf(BadRequestException.class);
         assertThatThrownBy(() -> service.denunciar(outro.getEmail(), new ComunidadeDTO.NovaDenuncia(1L, 2L, "spam")))
                 .isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
+    void comentar_avisaOAutorDaPublicacao_masNaoQuandoEleMesmoComenta() {
+        when(postRepository.findById(10L)).thenReturn(Optional.of(post));
+        when(comentarioRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        service.comentar(outro.getEmail(), 10L, "Que legal!");
+        verify(notificacaoService).notificar(org.mockito.ArgumentMatchers.eq(autor), org.mockito.ArgumentMatchers.contains("comentou"), org.mockito.ArgumentMatchers.eq("/comunidade"));
+
+        service.comentar(autor.getEmail(), 10L, "Obrigada!");
+        verify(notificacaoService, org.mockito.Mockito.times(1)).notificar(any(), org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString());
     }
 }

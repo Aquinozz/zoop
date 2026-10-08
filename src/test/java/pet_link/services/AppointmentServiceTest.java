@@ -28,6 +28,8 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -44,6 +46,9 @@ class AppointmentServiceTest {
 
     @Mock
     private PetRepository petRepository;
+
+    @Mock
+    private NotificacaoService notificacaoService;
 
     @InjectMocks
     private AppointmentService service;
@@ -201,6 +206,7 @@ class AppointmentServiceTest {
         AppointmentResponseDTO result = service.criar(dto, tutor.getEmail());
 
         assertThat(result.getAtendimentoDomiciliar()).isTrue();
+        verify(notificacaoService).notificar(eq(prestador), contains("pediu um agendamento de Consulta"), eq("/profissional/agenda"));
         assertThat(result.getEnderecoAtendimento()).isEqualTo("Rua das Flores, 123 - Centro");
         assertThat(result.getLatitudeAtendimento()).isEqualTo(-12.9714);
         assertThat(result.getLongitudeAtendimento()).isEqualTo(-38.5014);
@@ -278,6 +284,8 @@ class AppointmentServiceTest {
         AppointmentResponseDTO result = service.atualizarStatus(1L, "CONFIRMADO", prestador.getEmail());
 
         assertThat(result.getStatus()).isEqualTo("CONFIRMADO");
+        // Quem agiu foi o profissional, então o aviso vai para o tutor.
+        verify(notificacaoService).notificar(eq(tutor), contains("confirmou"), eq("/tutor/agendamentos"));
     }
 
     @Test
@@ -300,6 +308,9 @@ class AppointmentServiceTest {
         AppointmentResponseDTO result = service.atualizarStatus(1L, "CANCELADO", tutor.getEmail());
 
         assertThat(result.getStatus()).isEqualTo("CANCELADO");
+        // O tutor cancelou: o aviso vai para o profissional, não para ele mesmo.
+        verify(notificacaoService).notificar(eq(prestador), contains("cancelou"), eq("/profissional/agenda"));
+        verify(notificacaoService, never()).notificar(eq(tutor), anyString(), anyString());
     }
 
     @Test

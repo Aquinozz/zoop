@@ -26,6 +26,12 @@ Plataforma web que conecta tutores de pets a profissionais e serviços para anim
 - Avaliações recebidas, com distribuição de notas e média por mês
 - Relatórios por período: atendimentos, taxas de conclusão e cancelamento, serviços mais pedidos, clientes e notas, com gráficos e exportação em CSV
 
+**Administrador**
+- Painel próprio com os números da plataforma (tutores, profissionais, pets, agendamentos e denúncias pendentes)
+- Cadastro de profissionais, definindo o e-mail e a senha de acesso, e consulta da rede
+- Lista de usuários com busca por nome ou e-mail
+- Moderação das denúncias da comunidade
+
 **Comunidade** (qualquer usuário logado)
 - Feed com publicações de texto e até 4 fotos, marcadas como relato, conquista ou dúvida, com vínculo opcional a um pet do autor
 - Comentários e reações ("Gostei", "Ajudou", "Parabéns")
@@ -37,6 +43,10 @@ Plataforma web que conecta tutores de pets a profissionais e serviços para anim
 - O tutor abre a conversa por "Enviar mensagem" no perfil do profissional; o profissional responde em "Mensagens"
 - Texto e uma foto por mensagem; as fotos só são entregues aos dois participantes
 - As mensagens novas chegam por consulta periódica (a cada 4 s com a conversa aberta), e o menu mostra o total de não lidas
+
+**Notificações** (todos os usuários logados)
+- Sino no cabeçalho com o total de avisos não lidos e a lista dos 30 mais recentes; abrir a lista marca como lidos
+- Avisos de agendamento (pedido, confirmação, conclusão, cancelamento e remarcação), de avaliação recebida, de comentário em publicação e de decisão da moderação
 
 **Regras de negócio**
 - Máquina de estados do agendamento: Agendado → Confirmado → Finalizado, com cancelamento a partir de Agendado ou Confirmado
@@ -66,6 +76,7 @@ zoop/
 │   ├── profissionais/[id]/      # Perfil público do profissional e agendamento
 │   ├── tutor/                   # Painel do tutor (pets, agendamentos, histórico)
 │   ├── profissional/            # Painel do profissional (agenda, clientes, relatórios, perfil e serviços, avaliações)
+│   ├── admin/                   # Painel do administrador (números, profissionais, usuários)
 │   ├── comunidade/              # Comunidade: feed, publicações, comentários e moderação
 │   ├── mensagens/               # Chat entre tutor e profissional
 │   ├── globals.css              # Tailwind e estilos da home/header
@@ -76,7 +87,7 @@ zoop/
 ├── lib/                         # api, auth, token, services, types, format, agenda, categories, search-index
 ├── src/main/java/pet_link/      # Backend Spring Boot
 │   ├── config/                  # Segurança, JWT, Swagger, carga inicial de dados
-│   ├── controllers/             # Auth, Usuario, Prestador, Pet, Appointment, Review, Relatorio, Comunidade, Chat
+│   ├── controllers/             # Auth, Usuario, Prestador, Pet, Appointment, Review, Relatorio, Comunidade, Chat, Admin, Notificacao, Uploads
 │   ├── services/                # Regras de negócio + GeocodingService (Nominatim/OpenStreetMap)
 │   ├── models/                  # Users, RolesEntity, PetModel, PrestadorModel, AppointmentModel, ReviewModel
 │   ├── dtos/                    # DTOs de requisição/resposta
@@ -171,7 +182,12 @@ Os caminhos abaixo são os do backend; pelo Nginx ou pelo Vite eles ficam sob `/
 | GET | `/prestadores/{id}/horarios-ocupados` | Horários ocupados em um dia | Público |
 | PATCH | `/prestadores/meu-perfil` | Atualiza o próprio perfil, a semana de atendimento (`horarios`) e as datas bloqueadas (`diasBloqueados`) | Profissional |
 | POST | `/prestadores/upload-foto`, `/upload-banner` | Foto e banner do profissional | Profissional |
-| POST | `/prestadores` | Cadastra um profissional | Admin |
+| POST | `/prestadores` | Cadastra um profissional com e-mail e senha de acesso | Admin |
+| GET | `/admin/resumo` | Números gerais da plataforma | Admin |
+| GET | `/admin/usuarios` | Usuários, com busca (`q`) e paginação | Admin |
+| GET | `/notificacoes`, `/notificacoes/nao-lidas` | Avisos do usuário e total de não lidos | Autenticado |
+| POST | `/notificacoes/lidas` | Marca todos os avisos como lidos | Autenticado |
+| GET | `/uploads/**` | Imagens públicas (pets, perfis, banners), lidas do banco | Público |
 | GET / POST | `/pets` | Lista e cadastra pets | Tutor / Admin |
 | PUT / DELETE | `/pets/{id}` | Edita e remove um pet | Tutor / Admin |
 | POST / DELETE | `/pets/{id}/upload-foto`, `/pets/{id}/foto` | Envia e remove a foto do pet | Tutor / Admin |
@@ -199,7 +215,7 @@ Os caminhos abaixo são os do backend; pelo Nginx ou pelo Vite eles ficam sob `/
 | GET / POST | `/reviews` | Lista e cria avaliações | Autenticado |
 | DELETE | `/reviews/{id}` | Exclui a própria avaliação | Autor / Admin |
 
-Uploads aceitam apenas imagens JPEG, PNG ou WebP de até 5 MB; o tipo é verificado pelo conteúdo do arquivo.
+Uploads aceitam apenas imagens JPEG, PNG ou WebP de até 5 MB; o tipo é verificado pelo conteúdo do arquivo. As imagens ficam guardadas no banco (tabela `arquivos`) e são entregues em `/uploads/...`, então não se perdem quando o container é recriado. As fotos da comunidade e do chat são reduzidas no navegador (até 1600 px, JPEG) antes do envio.
 
 ## Variáveis de Ambiente
 
@@ -212,7 +228,7 @@ O `.env` (ignorado pelo Git) é lido pelo Docker Compose e pelo Spring Boot. As 
 | `SPRING_DATASOURCE_PASSWORD` | Senha do banco |
 | `JWT_SECRET` | Chave de assinatura do JWT |
 | `JWT_EXPIRATION` | Validade do token em ms (padrão 900000 = 15 min) |
-| `UPLOAD_DIR` | Pasta onde as imagens enviadas são salvas (padrão `./uploads`) |
+| `UPLOAD_DIR` | Pasta de imagens da versão antiga; o que ainda estiver nela é importado para o banco na primeira leitura (padrão `./uploads`) |
 | `ADMIN_EMAIL` | E-mail do admin inicial |
 | `ADMIN_PASSWORD` | Senha do admin inicial |
 | `API_TARGET` | (frontend, dev) endereço do backend para o proxy do Vite |

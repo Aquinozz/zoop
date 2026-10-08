@@ -61,6 +61,7 @@ public class ComunidadeService {
     private final UserRepository userRepository;
     private final PetRepository petRepository;
     private final ArquivoService arquivoService;
+    private final NotificacaoService notificacaoService;
 
 
     @Transactional(readOnly = true)
@@ -170,6 +171,10 @@ public class ComunidadeService {
         comentario.setAutor(eu);
         comentario.setTexto(texto.trim());
         comentario.setCriadoEm(LocalDateTime.now());
+        Users autorDoPost = comentario.getPost().getAutor();
+        if (!autorDoPost.getId().equals(eu.getId())) {
+            notificacaoService.notificar(autorDoPost, ComunidadeDTO.Autor.de(eu).nome() + " comentou na sua publicação.", "/comunidade");
+        }
         return paraDTO(comentarioRepository.save(comentario), eu);
     }
 
@@ -255,6 +260,9 @@ public class ComunidadeService {
             if (decisao != DecisaoModeracao.MANTER) {
                 denuncia.getPost().setStatus(novoStatus);
                 denuncia.getPost().setMotivoModeracao(motivo.trim());
+                notificacaoService.notificar(denuncia.getPost().getAutor(),
+                        "Sua publicação foi " + (decisao == DecisaoModeracao.OCULTAR ? "ocultada" : "removida") + " pela moderação: " + motivo.trim(),
+                        "/comunidade");
             }
             pendentes = denunciaRepository.findByPost_IdAndResolvidaEmIsNull(denuncia.getPost().getId());
         } else {

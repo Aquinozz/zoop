@@ -328,3 +328,12 @@ export interface NovoPrestadorDto {
   cidade: string;
   bairro: string;
 }
+
+export interface Notificacao {
+  id: number;
+  texto: string;
+  /** Página do site que mostra o assunto do aviso. */
+  link: string;
+  criadaEm: string;
+  lida: boolean;
+}

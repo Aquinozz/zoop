@@ -47,6 +47,9 @@ class ReviewServiceTest {
     @Mock
     private AppointmentRepository appointmentRepository;
 
+    @Mock
+    private NotificacaoService notificacaoService;
+
     @InjectMocks
     private ReviewService service;
 

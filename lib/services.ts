@@ -28,6 +28,7 @@ import type {
   DecisaoModeracao,
   PostTipo,
   ReacaoTipo,
+  Notificacao,
   NovoPrestadorDto,
 } from "./types";
 
@@ -219,4 +220,10 @@ export const adminService = {
     api.get<Pagina<AdminUsuario>>("/admin/usuarios", { params }).then((r) => r.data),
   /** O profissional entra com o e-mail e a senha definidos aqui. */
   criarProfissional: (data: NovoPrestadorDto) => api.post<PrestadorResponseDto>("/prestadores", data).then((r) => r.data),
+};
+
+export const notificacaoService = {
+  listar: () => api.get<Notificacao[]>("/notificacoes").then((r) => r.data),
+  naoLidas: () => api.get<{ total: number }>("/notificacoes/nao-lidas").then((r) => r.data.total),
+  marcarLidas: () => api.post("/notificacoes/lidas").then((r) => r.data),
 };

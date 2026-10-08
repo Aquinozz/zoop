@@ -36,6 +36,7 @@ public class ReviewService {
     private final UserRepository userRepository;
     private final PrestadorRepository prestadorRepository;
     private final AppointmentRepository appointmentRepository;
+    private final NotificacaoService notificacaoService;
 
     private Users usuarioAtual(String email) {
         return userRepository.findByEmail(email)
@@ -99,6 +100,8 @@ public class ReviewService {
         atualizarMediaPrestador(prestador);
 
         log.info("Review criada com sucesso. Id={}", reviewSalva.getId());
+        notificacaoService.notificar(prestador.getUser(),
+                tutor.getNome() + " avaliou seu atendimento com " + dto.getNota() + (dto.getNota() == 1 ? " estrela." : " estrelas."), "/profissional/avaliacoes");
 
         return new ReviewResponseDTO(reviewSalva);
     }
