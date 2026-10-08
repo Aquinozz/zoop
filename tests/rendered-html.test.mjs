@@ -57,7 +57,7 @@ test("renderiza as páginas públicas no servidor", async () => {
 });
 
 test("painéis logados respondem sem expor conteúdo antes do login", async () => {
-  for (const path of ["/tutor", "/profissional/agenda", "/comunidade", "/mensagens"]) {
+  for (const path of ["/tutor", "/profissional/agenda", "/comunidade", "/mensagens", "/admin"]) {
     const response = await render(path);
     assert.equal(response.status, 200, path);
     const html = await response.text();

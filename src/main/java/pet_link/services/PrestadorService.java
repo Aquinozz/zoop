@@ -63,16 +63,16 @@ public class PrestadorService {
         RolesEntity roleProfissional = rolesRepository.findByNome(UserRole.ROLE_PROFISSIONAL.name())
                 .orElseThrow(() -> new ResourceNotFoundException("Role ROLE_PROFISSIONAL não encontrada no sistema."));
 
-        String emailGerado = dto.getNomePrestador().toLowerCase().replace(" ", "") + "@email.com";
+        String email = dto.getEmail().trim().toLowerCase();
 
-        if (userRepository.existsByEmail(emailGerado)) {
-            throw new BadRequestException("Já existe um usuário cadastrado com o e-mail: " + emailGerado);
+        if (userRepository.existsByEmail(email)) {
+            throw new BadRequestException("Já existe um usuário cadastrado com o e-mail: " + email);
         }
 
         Users usuario = new Users();
         usuario.setNome(dto.getNomePrestador());
-        usuario.setEmail(emailGerado);
-        usuario.setSenha(passwordEncoder.encode("123456"));
+        usuario.setEmail(email);
+        usuario.setSenha(passwordEncoder.encode(dto.getSenha()));
         usuario.getRoles().add(roleProfissional);
         Users usuarioSalvo = userRepository.save(usuario);
 
@@ -91,7 +91,7 @@ public class PrestadorService {
 
         prestadorRepository.save(prestador);
 
-        log.info("Prestador criado com sucesso. ID={} email={}", prestador.getId(), emailGerado);
+        log.info("Prestador criado com sucesso. ID={} email={}", prestador.getId(), email);
 
         return new PrestadorResponseDTO(usuarioSalvo);
     }

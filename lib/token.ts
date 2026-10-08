@@ -23,5 +23,6 @@ export function isExpired(user: AuthUser | null, now: number = Date.now()) {
 }
 
 export function dashboardPathFor(role?: UserRole | null) {
-  return role === "ROLE_PROFISSIONAL" || role === "ROLE_ADMIN" ? "/profissional" : "/tutor";
+  if (role === "ROLE_ADMIN") return "/admin";
+  return role === "ROLE_PROFISSIONAL" ? "/profissional" : "/tutor";
 }

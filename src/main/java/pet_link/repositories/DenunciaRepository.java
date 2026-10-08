@@ -9,6 +9,8 @@ public interface DenunciaRepository extends JpaRepository<DenunciaModel, Long> {
 
     List<DenunciaModel> findByResolvidaEmIsNullOrderByCriadaEmAsc();
 
+    long countByResolvidaEmIsNull();
+
     List<DenunciaModel> findByPost_IdAndResolvidaEmIsNull(Long postId);
 
     List<DenunciaModel> findByComentario_IdAndResolvidaEmIsNull(Long comentarioId);

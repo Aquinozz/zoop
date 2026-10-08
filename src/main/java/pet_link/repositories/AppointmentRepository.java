@@ -15,6 +15,8 @@ import java.util.Optional;
 
 public interface AppointmentRepository extends JpaRepository<AppointmentModel, Long> {
 
+    long countByStatus(AppointmentStatus status);
+
     @EntityGraph(attributePaths = {"tutor", "pet", "pet.tutor", "prestador"})
     List<AppointmentModel> findByTutor_Id(Long tutorId);
 

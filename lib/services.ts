@@ -17,6 +17,8 @@ import type {
   ReviewRequestDto,
   ReviewResponseDto,
   TokenResponseDto,
+  AdminResumo,
+  AdminUsuario,
   ChatConversa,
   ChatMensagem,
   ComunidadeComentario,
@@ -26,6 +28,7 @@ import type {
   DecisaoModeracao,
   PostTipo,
   ReacaoTipo,
+  NovoPrestadorDto,
 } from "./types";
 
 export const authService = {
@@ -208,4 +211,12 @@ export const chatService = {
   },
   naoLidas: () => api.get<{ total: number }>("/chat/nao-lidas").then((r) => r.data.total),
   midia: (arquivo: string) => api.get<Blob>(`/chat/midia/${arquivo}`, { responseType: "blob" }).then((r) => r.data),
+};
+
+export const adminService = {
+  resumo: () => api.get<AdminResumo>("/admin/resumo").then((r) => r.data),
+  usuarios: (params: { q?: string; page?: number }) =>
+    api.get<Pagina<AdminUsuario>>("/admin/usuarios", { params }).then((r) => r.data),
+  /** O profissional entra com o e-mail e a senha definidos aqui. */
+  criarProfissional: (data: NovoPrestadorDto) => api.post<PrestadorResponseDto>("/prestadores", data).then((r) => r.data),
 };

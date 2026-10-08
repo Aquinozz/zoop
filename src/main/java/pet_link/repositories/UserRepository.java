@@ -1,6 +1,8 @@
 package pet_link.repositories;
 
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -15,6 +17,10 @@ public interface UserRepository extends JpaRepository<Users, Long> {
     Optional<Users> findByEmail(String email);
 
     boolean existsByEmail(String email);
+
+    long countByRoles_Nome(String nome);
+
+    Page<Users> findByNomeContainingIgnoreCaseOrEmailContainingIgnoreCase(String nome, String email, Pageable pageable);
 
     /**
      * Trava a linha do usuário até o fim da transação. Usado para que dois agendamentos

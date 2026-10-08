@@ -1,0 +1,133 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { Plus, Search, Star, Stethoscope } from "lucide-react";
+
+import { useZoopNotice } from "@/components/zoop/app-shell";
+import { EmptyState, ErrorState, LoadingState, Modal, PageIntro, PersonAvatar } from "@/components/zoop/ui";
+import { errorMessage, formatPrestadorType, formatRating, initialsOf, placeOf, prestadorTypeLabels } from "@/lib/format";
+import { adminService, prestadorService } from "@/lib/services";
+import type { NovoPrestadorDto, Pagina, PrestadorResponseDto, TipoPrestador } from "@/lib/types";
+
+const vazio: NovoPrestadorDto = { type: "VETERINARIO", nomePrestador: "", email: "", senha: "", telefone: "", servicos: "", descricao: "", cidade: "", bairro: "" };
+
+function NovoProfissional({ onClose, onCriado }: { onClose: () => void; onCriado: (profissional: PrestadorResponseDto) => void }) {
+  const [form, setForm] = useState<NovoPrestadorDto>(vazio);
+  const [salvando, setSalvando] = useState(false);
+  const [erro, setErro] = useState("");
+  const mudar = (campo: keyof NovoPrestadorDto, valor: string) => setForm((atual) => ({ ...atual, [campo]: valor }));
+
+  async function salvar(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setErro("");
+    setSalvando(true);
+    try {
+      onCriado(await adminService.criarProfissional({ ...form, nomePrestador: form.nomePrestador.trim(), email: form.email.trim(), descricao: form.descricao?.trim() || undefined }));
+    } catch (err) {
+      setErro(errorMessage(err, "Não foi possível cadastrar o profissional."));
+      setSalvando(false);
+    }
+  }
+
+  return (
+    <Modal onClose={onClose} labelledBy="novo-profissional-title">
+      <span className="zoop-eyebrow">Novo profissional</span>
+      <h2 id="novo-profissional-title">Cadastrar na rede Zoop</h2>
+      <form className="zoop-form-grid" onSubmit={salvar}>
+        <label className="is-wide"><span>Nome do profissional ou do estabelecimento</span><input value={form.nomePrestador} onChange={(event) => mudar("nomePrestador", event.target.value)} maxLength={120} required /></label>
+        <label><span>Tipo</span><select value={form.type} onChange={(event) => mudar("type", event.target.value)}>{(Object.keys(prestadorTypeLabels) as TipoPrestador[]).map((tipo) => <option key={tipo} value={tipo}>{prestadorTypeLabels[tipo]}</option>)}</select></label>
+        <label><span>Telefone</span><input value={form.telefone} onChange={(event) => mudar("telefone", event.target.value)} inputMode="tel" placeholder="(71) 99999-0000" required /></label>
+        <label><span>E-mail de acesso</span><input type="email" value={form.email} onChange={(event) => mudar("email", event.target.value)} autoComplete="off" required /></label>
+        <label><span>Senha inicial (6 a 72 caracteres)</span><input type="text" value={form.senha} onChange={(event) => mudar("senha", event.target.value)} minLength={6} maxLength={72} autoComplete="off" required /></label>
+        <label><span>Cidade</span><input value={form.cidade} onChange={(event) => mudar("cidade", event.target.value)} required /></label>
+        <label><span>Bairro</span><input value={form.bairro} onChange={(event) => mudar("bairro", event.target.value)} required /></label>
+        <label className="is-wide"><span>Serviços, separados por vírgula</span><input value={form.servicos} onChange={(event) => mudar("servicos", event.target.value)} placeholder="Consulta, Vacinação, Banho" required /></label>
+        <label className="is-wide"><span>Apresentação (opcional)</span><textarea value={form.descricao} onChange={(event) => mudar("descricao", event.target.value)} maxLength={1000} rows={3} /></label>
+        <p className="zoop-booking-hint is-wide">Passe o e-mail e a senha ao profissional. Ele define o horário de atendimento, a foto e o banner em &quot;Perfil e serviços&quot;.</p>
+        {erro && <p className="zoop-auth-error is-wide" role="alert">{erro}</p>}
+        <div className="zoop-modal-actions is-wide">
+          <button className="zoop-secondary-button" type="button" onClick={onClose}>Voltar</button>
+          <button className="zoop-primary-button" type="submit" disabled={salvando}>{salvando ? "Cadastrando..." : "Cadastrar profissional"}</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+export default function AdminProfissionaisPage() {
+  const notice = useZoopNotice();
+  const [texto, setTexto] = useState("");
+  const [busca, setBusca] = useState("");
+  const [pagina, setPagina] = useState(0);
+  const [versao, setVersao] = useState(0);
+  const [resultado, setResultado] = useState<{ chave: string; dados: Pagina<PrestadorResponseDto> } | null>(null);
+  const [erroChave, setErroChave] = useState("");
+  const [criando, setCriando] = useState(false);
+  const chave = `${busca}:${pagina}:${versao}`;
+
+  useEffect(() => {
+    let cancelado = false;
+    prestadorService.buscar({ q: busca || undefined, ordem: "nome", page: pagina, size: 10 })
+      .then((dados) => { if (!cancelado) setResultado({ chave, dados }); })
+      .catch(() => { if (!cancelado) setErroChave(chave); });
+    return () => {
+      cancelado = true;
+    };
+  }, [busca, pagina, chave]);
+
+  const dados = resultado?.chave === chave ? resultado.dados : null;
+
+  return (
+    <div className="zoop-page zoop-stagger">
+      <PageIntro title="Profissionais" description="Cadastre novos profissionais e consulte quem já está na rede." action={<button className="zoop-primary-button" type="button" onClick={() => setCriando(true)}><Plus /> Novo profissional</button>} />
+
+      <form className="zoop-admin-busca zoop-reveal" role="search" onSubmit={(event) => { event.preventDefault(); setBusca(texto.trim()); setPagina(0); }}>
+        <label><Search aria-hidden="true" /><input value={texto} onChange={(event) => setTexto(event.target.value)} placeholder="Buscar por nome ou serviço" aria-label="Buscar por nome ou serviço" /></label>
+        <button className="zoop-secondary-button" type="submit">Buscar</button>
+      </form>
+
+      {erroChave === chave ? (
+        <ErrorState message="Não foi possível carregar os profissionais." onRetry={() => setVersao((atual) => atual + 1)} />
+      ) : !dados ? (
+        <LoadingState label="Carregando profissionais..." />
+      ) : dados.itens.length === 0 ? (
+        <EmptyState title="Nenhum profissional encontrado" description="Tente outro termo ou cadastre um novo profissional." icon={<Stethoscope />} />
+      ) : (
+        <>
+          <section className="zoop-panel zoop-admin-lista zoop-reveal" aria-label={`${dados.total} profissionais`}>
+            {dados.itens.map((profissional) => (
+              <article key={profissional.id}>
+                <PersonAvatar initials={initialsOf(profissional.nomePrestador)} name={profissional.nomePrestador} tone="teal" size="sm" photoUrl={profissional.fotoUrl} />
+                <span><strong>{profissional.nomePrestador}</strong><small>{formatPrestadorType(profissional.type)} · {placeOf(profissional)} · {profissional.email}</small></span>
+                <small className="zoop-admin-lista__nota"><Star fill="currentColor" aria-hidden="true" /> {formatRating(profissional.avaliacaoMedia)}</small>
+                <Link className="zoop-text-button" href={`/profissionais/${profissional.id}`}>Ver perfil</Link>
+              </article>
+            ))}
+          </section>
+          {dados.totalPaginas > 1 && (
+            <nav className="zoop-pagination" aria-label="Páginas de profissionais">
+              <button className="zoop-secondary-button" type="button" onClick={() => setPagina(pagina - 1)} disabled={pagina === 0}>Anterior</button>
+              <span>Página {pagina + 1} de {dados.totalPaginas} · {dados.total} profissionais</span>
+              <button className="zoop-secondary-button" type="button" onClick={() => setPagina(pagina + 1)} disabled={pagina + 1 >= dados.totalPaginas}>Próxima</button>
+            </nav>
+          )}
+        </>
+      )}
+
+      {criando && (
+        <NovoProfissional
+          onClose={() => setCriando(false)}
+          onCriado={(profissional) => {
+            setCriando(false);
+            setBusca("");
+            setTexto("");
+            setPagina(0);
+            setVersao((atual) => atual + 1);
+            notice(`${profissional.nomePrestador} foi cadastrado.`);
+          }}
+        />
+      )}
+    </div>
+  );
+}

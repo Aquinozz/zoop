@@ -13,6 +13,8 @@ public interface PostRepository extends JpaRepository<PostModel, Long> {
 
     Page<PostModel> findByStatus(ConteudoStatus status, Pageable pageable);
 
+    long countByStatus(ConteudoStatus status);
+
     Page<PostModel> findByStatusAndTipo(ConteudoStatus status, PostTipo tipo, Pageable pageable);
 
     Page<PostModel> findByAutor_IdAndStatus(Long autorId, ConteudoStatus status, Pageable pageable);

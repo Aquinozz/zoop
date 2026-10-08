@@ -33,7 +33,9 @@ import { formatPrestadorType, initialsOf } from "@/lib/format";
 import { authService, chatService } from "@/lib/services";
 import type { TipoPrestador } from "@/lib/types";
 
-type Role = "tutor" | "professional";
+type Role = "tutor" | "professional" | "admin";
+
+const painelDe: Record<Role, string> = { tutor: "/tutor", professional: "/profissional", admin: "/admin" };
 
 const NoticeContext = createContext<(message: string) => void>(() => undefined);
 
@@ -62,10 +64,20 @@ const professionalNav = [
   { href: "/comunidade", label: "Comunidade", icon: MessagesSquare },
 ];
 
-/** Painel das rotas comuns a tutores e profissionais: o menu lateral segue o papel de quem está logado. */
+const adminNav = [
+  { href: "/admin", label: "Painel", icon: Home },
+  { href: "/admin/profissionais", label: "Profissionais", icon: ClipboardList },
+  { href: "/admin/usuarios", label: "Usuários", icon: Users },
+  { href: "/comunidade", label: "Comunidade", icon: MessagesSquare },
+];
+
+const navs = { tutor: tutorNav, professional: professionalNav, admin: adminNav };
+
+/** Painel das rotas comuns a mais de um papel: o menu lateral segue o papel de quem está logado. */
 export function AppShellPorPapel({ children }: { children: ReactNode }) {
   const { user } = useAuth();
-  return <AppShell role={dashboardPathFor(user?.role) === "/tutor" ? "tutor" : "professional"}>{children}</AppShell>;
+  const painel = dashboardPathFor(user?.role);
+  return <AppShell role={painel === "/tutor" ? "tutor" : painel === "/admin" ? "admin" : "professional"}>{children}</AppShell>;
 }
 
 export function AppShell({ role, children }: { role: Role; children: ReactNode }) {
@@ -78,8 +90,8 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
   const [search, setSearch] = useState("");
   const [prestadorType, setPrestadorType] = useState<TipoPrestador | null>(null);
   const [naoLidas, setNaoLidas] = useState(0);
-  const nav = role === "tutor" ? tutorNav : professionalNav;
-  const expectedPath = role === "tutor" ? "/tutor" : "/profissional";
+  const nav = navs[role];
+  const expectedPath = painelDe[role];
   const allowed = !!user && dashboardPathFor(user.role) === expectedPath;
 
   useEffect(() => {
@@ -144,13 +156,9 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
 
   const identity = useMemo(() => {
     const name = nome ?? "";
-    const subtitle = role === "tutor"
-      ? "Tutor(a)"
-      : user?.role === "ROLE_ADMIN"
-        ? "Administrador"
-        : formatPrestadorType(prestadorType);
+    const subtitle = role === "tutor" ? "Tutor(a)" : role === "admin" ? "Administrador" : formatPrestadorType(prestadorType);
     return { name: name || "Minha conta", subtitle, initials: initialsOf(name), tone: role === "tutor" ? ("rose" as const) : ("teal" as const) };
-  }, [nome, role, prestadorType, user]);
+  }, [nome, role, prestadorType]);
 
   if (!isHydrated || !isAuthenticated || !allowed) {
     return (
@@ -209,9 +217,9 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
         </header>
 
         <aside className={`zoop-sidebar ${menuOpen ? "is-open" : ""}`}>
-          <nav aria-label={role === "tutor" ? "Área do tutor" : "Área profissional"}>
+          <nav aria-label={role === "tutor" ? "Área do tutor" : role === "admin" ? "Área do administrador" : "Área profissional"}>
             {nav.map(({ href, label, icon: Icon }) => {
-              const exact = href === "/tutor" || href === "/profissional";
+              const exact = href === painelDe[role];
               const active = exact ? pathname === href : pathname.startsWith(href);
               return (
                 <Link className={active ? "is-active" : ""} href={href} key={href} onClick={() => setMenuOpen(false)}>

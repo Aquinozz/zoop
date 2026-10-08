@@ -31,6 +31,6 @@ test("isExpired considera vencido o token sem usuário ou com exp no passado", (
 test("dashboardPathFor manda cada papel para o painel certo", () => {
   assert.equal(token.dashboardPathFor("ROLE_TUTOR"), "/tutor");
   assert.equal(token.dashboardPathFor("ROLE_PROFISSIONAL"), "/profissional");
-  assert.equal(token.dashboardPathFor("ROLE_ADMIN"), "/profissional");
+  assert.equal(token.dashboardPathFor("ROLE_ADMIN"), "/admin");
   assert.equal(token.dashboardPathFor(undefined), "/tutor");
 });

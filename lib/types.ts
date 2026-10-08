@@ -299,3 +299,32 @@ export interface ChatMensagem {
   criadaEm: string;
   minha: boolean;
 }
+
+export interface AdminResumo {
+  tutores: number;
+  profissionais: number;
+  pets: number;
+  agendamentos: number;
+  agendamentosAguardando: number;
+  publicacoes: number;
+  denunciasPendentes: number;
+}
+
+export interface AdminUsuario {
+  id: number;
+  nome: string;
+  email: string;
+  papel: "TUTOR" | "PROFISSIONAL" | "ADMIN";
+}
+
+export interface NovoPrestadorDto {
+  type: TipoPrestador;
+  nomePrestador: string;
+  email: string;
+  senha: string;
+  telefone: string;
+  servicos: string;
+  descricao?: string;
+  cidade: string;
+  bairro: string;
+}

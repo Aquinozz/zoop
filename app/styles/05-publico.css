@@ -120,7 +120,7 @@
 .zoop-auth-field button { width: 32px; height: 32px; display: grid; place-items: center; color: var(--zoop-muted); background: transparent; border: 0; cursor: pointer; }
 .zoop-auth-error { margin: 12px 0 0; padding: 10px 12px; color: var(--zoop-danger-ink); background: var(--zoop-danger-bg); border: 1px solid var(--zoop-danger-border); border-radius: var(--zoop-radius-md); font-size: var(--zoop-text-xs); font-weight: 600; line-height: 1.4; }
 .zoop-create-account button { color: var(--zoop-lime-ink); background: transparent; border: 0; cursor: pointer; font-weight: 700; }
-.zoop-login-submit { width: 100%; min-height: 50px; }
+.zoop-login-submit { width: 100%; min-height: 50px; margin-top: 20px; }
 .zoop-login-submit i { display: none; width: 17px; height: 17px; border: 2px solid rgba(255,255,255,.35); border-top-color: var(--zoop-surface); border-radius: 50%; animation: zoop-spin .8s linear infinite; }
 .zoop-login-submit.is-loading i { display: block; }
 @keyframes zoop-spin { to { transform: rotate(360deg); } }

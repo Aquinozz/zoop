@@ -86,6 +86,7 @@ public class SecurityConfiguration {
                         .requestMatchers("/relatorios/**").hasRole("PROFISSIONAL")
 
                         .requestMatchers("/dados/**").hasRole("ADMIN")
+                        .requestMatchers("/admin/**").hasRole("ADMIN")
 
                         .requestMatchers("/comunidade/moderacao/**").hasRole("ADMIN")
 
