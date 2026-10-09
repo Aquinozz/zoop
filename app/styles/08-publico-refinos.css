@@ -45,3 +45,4 @@
 .zoop-info-box strong svg { width: 18px; height: 18px; flex: 0 0 auto; }
 .zoop-info-box p { margin: 0 !important; color: var(--zoop-muted); font-size: .78rem; line-height: 1.55; }
 .zoop-info-box a { color: var(--zoop-lime-ink); font-weight: 700; }
+.zoop-booking-calendar + .zoop-booking-hint { margin-top: -7px; }

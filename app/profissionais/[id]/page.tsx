@@ -321,8 +321,8 @@ export default function ProfessionalProfilePage() {
                   </button>
                 ) : <span key={`empty-${index}`} />)}
               </div>
-              {(prestador.horarios?.length || prestador.diasBloqueados?.length) ? <p className="zoop-booking-hint">Os dias apagados estão fora do atendimento deste profissional.</p> : null}
             </div>
+            {(prestador.horarios?.length || prestador.diasBloqueados?.length) ? <p className="zoop-booking-hint">Os dias apagados estão fora do atendimento deste profissional.</p> : null}
             <fieldset>
               <legend>{day ? `Horários em ${day.toLocaleDateString("pt-BR", { day: "2-digit", month: "long" })}` : "Escolha um dia para ver os horários"}</legend>
               {day && (slots.length ? (
