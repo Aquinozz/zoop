@@ -8,7 +8,7 @@ import { useZoopNotice } from "@/components/zoop/app-shell";
 import { useAuth } from "@/lib/auth";
 import { PhotoEditor } from "@/components/zoop/photo-editor";
 import { ErrorState, LoadingState, PageIntro, PersonAvatar } from "@/components/zoop/ui";
-import { authService, prestadorService } from "@/lib/services";
+import { agendamentoService, authService, prestadorService } from "@/lib/services";
 import { isoDay } from "@/lib/agenda";
 import { errorMessage, formatPrestadorType, initialsOf, splitServicos } from "@/lib/format";
 import type { DiaSemana, PrestadorResponseDto } from "@/lib/types";
@@ -63,6 +63,7 @@ export default function ProfessionalProfilePage() {
   const [semana, setSemana] = useState<Semana>(() => toSemana());
   const [bloqueados, setBloqueados] = useState<string[]>([]);
   const [novaData, setNovaData] = useState("");
+  const [avisoBloqueio, setAvisoBloqueio] = useState("");
   const [hoje] = useState(() => isoDay(new Date()));
   const [services, setServices] = useState<string[]>([]);
   const [newService, setNewService] = useState("");
@@ -111,6 +112,20 @@ export default function ProfessionalProfilePage() {
     }
     setServices((current) => [...current, value]);
     setNewService("");
+  }
+
+  // Bloquear uma data não cancela o que já está marcado nela: avisa para o profissional resolver na agenda.
+  function bloquearData() {
+    const data = novaData;
+    setBloqueados((atual) => [...atual, data].sort());
+    setNovaData("");
+    agendamentoService.listar({ de: data, ate: data })
+      .then((lista) => {
+        const ativos = lista.filter((item) => item.status === "AGENDADO" || item.status === "CONFIRMADO").length;
+        // Fica na tela (não em aviso temporário) para dar tempo de ler e agir.
+        setAvisoBloqueio(ativos ? `Você tem ${ativos} ${ativos === 1 ? "atendimento marcado" : "atendimentos marcados"} em ${formatarDia(data)}. Eles continuam valendo: cancele ou remarque pela agenda.` : "");
+      })
+      .catch(() => undefined);
   }
 
   async function save(event: React.FormEvent<HTMLFormElement>) {
@@ -312,13 +327,14 @@ export default function ProfessionalProfilePage() {
             ))}
             {!bloqueados.length && <p className="zoop-form-hint">Nenhuma data bloqueada.</p>}
           </div>
+          {avisoBloqueio && <p className="zoop-indisponivel" role="status">{avisoBloqueio} <Link href="/profissional/agenda">Abrir agenda</Link></p>}
           <div className="zoop-service-add">
             <input type="date" min={hoje} value={novaData} onChange={(event) => setNovaData(event.target.value)} aria-label="Data sem atendimento" />
             <button
               className="zoop-secondary-button"
               type="button"
               disabled={!novaData || novaData < hoje || bloqueados.includes(novaData) || bloqueados.length >= MAX_DIAS_BLOQUEADOS}
-              onClick={() => { setBloqueados((atual) => [...atual, novaData].sort()); setNovaData(""); }}
+              onClick={bloquearData}
             >
               <Plus /> Bloquear data
             </button>

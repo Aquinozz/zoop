@@ -7,7 +7,8 @@ import { CalendarDays, ChevronLeft, ChevronRight, Home, MapPin, Pencil, Plus, St
 import { useZoopNotice } from "@/components/zoop/app-shell";
 import { MapaLocal, type Ponto } from "@/components/zoop/map";
 import { EmptyState, ErrorState, LoadingState, Modal, PageIntro, PetAvatar, StatusPill } from "@/components/zoop/ui";
-import { agendamentoService, petService } from "@/lib/services";
+import { isTaken, slotsFor } from "@/lib/agenda";
+import { agendamentoService, petService, prestadorService } from "@/lib/services";
 import {
   capitalize,
   errorMessage,
@@ -20,7 +21,7 @@ import {
   statusTone,
   toBackendDateTime,
 } from "@/lib/format";
-import type { AgendamentoResponseDto, PetResponseDto } from "@/lib/types";
+import type { AgendamentoResponseDto, PetResponseDto, PrestadorResponseDto } from "@/lib/types";
 
 type Tab = "Próximos" | "Concluídos" | "Cancelados";
 
@@ -283,8 +284,13 @@ function RescheduleModal({
   onSaved: () => void;
 }) {
   const current = parseBackendDate(appointment.dataHora);
-  const [date, setDate] = useState(`${current.getFullYear()}-${pad(current.getMonth() + 1)}-${pad(current.getDate())}`);
-  const [time, setTime] = useState(`${pad(current.getHours())}:${pad(current.getMinutes())}`);
+  const dataOriginal = `${current.getFullYear()}-${pad(current.getMonth() + 1)}-${pad(current.getDate())}`;
+  const horaOriginal = `${pad(current.getHours())}:${pad(current.getMinutes())}`;
+  const [date, setDate] = useState(dataOriginal);
+  const [time, setTime] = useState(horaOriginal);
+  // A semana e as datas bloqueadas só vêm no perfil individual do profissional.
+  const [agenda, setAgenda] = useState<PrestadorResponseDto>(appointment.prestador);
+  const [ocupados, setOcupados] = useState<{ dia: string; lista: string[] }>({ dia: "", lista: [] });
   const [petId, setPetId] = useState(appointment.pet?.id ?? pets[0]?.id);
   const [domiciliar, setDomiciliar] = useState(!!appointment.atendimentoDomiciliar);
   const [endereco, setEndereco] = useState(appointment.enderecoAtendimento ?? "");
@@ -300,16 +306,42 @@ function RescheduleModal({
     return `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
   });
 
+  useEffect(() => {
+    let cancelado = false;
+    prestadorService.buscarPorId(appointment.prestador.id).then((dados) => { if (!cancelado) setAgenda(dados); }).catch(() => undefined);
+    return () => {
+      cancelado = true;
+    };
+  }, [appointment.prestador.id]);
+
+  // Horários já ocupados do profissional no dia escolhido.
+  useEffect(() => {
+    if (!date) return;
+    let cancelado = false;
+    prestadorService.horariosOcupados(appointment.prestador.id, date)
+      .then((lista) => { if (!cancelado) setOcupados({ dia: date, lista }); })
+      .catch(() => { if (!cancelado) setOcupados({ dia: date, lista: [] }); });
+    return () => {
+      cancelado = true;
+    };
+  }, [appointment.prestador.id, date]);
+
+  // Mesmos horários oferecidos no agendamento: dentro do atendimento do profissional e ainda livres.
+  const [ano, mes, dia] = date.split("-").map(Number);
+  const slots = date ? slotsFor(new Date(ano, mes - 1, dia), agenda) : [];
+  // O horário atual deste agendamento não conta como ocupado: manter o mesmo horário é permitido.
+  const outros = (ocupados.dia === date ? ocupados.lista : []).filter((hora) => !(date === dataOriginal && hora === horaOriginal));
+  const horaValida = slots.includes(time) && !isTaken(time, outros);
+
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
-    const [year, month, day] = date.split("-").map(Number);
-    const [hours, minutes] = time.split(":").map(Number);
-    const next = new Date(year, month - 1, day, hours, minutes);
-    if (Number.isNaN(next.getTime()) || next.getTime() <= Date.now()) {
-      setError("Escolha uma data e horário no futuro.");
+    if (!horaValida) {
+      setError(slots.length ? "Escolha um dos horários disponíveis." : "O profissional não atende nesse dia. Escolha outra data.");
       return;
     }
+    const [hours, minutes] = time.split(":").map(Number);
+    const next = new Date(ano, mes - 1, dia, hours, minutes);
     if (domiciliar && !ponto) {
       setError("Escolha o endereço nas sugestões ou marque o local no mapa.");
       return;
@@ -341,7 +373,17 @@ function RescheduleModal({
       <h2 id="reschedule-title">{appointment.servico || "Atendimento"} com {appointment.prestador.nomePrestador}</h2>
       <form className="zoop-form-grid" onSubmit={submit}>
         <label><span>Data</span><input type="date" min={minDate} value={date} onChange={(event) => setDate(event.target.value)} required /></label>
-        <label><span>Horário</span><input type="time" step={1800} value={time} onChange={(event) => setTime(event.target.value)} required /></label>
+        <label>
+          <span>Horário</span>
+          <select value={horaValida ? time : ""} onChange={(event) => setTime(event.target.value)} disabled={slots.length === 0} required>
+            <option value="" disabled>{slots.length ? "Escolha um horário" : "Sem horários nesse dia"}</option>
+            {slots.map((hora) => {
+              const ocupado = isTaken(hora, outros);
+              return <option key={hora} value={hora} disabled={ocupado}>{hora}{ocupado ? " (ocupado)" : ""}</option>;
+            })}
+          </select>
+        </label>
+        {date && slots.length === 0 && <p className="zoop-booking-hint is-wide">O profissional não atende nesse dia. Escolha outra data.</p>}
         {pets.length > 0 && (
           <label className="is-wide"><span>Pet</span><select value={petId} onChange={(event) => setPetId(Number(event.target.value))}>{pets.map((pet) => <option key={pet.id} value={pet.id}>{pet.nome}</option>)}</select></label>
         )}

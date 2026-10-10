@@ -42,8 +42,11 @@ try {
   passo("Tutor escolhe dia e horário no perfil do profissional");
   await page.goto(`${BASE}/profissionais/${profissional.id}`);
   await page.click('.zoop-booking-calendar [aria-label="Próximo mês"]');
-  // Dia 15 do mês seguinte: sempre no futuro e existe em todo mês.
-  await page.click(".zoop-booking-calendar > div:last-child button", "15");
+  // Um dia do mês seguinte em que o profissional atende (a agenda dele fecha alguns dias da semana).
+  // A partir do dia 10 para o número ter dois dígitos e não casar com outro dia na busca por texto.
+  const dia = await page.evaluate(`[...document.querySelectorAll(".zoop-booking-calendar > div:last-child button")].find((el) => !el.disabled && Number(el.innerText) >= 10)?.innerText.trim()`);
+  assert.ok(dia, "nenhum dia disponível no mês seguinte");
+  await page.click(".zoop-booking-calendar > div:last-child button", dia);
   await page.waitFor("document.querySelector('.zoop-time-grid button:not(:disabled)')", "horários livres do dia");
   await sleep(800);
   const horario = await page.text(".zoop-time-grid button:not(:disabled)");
@@ -51,12 +54,12 @@ try {
   await page.click(".zoop-booking-card > .zoop-primary-button", "Solicitar agendamento");
   await page.waitFor("document.querySelector('.zoop-success-modal')", "confirmação do agendamento");
   assert.match(await page.text(".zoop-success-modal"), /Solicitação enviada/);
-  console.log(`  agendado para o dia 15 às ${horario}`);
+  console.log(`  agendado para o dia ${dia} às ${horario}`);
 
   passo("O mesmo horário passa a aparecer como ocupado");
   await page.goto(`${BASE}/profissionais/${profissional.id}`);
   await page.click('.zoop-booking-calendar [aria-label="Próximo mês"]');
-  await page.click(".zoop-booking-calendar > div:last-child button", "15");
+  await page.click(".zoop-booking-calendar > div:last-child button", dia);
   await page.waitFor(`[...document.querySelectorAll('.zoop-time-grid button')].some((el) => el.innerText.trim() === ${JSON.stringify(horario)} && el.disabled)`, `horário ${horario} bloqueado`);
 
   passo("Profissional confirma e finaliza o atendimento na agenda");
