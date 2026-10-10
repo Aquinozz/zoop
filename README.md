@@ -36,6 +36,7 @@ Plataforma web que conecta tutores de pets a profissionais e serviços para anim
 - Painel próprio com os números da plataforma (tutores, profissionais, pets, agendamentos e denúncias pendentes)
 - Cadastro de profissionais, definindo o e-mail e a senha de acesso, e consulta da rede
 - Lista de usuários com busca por nome ou e-mail
+- Recuperação de senha: o admin define uma senha nova para o usuário, que é avisado dentro do site
 - Moderação das denúncias da comunidade
 
 **Comunidade** (qualquer usuário logado)
@@ -192,6 +193,7 @@ Os caminhos abaixo são os do backend; pelo Nginx ou pelo Vite eles ficam sob `/
 | POST | `/prestadores` | Cadastra um profissional com e-mail e senha de acesso | Admin |
 | GET | `/admin/resumo` | Números gerais da plataforma | Admin |
 | GET | `/admin/usuarios` | Usuários, com busca (`q`) e paginação | Admin |
+| PUT | `/admin/usuarios/{id}/senha` | Define uma senha nova para o usuário | Admin |
 | GET | `/notificacoes`, `/notificacoes/nao-lidas` | Avisos do usuário e total de não lidos | Autenticado |
 | POST | `/notificacoes/lidas` | Marca todos os avisos como lidos | Autenticado |
 | GET | `/uploads/**` | Imagens públicas (pets, perfis, banners), lidas do banco | Público |

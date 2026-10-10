@@ -1,6 +1,8 @@
 package pet_link.services;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -12,6 +14,7 @@ import pet_link.enums.AppointmentStatus;
 import pet_link.enums.AssinaturaStatus;
 import pet_link.enums.ConteudoStatus;
 import pet_link.enums.UserRole;
+import pet_link.exceptions.ForbiddenException;
 import pet_link.exceptions.ResourceNotFoundException;
 import pet_link.models.Users;
 import pet_link.repositories.AppointmentRepository;
@@ -22,6 +25,7 @@ import pet_link.repositories.PrestadorRepository;
 import pet_link.repositories.PrestadorSpecs;
 import pet_link.repositories.UserRepository;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AdminService {
@@ -34,6 +38,8 @@ public class AdminService {
     private final PostRepository postRepository;
     private final DenunciaRepository denunciaRepository;
     private final PrestadorRepository prestadorRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final NotificacaoService notificacaoService;
 
     @Transactional(readOnly = true)
     public AdminDTO.Resumo resumo() {
@@ -66,6 +72,24 @@ public class AdminService {
         Users usuario = userRepository.findById(usuarioId).orElseThrow(() -> new ResourceNotFoundException("Profissional não encontrado."));
         if (usuario.getPrestador() == null) throw new ResourceNotFoundException("Profissional não encontrado.");
         usuario.getPrestador().setVerificado(verificado);
+    }
+
+    /**
+     * Recuperação de senha: o admin define uma senha nova e a repassa à pessoa, que é avisada no site.
+     * Um admin não troca a senha de outro admin, só a própria.
+     */
+    @Transactional
+    public void redefinirSenha(String emailDoAdmin, Long usuarioId, String novaSenha) {
+        Users alvo = userRepository.findById(usuarioId).orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado."));
+        boolean alvoEhAdmin = alvo.getRoles().stream().anyMatch(role -> UserRole.ROLE_ADMIN.name().equals(role.getNome()));
+        if (alvoEhAdmin && !alvo.getEmail().equals(emailDoAdmin)) {
+            throw new ForbiddenException("A senha de outro administrador não pode ser redefinida por aqui.");
+        }
+        alvo.setSenha(passwordEncoder.encode(novaSenha));
+        log.info("Senha do usuário {} redefinida pelo admin {}", alvo.getId(), emailDoAdmin);
+        if (!alvo.getEmail().equals(emailDoAdmin)) {
+            notificacaoService.notificar(alvo, "Sua senha foi redefinida pela equipe Zoop. Se não foi você quem pediu, fale com a equipe.", "/comunidade/perfil/me");
+        }
     }
 
     /** Usuários por nome ou e-mail, em ordem alfabética. */

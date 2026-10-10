@@ -6,6 +6,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.test.web.servlet.MockMvc;
 import pet_link.config.JwtAuthenticationFilter;
@@ -19,7 +20,9 @@ import java.util.List;
 
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -68,5 +71,20 @@ class AdminControllerTest {
         mockMvc.perform(get("/admin/usuarios").param("q", "bia").headers(auth("admin@email.com", "ROLE_ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.itens[0].papel").value("TUTOR"));
+    }
+
+    @Test
+    void redefinirSenha_soAdmin_eComSenhaValida() throws Exception {
+        mockMvc.perform(put("/admin/usuarios/7/senha").headers(auth("tutor@email.com", "ROLE_TUTOR"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"senha\":\"nova-senha-1\"}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(put("/admin/usuarios/7/senha").headers(auth("admin@email.com", "ROLE_ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"senha\":\"123\"}"))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(put("/admin/usuarios/7/senha").headers(auth("admin@email.com", "ROLE_ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"senha\":\"nova-senha-1\"}"))
+                .andExpect(status().isNoContent());
+        verify(service).redefinirSenha("admin@email.com", 7L, "nova-senha-1");
     }
 }

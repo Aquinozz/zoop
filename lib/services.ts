@@ -221,6 +221,8 @@ export const adminService = {
   resumo: () => api.get<AdminResumo>("/admin/resumo").then((r) => r.data),
   usuarios: (params: { q?: string; page?: number }) =>
     api.get<Pagina<AdminUsuario>>("/admin/usuarios", { params }).then((r) => r.data),
+  /** Recuperação de senha: define uma senha nova, que o admin repassa à pessoa. */
+  redefinirSenha: (id: number, senha: string) => api.put(`/admin/usuarios/${id}/senha`, { senha }).then((r) => r.data),
   /** Todos os profissionais, inclusive os que não estão com a mensalidade em dia. */
   profissionais: (params: { q?: string; page?: number }) =>
     api.get<Pagina<PrestadorResponseDto>>("/admin/profissionais", { params }).then((r) => r.data),

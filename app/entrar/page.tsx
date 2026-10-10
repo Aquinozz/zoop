@@ -67,6 +67,7 @@ export default function LoginPage() {
           <label className="zoop-auth-field"><span>Senha</span><div><LockKeyhole /><input name="senha" type={showPassword ? "text" : "password"} value={senha} onChange={(event) => setSenha(event.target.value)} autoComplete="current-password" required /><button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}>{showPassword ? <EyeOff /> : <Eye />}</button></div></label>
           {error && <p className="zoop-auth-error" role="alert">{error}</p>}
           <button className={`zoop-primary-button zoop-login-submit ${loading ? "is-loading" : ""}`} type="submit" disabled={loading}><span>{loading ? "Entrando..." : "Entrar"}</span><i /></button>
+          <p className="zoop-auth-nota">Esqueceu a senha? Fale com a equipe Zoop para receber uma nova.</p>
           <div className="zoop-login-divider"><span>ou</span></div>
           <p className="zoop-create-account">Ainda não tenho conta <Link href="/cadastro">Criar conta</Link></p>
           <div className="zoop-test-accounts">

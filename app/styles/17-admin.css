@@ -36,3 +36,4 @@
 @media (max-width: 640px) {
   .zoop-admin-lista__estado, .zoop-admin-lista__acoes { justify-items: start; }
 }
+.zoop-admin-lista .zoop-text-button svg { width: 14px; height: 14px; }
