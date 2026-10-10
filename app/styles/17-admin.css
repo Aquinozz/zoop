@@ -29,3 +29,10 @@
   .zoop-admin-lista article { grid-template-columns: auto minmax(0, 1fr); }
   .zoop-admin-lista article > :nth-child(n + 3) { grid-column: 2; justify-self: start; }
 }
+
+/* Lista de profissionais: situação da mensalidade e ações */
+.zoop-admin-lista__estado { display: grid; justify-items: end; gap: 4px; }
+.zoop-admin-lista__acoes { display: grid; justify-items: end; gap: 2px; }
+@media (max-width: 640px) {
+  .zoop-admin-lista__estado, .zoop-admin-lista__acoes { justify-items: start; }
+}

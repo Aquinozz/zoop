@@ -1,0 +1,73 @@
+package pet_link.repositories;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.data.domain.PageRequest;
+import pet_link.enums.AssinaturaStatus;
+import pet_link.enums.PrestadorType;
+import pet_link.models.PrestadorModel;
+import pet_link.models.Users;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@DataJpaTest(properties = {
+        "spring.jpa.database-platform=org.hibernate.dialect.H2Dialect"
+})
+class PrestadorRepositoryTest {
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private PrestadorRepository prestadorRepository;
+
+    @BeforeEach
+    void setUp() {
+        salvar("Antigo", null);
+        salvar("Isento", AssinaturaStatus.ISENTO);
+        salvar("Em teste", AssinaturaStatus.EM_TESTE);
+        salvar("Ativo", AssinaturaStatus.ATIVA);
+        salvar("Pendente", AssinaturaStatus.PENDENTE);
+        salvar("Atrasado", AssinaturaStatus.ATRASADA);
+        salvar("Cancelado", AssinaturaStatus.CANCELADA);
+    }
+
+    private void salvar(String nome, AssinaturaStatus status) {
+        Users user = userRepository.save(Users.builder().nome(nome).email(nome.toLowerCase().replace(" ", "") + "@test.com").senha("x").build());
+        PrestadorModel prestador = new PrestadorModel();
+        prestador.setNome(nome);
+        prestador.setType(PrestadorType.VETERINARIO);
+        prestador.setAvaliacaoMedia(4.5);
+        prestador.setLatitude(-12.97);
+        prestador.setLongitude(-38.5);
+        prestador.setAssinaturaStatus(status);
+        prestador.setUser(user);
+        prestadorRepository.save(prestador);
+    }
+
+    @Test
+    void buscaPublica_soDevolveQuemEstaComAMensalidadeEmDia() {
+        var publica = prestadorRepository.findAll(PrestadorSpecs.busca(null, null, null, null, null, true, false), PageRequest.of(0, 20));
+        assertThat(publica.getContent()).extracting(PrestadorModel::getNome).containsExactly("Antigo", "Ativo", "Em teste", "Isento");
+
+        var admin = prestadorRepository.findAll(PrestadorSpecs.busca(null, null, null, null, null, true, true), PageRequest.of(0, 20));
+        assertThat(admin.getTotalElements()).isEqualTo(7);
+    }
+
+    @Test
+    void pertoDeMimEMaisBemAvaliados_tambemFiltram() {
+        assertThat(prestadorRepository.findByBoundingBox(-13, -12, -39, -38)).extracting(PrestadorModel::getNome)
+                .containsExactlyInAnyOrder("Antigo", "Isento", "Em teste", "Ativo");
+        assertThat(prestadorRepository.findTopByAvaliacaoMediaDesc(20)).extracting(PrestadorModel::getNome)
+                .containsExactlyInAnyOrder("Antigo", "Isento", "Em teste", "Ativo");
+    }
+
+    @Test
+    void situacaoPorEmail_vaziaParaQuemNaoTemRegistro() {
+        assertThat(prestadorRepository.findAssinaturaStatusPorEmail("pendente@test.com")).contains(AssinaturaStatus.PENDENTE);
+        assertThat(prestadorRepository.findAssinaturaStatusPorEmail("antigo@test.com")).isEmpty();
+        assertThat(prestadorRepository.findAssinaturaStatusPorEmail("ninguem@test.com")).isEmpty();
+    }
+}

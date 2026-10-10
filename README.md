@@ -26,6 +26,12 @@ Plataforma web que conecta tutores de pets a profissionais e serviços para anim
 - Avaliações recebidas, com distribuição de notas e média por mês
 - Relatórios por período: atendimentos, taxas de conclusão e cancelamento, serviços mais pedidos, clientes e notas, com gráficos e exportação em CSV
 
+**Mensalidade dos profissionais** (Stripe)
+- O profissional se cadastra sozinho em "Criar conta → Sou profissional" e assina a mensalidade em uma página do Stripe, com período de teste configurável
+- Sem a mensalidade em dia (ainda não assinou, pagamento pendente ou assinatura encerrada), ele sai da busca, não recebe agendamentos nem mensagens e só acessa a tela de assinatura
+- Cartão, faturas e cancelamento ficam no portal do Stripe; o Zoop não recebe dados de cartão
+- Profissionais anteriores à cobrança e os cadastrados pelo admin são isentos; o selo "Profissional verificado" é concedido pelo admin
+
 **Administrador**
 - Painel próprio com os números da plataforma (tutores, profissionais, pets, agendamentos e denúncias pendentes)
 - Cadastro de profissionais, definindo o e-mail e a senha de acesso, e consulta da rede
@@ -87,7 +93,7 @@ zoop/
 ├── lib/                         # api, auth, token, services, types, format, agenda, categories, search-index
 ├── src/main/java/pet_link/      # Backend Spring Boot
 │   ├── config/                  # Segurança, JWT, Swagger, carga inicial de dados
-│   ├── controllers/             # Auth, Usuario, Prestador, Pet, Appointment, Review, Relatorio, Comunidade, Chat, Admin, Notificacao, Uploads
+│   ├── controllers/             # Auth, Usuario, Prestador, Pet, Appointment, Review, Relatorio, Comunidade, Chat, Admin, Notificacao, Uploads, Assinatura
 │   ├── services/                # Regras de negócio + GeocodingService (Nominatim/OpenStreetMap)
 │   ├── models/                  # Users, RolesEntity, PetModel, PrestadorModel, AppointmentModel, ReviewModel
 │   ├── dtos/                    # DTOs de requisição/resposta
@@ -170,6 +176,7 @@ Os caminhos abaixo são os do backend; pelo Nginx ou pelo Vite eles ficam sob `/
 |--------|------|-----------|--------|
 | POST | `/auth/register` | Cadastro de tutor | Público |
 | POST | `/auth/login` | Login (retorna JWT) | Público |
+| POST | `/auth/register-profissional` | Cadastro feito pelo próprio profissional | Público |
 | GET | `/auth/me` | Dados do usuário atual | Autenticado |
 | POST | `/usuarios/me/renovar-token` | Troca o token atual por um novo | Autenticado |
 | POST | `/usuarios/me/foto` | Foto de perfil do tutor | Autenticado |
@@ -188,6 +195,11 @@ Os caminhos abaixo são os do backend; pelo Nginx ou pelo Vite eles ficam sob `/
 | GET | `/notificacoes`, `/notificacoes/nao-lidas` | Avisos do usuário e total de não lidos | Autenticado |
 | POST | `/notificacoes/lidas` | Marca todos os avisos como lidos | Autenticado |
 | GET | `/uploads/**` | Imagens públicas (pets, perfis, banners), lidas do banco | Público |
+| GET | `/assinatura` | Situação da mensalidade | Profissional |
+| POST | `/assinatura/checkout`, `/assinatura/portal` | Endereço da página de pagamento ou do portal do Stripe | Profissional |
+| POST | `/stripe/webhook` | Eventos do Stripe, validados pela assinatura do cabeçalho | Stripe |
+| GET | `/admin/profissionais` | Profissionais com a situação da mensalidade | Admin |
+| PUT | `/admin/profissionais/{id}/verificado` | Concede ou retira o selo de verificado | Admin |
 | GET / POST | `/pets` | Lista e cadastra pets | Tutor / Admin |
 | PUT / DELETE | `/pets/{id}` | Edita e remove um pet | Tutor / Admin |
 | POST / DELETE | `/pets/{id}/upload-foto`, `/pets/{id}/foto` | Envia e remove a foto do pet | Tutor / Admin |
@@ -232,6 +244,24 @@ O `.env` (ignorado pelo Git) é lido pelo Docker Compose e pelo Spring Boot. As 
 | `ADMIN_EMAIL` | E-mail do admin inicial |
 | `ADMIN_PASSWORD` | Senha do admin inicial |
 | `API_TARGET` | (frontend, dev) endereço do backend para o proxy do Vite |
+| `STRIPE_SECRET_KEY` | Chave secreta do Stripe (`sk_test_...` em modo de teste). Sem ela e sem o preço, a cobrança fica desligada |
+| `STRIPE_PRICE_ID` | ID do preço recorrente mensal criado no Stripe (`price_...`) |
+| `STRIPE_WEBHOOK_SECRET` | Segredo do webhook (`whsec_...`) |
+| `STRIPE_TRIAL_DAYS` | Dias de teste grátis (padrão 0 = sem teste) |
+| `APP_BASE_URL` | Endereço público do site, para onde o Stripe devolve o usuário (padrão `http://localhost:5173`) |
+
+## Mensalidade com Stripe (modo de teste)
+
+1. Crie a conta em stripe.com e mantenha o **modo de teste** ligado.
+2. Crie um produto "Mensalidade Zoop" com um preço **recorrente mensal** e copie o ID do preço (`price_...`).
+3. Copie a chave secreta de teste (`sk_test_...`).
+4. Ative o **portal do cliente** nas configurações de cobrança.
+5. Crie um webhook para `https://<seu-site>/api/stripe/webhook` com os eventos `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated` e `customer.subscription.deleted`, e copie o segredo (`whsec_...`).
+6. Preencha as variáveis `STRIPE_*` e `APP_BASE_URL` no `.env` e no Render.
+
+No computador, o webhook chega pelo Stripe CLI: `stripe listen --forward-to localhost:8080/stripe/webhook` (o comando mostra o `whsec_...` a usar). Cartão de teste: `4242 4242 4242 4242`, qualquer validade futura e CVC.
+
+Sem as variáveis do Stripe, ninguém é bloqueado e o cadastro próprio cria o profissional como isento.
 
 ## Deploy
 

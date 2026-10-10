@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import pet_link.dtos.ChatDTO;
 import pet_link.dtos.ComunidadeDTO;
+import pet_link.enums.AssinaturaStatus;
 import pet_link.exceptions.BadRequestException;
 import pet_link.exceptions.ForbiddenException;
 import pet_link.exceptions.ResourceNotFoundException;
@@ -61,6 +62,9 @@ public class ChatService {
         Users prestador = userRepository.findById(prestadorId)
                 .filter(user -> user.getPrestador() != null)
                 .orElseThrow(() -> new ResourceNotFoundException("Profissional não encontrado."));
+        if (!AssinaturaStatus.emDia(prestador.getPrestador().getAssinaturaStatus())) {
+            throw new BadRequestException("Este profissional não está recebendo mensagens no momento.");
+        }
 
         ConversaModel conversa = conversaRepository.findByTutor_IdAndPrestador_Id(eu.getId(), prestador.getId()).orElseGet(() -> {
             LocalDateTime agora = LocalDateTime.now();

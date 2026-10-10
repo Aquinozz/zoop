@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { BriefcaseMedical, Eye, EyeOff, LockKeyhole, Mail, Mailbox, PawPrint, ShieldCheck, User } from "lucide-react";
-import { errorMessage } from "@/lib/format";
+import { BriefcaseMedical, ClipboardList, Eye, EyeOff, LockKeyhole, Mail, MapPin, PawPrint, Phone, ShieldCheck, Stethoscope, User } from "lucide-react";
+import { errorMessage, prestadorTypeLabels } from "@/lib/format";
+import type { TipoPrestador } from "@/lib/types";
 
 import { ZoopLogo } from "@/components/zoop/brand";
 import { authService } from "@/lib/services";
@@ -35,6 +36,26 @@ export default function CadastroPage() {
     }
 
     try {
+      if (role === "professional") {
+        await authService.registerProfissional({
+          type: String(form.get("type")) as TipoPrestador,
+          nomePrestador: nome.trim(),
+          email: email.trim(),
+          senha,
+          telefone: String(form.get("telefone") ?? "").trim(),
+          cidade: String(form.get("cidade") ?? "").trim(),
+          bairro: String(form.get("bairro") ?? "").trim(),
+          servicos: String(form.get("servicos") ?? "").trim(),
+        });
+        const { token } = await authService.login({ email, senha });
+        signIn(token);
+        const me = await authService.me();
+        setNome(me.nome);
+        setFotoUrl(me.fotoUrl ?? null);
+        // Com a mensalidade pendente, o painel leva direto para a tela de assinatura.
+        router.push("/profissional");
+        return;
+      }
       await authService.register({ nome, email, senha });
       const { token } = await authService.login({ email, senha });
       signIn(token);
@@ -83,11 +104,20 @@ export default function CadastroPage() {
               <button className={`zoop-primary-button zoop-login-submit ${loading ? "is-loading" : ""}`} type="submit" disabled={loading}><span>{loading ? "Criando conta..." : "Criar conta"}</span><i /></button>
             </>
           ) : (
-            <div className="zoop-info-box">
-              <strong><Mailbox /> Cadastro de profissionais é feito pela equipe Zoop</strong>
-              <p>Para garantir a qualidade da rede, clínicas e profissionais são cadastrados pela nossa equipe. Depois do cadastro você recebe o acesso e pode completar seu perfil, serviços, foto e horários direto no painel.</p>
-              <p>Já recebeu seu acesso? <Link href="/entrar">Entre na sua conta</Link>.</p>
-            </div>
+            <>
+              <label className="zoop-auth-field"><span>Nome do profissional ou do estabelecimento</span><div><User /><input name="nome" type="text" maxLength={120} autoComplete="organization" required /></div></label>
+              <label className="zoop-auth-field"><span>Tipo de serviço</span><div><Stethoscope /><select name="type" defaultValue="VETERINARIO" required>{(Object.keys(prestadorTypeLabels) as TipoPrestador[]).map((tipo) => <option key={tipo} value={tipo}>{prestadorTypeLabels[tipo]}</option>)}</select></div></label>
+              <label className="zoop-auth-field"><span>Telefone</span><div><Phone /><input name="telefone" type="tel" placeholder="(71) 99999-0000" autoComplete="tel" required /></div></label>
+              <label className="zoop-auth-field"><span>Cidade</span><div><MapPin /><input name="cidade" type="text" autoComplete="address-level2" required /></div></label>
+              <label className="zoop-auth-field"><span>Bairro</span><div><MapPin /><input name="bairro" type="text" required /></div></label>
+              <label className="zoop-auth-field"><span>Serviços, separados por vírgula</span><div><ClipboardList /><input name="servicos" type="text" placeholder="Consulta, Vacinação, Banho" required /></div></label>
+              <label className="zoop-auth-field"><span>E-mail</span><div><Mail /><input name="email" type="email" placeholder="seuemail@exemplo.com" autoComplete="email" required /></div></label>
+              <label className="zoop-auth-field"><span>Senha (6 a 72 caracteres)</span><div><LockKeyhole /><input name="senha" type={showPassword ? "text" : "password"} autoComplete="new-password" minLength={6} maxLength={72} required /><button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}>{showPassword ? <EyeOff /> : <Eye />}</button></div></label>
+              <label className="zoop-auth-field"><span>Confirmar senha</span><div><LockKeyhole /><input name="confirmar" type={showPassword ? "text" : "password"} autoComplete="new-password" minLength={6} maxLength={72} required /></div></label>
+              <p className="zoop-auth-nota">Profissionais pagam uma mensalidade para aparecer na busca e receber agendamentos. Depois do cadastro você vê as condições e faz a assinatura em uma página segura do Stripe. O selo de profissional verificado é concedido pela equipe Zoop.</p>
+              {error && <p className="zoop-auth-error" role="alert">{error}</p>}
+              <button className={`zoop-primary-button zoop-login-submit ${loading ? "is-loading" : ""}`} type="submit" disabled={loading}><span>{loading ? "Criando conta..." : "Criar conta profissional"}</span><i /></button>
+            </>
           )}
 
           <div className="zoop-login-divider"><span>ou</span></div>

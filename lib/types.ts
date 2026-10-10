@@ -39,6 +39,8 @@ export interface MeResponse {
   type?: TipoPrestador;
   horarioFuncionamento?: string;
   fotoUrl?: string;
+  /** Só para profissionais: falso quando a mensalidade não está em dia e o painel fica restrito à assinatura. */
+  assinaturaEmDia?: boolean | null;
 }
 
 export interface TutorResponseDto {
@@ -96,6 +98,12 @@ export interface PrestadorResponseDto {
   distanciaKm?: number;
   fotoUrl?: string;
   bannerUrl?: string;
+  /** Falso quando a mensalidade não está em dia: o perfil abre, mas não aceita agendamento nem mensagem. */
+  disponivel?: boolean;
+  /** Selo concedido pelo admin. */
+  verificado?: boolean;
+  /** Só vem nas respostas do painel do admin. */
+  assinaturaStatus?: AssinaturaStatus | null;
 }
 
 export interface AtualizarPerfilDto {
@@ -336,4 +344,18 @@ export interface Notificacao {
   link: string;
   criadaEm: string;
   lida: boolean;
+}
+
+export type AssinaturaStatus = "ISENTO" | "PENDENTE" | "EM_TESTE" | "ATIVA" | "ATRASADA" | "CANCELADA";
+
+export interface Assinatura {
+  status: AssinaturaStatus;
+  emDia: boolean;
+  /** Fim do teste grátis ou do período já pago. */
+  validaAte?: string | null;
+  cancelaNoFimDoPeriodo: boolean;
+  /** Já existe cliente no Stripe, então o portal de pagamento pode ser aberto. */
+  podeGerenciar: boolean;
+  /** Falso quando o Stripe não está configurado neste ambiente. */
+  cobrancaLigada: boolean;
 }

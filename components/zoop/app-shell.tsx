@@ -7,6 +7,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   ChartColumn,
+  CreditCard,
   CalendarDays,
   ChevronDown,
   ClipboardList,
@@ -62,6 +63,7 @@ const professionalNav = [
   { href: "/profissional/servicos", label: "Perfil e serviços", icon: ClipboardList },
   { href: "/profissional/avaliacoes", label: "Avaliações", icon: Star },
   { href: "/mensagens", label: "Mensagens", icon: MessageCircle },
+  { href: "/profissional/assinatura", label: "Assinatura", icon: CreditCard },
   { href: "/comunidade", label: "Comunidade", icon: MessagesSquare },
 ];
 
@@ -73,6 +75,8 @@ const adminNav = [
 ];
 
 const navs = { tutor: tutorNav, professional: professionalNav, admin: adminNav };
+
+const TELA_ASSINATURA = "/profissional/assinatura";
 
 /** Painel das rotas comuns a mais de um papel: o menu lateral segue o papel de quem está logado. */
 export function AppShellPorPapel({ children }: { children: ReactNode }) {
@@ -91,7 +95,7 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
   const [search, setSearch] = useState("");
   const [prestadorType, setPrestadorType] = useState<TipoPrestador | null>(null);
   const [naoLidas, setNaoLidas] = useState(0);
-  const nav = navs[role];
+  const [assinaturaEmDia, setAssinaturaEmDia] = useState(true);
   const expectedPath = painelDe[role];
   const allowed = !!user && dashboardPathFor(user.role) === expectedPath;
 
@@ -110,6 +114,7 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
         setNome(me.nome);
         setFotoUrl(me.fotoUrl ?? null);
         setPrestadorType(me.type ?? null);
+        setAssinaturaEmDia(me.assinaturaEmDia !== false);
         if (me.role === "ROLE_TUTOR") setTutorId(me.id);
         if (me.prestadorModelId) setPrestadorId(me.prestadorModelId);
       })
@@ -117,9 +122,16 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isHydrated, isAuthenticated, allowed]);
 
+  // Mensalidade em atraso (ou ainda não assinada): o profissional só vê a tela de assinatura.
+  const bloqueado = role === "professional" && !assinaturaEmDia;
+  const nav = bloqueado ? navs.professional.filter((item) => item.href === TELA_ASSINATURA) : navs[role];
+  useEffect(() => {
+    if (bloqueado && pathname !== TELA_ASSINATURA) router.replace(TELA_ASSINATURA);
+  }, [bloqueado, pathname, router]);
+
   // Selo de mensagens não lidas: consulta leve a cada 30 s, ao trocar de página e quando o chat avisa que leu.
   useEffect(() => {
-    if (!isHydrated || !isAuthenticated || !allowed || user?.role === "ROLE_ADMIN") return;
+    if (!isHydrated || !isAuthenticated || !allowed || bloqueado || user?.role === "ROLE_ADMIN") return;
     let cancelado = false;
     const consultar = () => {
       if (document.hidden) return;
@@ -133,7 +145,7 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
       window.clearInterval(timer);
       window.removeEventListener("zoop:chat-lido", consultar);
     };
-  }, [isHydrated, isAuthenticated, allowed, user?.role, pathname]);
+  }, [isHydrated, isAuthenticated, allowed, bloqueado, user?.role, pathname]);
 
   function showNotice(message: string) {
     setNotice(message);
@@ -242,7 +254,7 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
         </aside>
 
         {menuOpen && <button className="zoop-sidebar-backdrop" type="button" aria-label="Fechar menu" onClick={() => setMenuOpen(false)} />}
-        <main className="zoop-app-main">{children}</main>
+        <main className="zoop-app-main">{bloqueado && pathname !== TELA_ASSINATURA ? null : children}</main>
         {notice && <div className="zoop-toast" role="status" aria-live="polite"><PawPrint />{notice}</div>}
       </div>
     </NoticeContext.Provider>

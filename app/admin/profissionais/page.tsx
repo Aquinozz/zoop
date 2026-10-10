@@ -5,10 +5,19 @@ import Link from "next/link";
 import { Plus, Search, Star, Stethoscope } from "lucide-react";
 
 import { useZoopNotice } from "@/components/zoop/app-shell";
-import { EmptyState, ErrorState, LoadingState, Modal, PageIntro, PersonAvatar } from "@/components/zoop/ui";
+import { EmptyState, ErrorState, LoadingState, Modal, PageIntro, PersonAvatar, StatusPill } from "@/components/zoop/ui";
 import { errorMessage, formatPrestadorType, formatRating, initialsOf, placeOf, prestadorTypeLabels } from "@/lib/format";
-import { adminService, prestadorService } from "@/lib/services";
-import type { NovoPrestadorDto, Pagina, PrestadorResponseDto, TipoPrestador } from "@/lib/types";
+import { adminService } from "@/lib/services";
+import type { AssinaturaStatus, NovoPrestadorDto, Pagina, PrestadorResponseDto, TipoPrestador } from "@/lib/types";
+
+const assinaturas: Record<AssinaturaStatus, { rotulo: string; tom: "success" | "warning" | "info" | "neutral" }> = {
+  ISENTO: { rotulo: "Isento", tom: "neutral" },
+  PENDENTE: { rotulo: "Sem assinatura", tom: "warning" },
+  EM_TESTE: { rotulo: "Em teste", tom: "info" },
+  ATIVA: { rotulo: "Mensalidade em dia", tom: "success" },
+  ATRASADA: { rotulo: "Pagamento pendente", tom: "warning" },
+  CANCELADA: { rotulo: "Cancelada", tom: "neutral" },
+};
 
 const vazio: NovoPrestadorDto = { type: "VETERINARIO", nomePrestador: "", email: "", senha: "", telefone: "", servicos: "", descricao: "", cidade: "", bairro: "" };
 
@@ -68,7 +77,7 @@ export default function AdminProfissionaisPage() {
 
   useEffect(() => {
     let cancelado = false;
-    prestadorService.buscar({ q: busca || undefined, ordem: "nome", page: pagina, size: 10 })
+    adminService.profissionais({ q: busca || undefined, page: pagina })
       .then((dados) => { if (!cancelado) setResultado({ chave, dados }); })
       .catch(() => { if (!cancelado) setErroChave(chave); });
     return () => {
@@ -77,6 +86,17 @@ export default function AdminProfissionaisPage() {
   }, [busca, pagina, chave]);
 
   const dados = resultado?.chave === chave ? resultado.dados : null;
+
+  async function verificar(profissional: PrestadorResponseDto) {
+    const conceder = profissional.verificado === false;
+    try {
+      await adminService.definirVerificado(profissional.id, conceder);
+      notice(conceder ? `${profissional.nomePrestador} agora tem o selo de verificado.` : `Selo de verificado retirado de ${profissional.nomePrestador}.`);
+      setVersao((atual) => atual + 1);
+    } catch (err) {
+      notice(errorMessage(err, "Não foi possível alterar o selo."));
+    }
+  }
 
   return (
     <div className="zoop-page zoop-stagger">
@@ -100,8 +120,14 @@ export default function AdminProfissionaisPage() {
               <article key={profissional.id}>
                 <PersonAvatar initials={initialsOf(profissional.nomePrestador)} name={profissional.nomePrestador} tone="teal" size="sm" photoUrl={profissional.fotoUrl} />
                 <span><strong>{profissional.nomePrestador}</strong><small>{formatPrestadorType(profissional.type)} · {placeOf(profissional)} · {profissional.email}</small></span>
-                <small className="zoop-admin-lista__nota"><Star fill="currentColor" aria-hidden="true" /> {formatRating(profissional.avaliacaoMedia)}</small>
-                <Link className="zoop-text-button" href={`/profissionais/${profissional.id}`}>Ver perfil</Link>
+                <div className="zoop-admin-lista__estado">
+                  {profissional.assinaturaStatus && <StatusPill tone={assinaturas[profissional.assinaturaStatus].tom}>{assinaturas[profissional.assinaturaStatus].rotulo}</StatusPill>}
+                  <small className="zoop-admin-lista__nota"><Star fill="currentColor" aria-hidden="true" /> {formatRating(profissional.avaliacaoMedia)}</small>
+                </div>
+                <div className="zoop-admin-lista__acoes">
+                  <button className="zoop-text-button" type="button" onClick={() => verificar(profissional)}>{profissional.verificado === false ? "Conceder selo de verificado" : "Retirar selo de verificado"}</button>
+                  <Link className="zoop-text-button" href={`/profissionais/${profissional.id}`}>Ver perfil</Link>
+                </div>
               </article>
             ))}
           </section>

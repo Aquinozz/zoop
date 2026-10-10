@@ -19,6 +19,8 @@ import pet_link.dtos.MeResponseDto;
 import pet_link.dtos.RegisterRequestDto;
 import pet_link.dtos.TokenResponseDto;
 import pet_link.models.Users;
+import pet_link.dtos.PrestadorRequestDTO;
+import pet_link.services.PrestadorService;
 import pet_link.repositories.UserRepository;
 import pet_link.services.AuthenticationService;
 
@@ -31,6 +33,7 @@ public class AuthController {
 
     private final AuthenticationService authenticationService;
     private final UserRepository userRepository;
+    private final PrestadorService prestadorService;
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
@@ -42,6 +45,15 @@ public class AuthController {
     public void register(@RequestBody @Valid RegisterRequestDto registerRequestDto) throws Exception {
         log.info("Recebendo requisição de registro para o e-mail: {}", registerRequestDto.getEmail());
         authenticationService.register(registerRequestDto);
+    }
+
+    @PostMapping("/register-profissional")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Cadastro feito pelo próprio profissional",
+            description = "Com a cobrança ligada, a conta nasce aguardando a assinatura da mensalidade.")
+    public void registerProfissional(@RequestBody @Valid PrestadorRequestDTO dto) {
+        log.info("Recebendo cadastro de profissional para o e-mail: {}", dto.getEmail());
+        prestadorService.registrar(dto);
     }
 
     @PostMapping("/login")

@@ -3,12 +3,17 @@ package pet_link.controllers;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import pet_link.dtos.AdminDTO;
 import pet_link.dtos.PaginaDTO;
+import pet_link.dtos.PrestadorResponseDTO;
 import pet_link.services.AdminService;
 
 @RestController
@@ -23,6 +28,22 @@ public class AdminController {
     @Operation(summary = "Números gerais da plataforma")
     public AdminDTO.Resumo resumo() {
         return service.resumo();
+    }
+
+    @GetMapping("/profissionais")
+    @Operation(summary = "Profissionais com a situação da mensalidade, inclusive os bloqueados")
+    public PaginaDTO<PrestadorResponseDTO> profissionais(
+            @RequestParam(required = false) String q,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return service.profissionais(q, page, size);
+    }
+
+    @PutMapping("/profissionais/{id}/verificado")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Concede ou retira o selo de profissional verificado")
+    public void definirVerificado(@PathVariable Long id, @RequestParam boolean valor) {
+        service.definirVerificado(id, valor);
     }
 
     @GetMapping("/usuarios")

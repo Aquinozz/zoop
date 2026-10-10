@@ -4,6 +4,7 @@ import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.jpa.domain.Specification;
+import pet_link.enums.AssinaturaStatus;
 import pet_link.enums.PrestadorType;
 import pet_link.models.PrestadorModel;
 
@@ -17,6 +18,7 @@ import java.util.Map;
 /** Filtros da busca pública de prestadores. Comparações ignoram maiúsculas e acentos. */
 public final class PrestadorSpecs {
 
+    private static final List<AssinaturaStatus> EM_DIA = List.of(AssinaturaStatus.ISENTO, AssinaturaStatus.EM_TESTE, AssinaturaStatus.ATIVA);
     private static final String COM_ACENTO = "áàâãäéèêëíìîïóòôõöúùûüç";
     private static final String SEM_ACENTO = "aaaaaeeeeiiiiooooouuuuc";
 
@@ -52,13 +54,19 @@ public final class PrestadorSpecs {
      * @param local   cidade ou bairro; basta uma das palavras (com 3+ letras) casar
      * @param bairros restringe aos bairros informados (vazio = todos)
      * @param notaMin avaliação média mínima (null = sem mínimo)
+     * @param incluirSemAssinatura true também devolve quem não está com a mensalidade em dia (uso do admin)
      * @param porNome true ordena por nome; false ordena pelas melhores notas (sem nota por último) e depois nome
      */
     public static Specification<PrestadorModel> busca(String q, Collection<PrestadorType> tipos, String local,
-                                                      Collection<String> bairros, Double notaMin, boolean porNome) {
+                                                      Collection<String> bairros, Double notaMin, boolean porNome,
+                                                      boolean incluirSemAssinatura) {
         return (root, query, cb) -> {
             List<Predicate> filtros = new ArrayList<>();
             filtros.add(cb.isNotNull(root.get("user")));
+            // A busca pública só mostra quem está com a mensalidade em dia; o admin vê todos.
+            if (!incluirSemAssinatura) {
+                filtros.add(cb.or(cb.isNull(root.get("assinaturaStatus")), root.get("assinaturaStatus").in(EM_DIA)));
+            }
 
             for (String termo : termos(q)) {
                 String like = "%" + termo + "%";

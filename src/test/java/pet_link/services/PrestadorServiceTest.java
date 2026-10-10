@@ -41,6 +41,9 @@ class PrestadorServiceTest {
     @Mock
     private ArquivoService arquivoService;
 
+    @Mock
+    private AssinaturaService assinaturaService;
+
     @InjectMocks
     private PrestadorService service;
 

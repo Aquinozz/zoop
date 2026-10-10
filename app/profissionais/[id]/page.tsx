@@ -250,13 +250,13 @@ export default function ProfessionalProfilePage() {
                 <span className="zoop-eyebrow">Perfil profissional</span>
                 <h1>{name}</h1>
                 <h2>{formatPrestadorType(prestador.type)}</h2>
-                <StatusPill><ShieldCheck /> Profissional verificado</StatusPill>
+                {prestador.verificado !== false && <StatusPill><ShieldCheck /> Profissional verificado</StatusPill>}
                 <p className="zoop-profile-rating"><Star fill="currentColor" /> <b>{formatRating(prestador.avaliacaoMedia)}</b> {hasRating ? "avaliação média" : "— ainda sem avaliações"}</p>
                 <p><MapPin /> {[prestador.bairro, prestador.cidade].filter(Boolean).join(", ") || "Local não informado"}</p>
                 {prestador.horarioFuncionamento && <p><Clock /> {prestador.horarioFuncionamento}</p>}
                 {prestador.telefone && <p><Phone /> {prestador.telefone}</p>}
                 <p><Mail /> {prestador.email}</p>
-                {(!isAuthenticated || isTutor) && <button className="zoop-secondary-button zoop-profile-mensagem" type="button" onClick={abrirConversa}><MessageCircle /> Enviar mensagem</button>}
+                {prestador.disponivel !== false && (!isAuthenticated || isTutor) && <button className="zoop-secondary-button zoop-profile-mensagem" type="button" onClick={abrirConversa}><MessageCircle /> Enviar mensagem</button>}
                 <hr />
                 <h3>Sobre</h3>
                 <p>{prestador.descricao || "Profissional da rede Zoop."}</p>
@@ -297,72 +297,78 @@ export default function ProfessionalProfilePage() {
 
           <aside className="zoop-panel zoop-booking-card zoop-reveal">
             <div className="zoop-panel__heading"><h2>Agendar atendimento</h2><CalendarDays /></div>
-            {services.length > 0 && (
-              <label><span>Serviço</span><select value={servico} onChange={(event) => setServico(event.target.value)}>{services.map((tag) => <option key={tag} value={tag}>{tag}</option>)}</select></label>
-            )}
-            <div className="zoop-booking-calendar">
-              <div>
-                <button type="button" aria-label="Mês anterior" onClick={() => shiftMonth(-1)} disabled={!canGoBack}><ChevronLeft /></button>
-                <strong>{capitalize(month.toLocaleDateString("pt-BR", { month: "long", year: "numeric" }))}</strong>
-                <button type="button" aria-label="Próximo mês" onClick={() => shiftMonth(1)}><ChevronRight /></button>
-              </div>
-              <div className="zoop-calendar__week">{WEEKDAYS.map((label, index) => <span key={index}>{label}</span>)}</div>
-              <div>
-                {calendar.map((value, index) => value ? (
-                  <button
-                    className={day && sameDay(day, value) ? "is-selected" : value >= today ? "is-available" : ""}
-                    type="button"
-                    disabled={value < today || !diaDisponivel(value, prestador)}
-                    onClick={() => pickDay(value)}
-                    key={value.toISOString()}
-                    aria-label={value.toLocaleDateString("pt-BR", { day: "numeric", month: "long" })}
-                  >
-                    {value.getDate()}
-                  </button>
-                ) : <span key={`empty-${index}`} />)}
-              </div>
-            </div>
-            {(prestador.horarios?.length || prestador.diasBloqueados?.length) ? <p className="zoop-booking-hint">Os dias apagados estão fora do atendimento deste profissional.</p> : null}
-            <fieldset>
-              <legend>{day ? `Horários em ${day.toLocaleDateString("pt-BR", { day: "2-digit", month: "long" })}` : "Escolha um dia para ver os horários"}</legend>
-              {day && (slots.length ? (
-                <div className="zoop-time-grid">
-                  {slots.map((value) => {
-                    const taken = isTaken(value, busy);
-                    return (
-                      <button className={taken ? "is-taken" : time === value ? "is-selected" : ""} type="button" disabled={taken} onClick={() => setTime(value)} key={value} aria-label={taken ? `${value} — ocupado` : value} title={taken ? "Horário ocupado" : undefined}>
-                        {value}
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : <p className="zoop-booking-hint">Não há horários disponíveis neste dia.</p>)}
-            </fieldset>
-            {isHydrated && isAuthenticated && isTutor && (
-              <label>
-                <span>Para qual pet?</span>
-                {pets.length ? (
-                  <select className="zoop-pet-selector" value={petId ?? ""} onChange={(event) => setPetId(Number(event.target.value))}>{pets.map((pet) => <option key={pet.id} value={pet.id}>{pet.nome}</option>)}</select>
-                ) : (
-                  <Link className="zoop-pet-selector" href="/tutor/pets"><PetAvatar size="sm" /> Cadastrar um pet <ChevronRight /></Link>
-                )}
-              </label>
-            )}
-            <label className="zoop-booking-check"><input type="checkbox" checked={domiciliar} onChange={(event) => setDomiciliar(event.target.checked)} /> Atendimento domiciliar</label>
-            {domiciliar && (
-              <div className="zoop-booking-map">
-                <MapaLocal value={ponto} onChange={(novo) => { setPonto(novo); setBookingError(""); }} endereco={endereco} onEndereco={setEndereco} center={prestador.latitude != null && prestador.longitude != null ? { lat: prestador.latitude, lng: prestador.longitude } : null} />
-              </div>
-            )}
-            {bookingError && <p className="zoop-auth-error" role="alert">{bookingError}</p>}
-            {isHydrated && isAuthenticated && !isTutor ? (
-              <p className="zoop-booking-hint">Entre com uma conta de tutor para agendar.</p>
+            {prestador.disponivel === false ? (
+              <p className="zoop-indisponivel">Este profissional não está recebendo agendamentos no momento.</p>
             ) : (
-              <button className="zoop-primary-button" type="button" disabled={saving} onClick={confirmBooking}>
-                {!isAuthenticated ? "Entrar para agendar" : saving ? "Agendando..." : "Solicitar agendamento"} <ArrowRight />
-              </button>
+              <>
+                {services.length > 0 && (
+                  <label><span>Serviço</span><select value={servico} onChange={(event) => setServico(event.target.value)}>{services.map((tag) => <option key={tag} value={tag}>{tag}</option>)}</select></label>
+                )}
+                <div className="zoop-booking-calendar">
+                  <div>
+                    <button type="button" aria-label="Mês anterior" onClick={() => shiftMonth(-1)} disabled={!canGoBack}><ChevronLeft /></button>
+                    <strong>{capitalize(month.toLocaleDateString("pt-BR", { month: "long", year: "numeric" }))}</strong>
+                    <button type="button" aria-label="Próximo mês" onClick={() => shiftMonth(1)}><ChevronRight /></button>
+                  </div>
+                  <div className="zoop-calendar__week">{WEEKDAYS.map((label, index) => <span key={index}>{label}</span>)}</div>
+                  <div>
+                    {calendar.map((value, index) => value ? (
+                      <button
+                        className={day && sameDay(day, value) ? "is-selected" : value >= today ? "is-available" : ""}
+                        type="button"
+                        disabled={value < today || !diaDisponivel(value, prestador)}
+                        onClick={() => pickDay(value)}
+                        key={value.toISOString()}
+                        aria-label={value.toLocaleDateString("pt-BR", { day: "numeric", month: "long" })}
+                      >
+                        {value.getDate()}
+                      </button>
+                    ) : <span key={`empty-${index}`} />)}
+                  </div>
+                </div>
+                {(prestador.horarios?.length || prestador.diasBloqueados?.length) ? <p className="zoop-booking-hint">Os dias apagados estão fora do atendimento deste profissional.</p> : null}
+                <fieldset>
+                  <legend>{day ? `Horários em ${day.toLocaleDateString("pt-BR", { day: "2-digit", month: "long" })}` : "Escolha um dia para ver os horários"}</legend>
+                  {day && (slots.length ? (
+                    <div className="zoop-time-grid">
+                      {slots.map((value) => {
+                        const taken = isTaken(value, busy);
+                        return (
+                          <button className={taken ? "is-taken" : time === value ? "is-selected" : ""} type="button" disabled={taken} onClick={() => setTime(value)} key={value} aria-label={taken ? `${value} — ocupado` : value} title={taken ? "Horário ocupado" : undefined}>
+                            {value}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : <p className="zoop-booking-hint">Não há horários disponíveis neste dia.</p>)}
+                </fieldset>
+                {isHydrated && isAuthenticated && isTutor && (
+                  <label>
+                    <span>Para qual pet?</span>
+                    {pets.length ? (
+                      <select className="zoop-pet-selector" value={petId ?? ""} onChange={(event) => setPetId(Number(event.target.value))}>{pets.map((pet) => <option key={pet.id} value={pet.id}>{pet.nome}</option>)}</select>
+                    ) : (
+                      <Link className="zoop-pet-selector" href="/tutor/pets"><PetAvatar size="sm" /> Cadastrar um pet <ChevronRight /></Link>
+                    )}
+                  </label>
+                )}
+                <label className="zoop-booking-check"><input type="checkbox" checked={domiciliar} onChange={(event) => setDomiciliar(event.target.checked)} /> Atendimento domiciliar</label>
+                {domiciliar && (
+                  <div className="zoop-booking-map">
+                    <MapaLocal value={ponto} onChange={(novo) => { setPonto(novo); setBookingError(""); }} endereco={endereco} onEndereco={setEndereco} center={prestador.latitude != null && prestador.longitude != null ? { lat: prestador.latitude, lng: prestador.longitude } : null} />
+                  </div>
+                )}
+                {bookingError && <p className="zoop-auth-error" role="alert">{bookingError}</p>}
+                {isHydrated && isAuthenticated && !isTutor ? (
+                  <p className="zoop-booking-hint">Entre com uma conta de tutor para agendar.</p>
+                ) : (
+                  <button className="zoop-primary-button" type="button" disabled={saving} onClick={confirmBooking}>
+                    {!isAuthenticated ? "Entrar para agendar" : saving ? "Agendando..." : "Solicitar agendamento"} <ArrowRight />
+                  </button>
+                )}
+                <small><ShieldCheck /> O profissional confirma o horário após a solicitação.</small>
+              </>
             )}
-            <small><ShieldCheck /> O profissional confirma o horário após a solicitação.</small>
           </aside>
         </div>
       </div>

@@ -13,6 +13,7 @@ import pet_link.dtos.PaginaDTO;
 import pet_link.dtos.PrestadorRequestDTO;
 import pet_link.dtos.PrestadorResponseDTO;
 import pet_link.enums.PrestadorType;
+import pet_link.enums.AssinaturaStatus;
 import pet_link.enums.UserRole;
 import pet_link.exceptions.BadRequestException;
 import pet_link.exceptions.ResourceNotFoundException;
@@ -46,11 +47,23 @@ public class PrestadorService {
     private final RolesRepository rolesRepository;
     private final GeocodingService geocodingService;
     private final ArquivoService arquivoService;
+    private final AssinaturaService assinaturaService;
     private final PasswordEncoder passwordEncoder;
 
 
+    /** Cadastro feito pelo admin: o profissional entra isento da mensalidade e já verificado. */
     @Transactional
     public PrestadorResponseDTO criar(PrestadorRequestDTO dto) {
+        return criar(dto, AssinaturaStatus.ISENTO, true);
+    }
+
+    /** Cadastro feito pelo próprio profissional: precisa assinar para ser liberado e começa sem o selo de verificado. */
+    @Transactional
+    public PrestadorResponseDTO registrar(PrestadorRequestDTO dto) {
+        return criar(dto, assinaturaService.statusInicial(), false);
+    }
+
+    private PrestadorResponseDTO criar(PrestadorRequestDTO dto, AssinaturaStatus assinatura, boolean verificado) {
         log.info("Criando prestador: {}", dto.getNomePrestador());
 
         RolesEntity roleProfissional = rolesRepository.findByNome(UserRole.ROLE_PROFISSIONAL.name())
@@ -78,6 +91,8 @@ public class PrestadorService {
         prestador.setServicos(dto.getServicos());
         prestador.setTelefone(dto.getTelefone());
         prestador.setAvaliacaoMedia(0.0);
+        prestador.setAssinaturaStatus(assinatura);
+        prestador.setVerificado(verificado);
         prestador.setUser(usuarioSalvo);
 
         geocodePrestador(prestador, dto.getCidade(), dto.getBairro(), dto.getLatitude(), dto.getLongitude());
@@ -108,6 +123,7 @@ public class PrestadorService {
 
     public List<PrestadorResponseDTO> listarTodosProfissionais() {
         return userRepository.findAllByRoleComPrestador(UserRole.ROLE_PROFISSIONAL.name()).stream()
+                .filter(user -> user.getPrestador() == null || AssinaturaStatus.emDia(user.getPrestador().getAssinaturaStatus()))
                 .map(PrestadorResponseDTO::new)
                 .toList();
     }
@@ -118,7 +134,7 @@ public class PrestadorService {
         Pageable pageable = PageRequest.of(Math.max(0, pagina), Math.min(Math.max(1, tamanho), 50));
         return PaginaDTO.de(
                 prestadorRepository.findAll(
-                        PrestadorSpecs.busca(q, tipos, local, bairros, notaMin, "nome".equalsIgnoreCase(ordem)), pageable),
+                        PrestadorSpecs.busca(q, tipos, local, bairros, notaMin, "nome".equalsIgnoreCase(ordem), false), pageable),
                 PrestadorResponseDTO::from);
     }
 

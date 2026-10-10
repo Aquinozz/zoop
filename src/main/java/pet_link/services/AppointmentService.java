@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pet_link.dtos.*;
 import pet_link.enums.AppointmentStatus;
+import pet_link.enums.AssinaturaStatus;
 import pet_link.enums.UserRole;
 import pet_link.exceptions.BadRequestException;
 import pet_link.exceptions.ForbiddenException;
@@ -107,6 +108,9 @@ public class AppointmentService {
             throw new BadRequestException("A data do agendamento deve ser uma data futura.");
         }
 
+        if (!AssinaturaStatus.emDia(prestador.getPrestador().getAssinaturaStatus())) {
+            throw new BadRequestException("Este profissional não está recebendo agendamentos no momento.");
+        }
         Disponibilidade.exigirAtendimento(prestador.getPrestador(), dto.getDataHora(), DURACAO_ATENDIMENTO_MINUTOS);
         validarHorarioLivre(prestador.getId(), dto.getDataHora(), SEM_AGENDAMENTO);
 

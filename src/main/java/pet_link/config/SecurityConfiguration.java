@@ -88,6 +88,10 @@ public class SecurityConfiguration {
                         .requestMatchers("/dados/**").hasRole("ADMIN")
                         .requestMatchers("/admin/**").hasRole("ADMIN")
 
+                        // O webhook é público: a autenticidade vem da assinatura do Stripe, conferida no controller.
+                        .requestMatchers(HttpMethod.POST, "/stripe/webhook").permitAll()
+                        .requestMatchers("/assinatura/**").hasRole("PROFISSIONAL")
+
                         .requestMatchers("/comunidade/moderacao/**").hasRole("ADMIN")
 
                         .requestMatchers(HttpMethod.POST, "/chat/conversas").hasRole("TUTOR")

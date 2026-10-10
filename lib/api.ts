@@ -4,6 +4,8 @@ export const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "/api";
 
 export const TOKEN_KEY = "zoop_token";
 
+const TELA_ASSINATURA = "/profissional/assinatura";
+
 // Sem Content-Type fixo: o axios usa JSON para objetos e multipart para FormData.
 // Forçar application/json fazia o FormData dos uploads ser serializado como JSON.
 export const api = axios.create({
@@ -33,6 +35,10 @@ api.interceptors.response.use(
     if (error?.response?.status === 401 && !isLogin && typeof window !== "undefined") {
       localStorage.removeItem(TOKEN_KEY);
       onUnauthorized?.();
+    }
+    // Mensalidade em atraso: o backend só libera a tela de assinatura.
+    if (error?.response?.status === 402 && typeof window !== "undefined" && window.location.pathname !== TELA_ASSINATURA) {
+      window.location.assign(TELA_ASSINATURA);
     }
     return Promise.reject(error);
   }

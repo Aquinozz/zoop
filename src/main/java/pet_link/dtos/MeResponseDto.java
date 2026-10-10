@@ -3,6 +3,7 @@ package pet_link.dtos;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import pet_link.enums.AssinaturaStatus;
 import pet_link.enums.PrestadorType;
 import pet_link.models.Users;
 
@@ -23,6 +24,8 @@ public class MeResponseDto {
     private PrestadorType type;
     private String horarioFuncionamento;
     private String fotoUrl;
+    /** Só para profissionais: falso quando a mensalidade não está em dia e o painel fica restrito à tela de assinatura. */
+    private Boolean assinaturaEmDia;
 
     public MeResponseDto(Users user) {
         this.id = user.getId();
@@ -41,6 +44,7 @@ public class MeResponseDto {
             this.type = user.getPrestador().getType();
             this.horarioFuncionamento = user.getPrestador().getHorarioFuncionamento();
             this.fotoUrl = user.getPrestador().getFotoUrl();
+            this.assinaturaEmDia = AssinaturaStatus.emDia(user.getPrestador().getAssinaturaStatus());
         }
     }
 }

@@ -49,6 +49,9 @@ class AuthControllerTest {
     @MockBean
     private UserRepository userRepository;
 
+    @MockBean
+    private pet_link.services.PrestadorService prestadorService;
+
     private HttpHeaders auth(String email, String... roles) {
         when(tokenProvider.getUsername(anyString())).thenReturn(email);
         when(tokenProvider.getRoles(anyString())).thenReturn(ControllerTestSupport.roles(roles));

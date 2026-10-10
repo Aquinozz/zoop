@@ -18,6 +18,7 @@ import type {
   ReviewResponseDto,
   TokenResponseDto,
   AdminResumo,
+  Assinatura,
   AdminUsuario,
   ChatConversa,
   ChatMensagem,
@@ -37,6 +38,8 @@ export const authService = {
     api.post<TokenResponseDto>("/auth/login", data).then((r) => r.data),
   register: (data: RegisterRequestDto) =>
     api.post("/auth/register", data).then((r) => r.data),
+  /** Cadastro feito pelo próprio profissional; com a cobrança ligada, a conta nasce aguardando a assinatura. */
+  registerProfissional: (data: NovoPrestadorDto) => api.post("/auth/register-profissional", data).then((r) => r.data),
   me: () => api.get<MeResponse>("/auth/me").then((r) => r.data),
 };
 
@@ -218,6 +221,11 @@ export const adminService = {
   resumo: () => api.get<AdminResumo>("/admin/resumo").then((r) => r.data),
   usuarios: (params: { q?: string; page?: number }) =>
     api.get<Pagina<AdminUsuario>>("/admin/usuarios", { params }).then((r) => r.data),
+  /** Todos os profissionais, inclusive os que não estão com a mensalidade em dia. */
+  profissionais: (params: { q?: string; page?: number }) =>
+    api.get<Pagina<PrestadorResponseDto>>("/admin/profissionais", { params }).then((r) => r.data),
+  definirVerificado: (id: number, valor: boolean) =>
+    api.put(`/admin/profissionais/${id}/verificado`, null, { params: { valor } }).then((r) => r.data),
   /** O profissional entra com o e-mail e a senha definidos aqui. */
   criarProfissional: (data: NovoPrestadorDto) => api.post<PrestadorResponseDto>("/prestadores", data).then((r) => r.data),
 };
@@ -226,4 +234,12 @@ export const notificacaoService = {
   listar: () => api.get<Notificacao[]>("/notificacoes").then((r) => r.data),
   naoLidas: () => api.get<{ total: number }>("/notificacoes/nao-lidas").then((r) => r.data.total),
   marcarLidas: () => api.post("/notificacoes/lidas").then((r) => r.data),
+};
+
+export const assinaturaService = {
+  situacao: () => api.get<Assinatura>("/assinatura").then((r) => r.data),
+  /** Endereço da página de pagamento do Stripe. */
+  checkout: () => api.post<{ url: string }>("/assinatura/checkout").then((r) => r.data.url),
+  /** Endereço do portal do Stripe: cartão, faturas e cancelamento. */
+  portal: () => api.post<{ url: string }>("/assinatura/portal").then((r) => r.data.url),
 };

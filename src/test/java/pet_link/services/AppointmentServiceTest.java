@@ -429,4 +429,19 @@ class AppointmentServiceTest {
                 .hasMessageContaining("não atende nesta data");
         verify(repository, never()).save(any());
     }
+
+    @Test
+    void criar_comProfissionalSemMensalidadeEmDia_lancaBadRequest() {
+        AppointmentRequestDTO dto = dto(pet.getId(), prestador.getId(), tutor.getId());
+        prestador.getPrestador().setAssinaturaStatus(pet_link.enums.AssinaturaStatus.ATRASADA);
+
+        when(userRepository.findByEmail(tutor.getEmail())).thenReturn(Optional.of(tutor));
+        when(userRepository.findById(prestador.getId())).thenReturn(Optional.of(prestador));
+        when(petRepository.findById(pet.getId())).thenReturn(Optional.of(pet));
+
+        assertThatThrownBy(() -> service.criar(dto, tutor.getEmail()))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("não está recebendo agendamentos");
+        verify(repository, never()).save(any());
+    }
 }

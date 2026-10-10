@@ -1,0 +1,13 @@
+/* ===== Assinatura do profissional ===== */
+.zoop-assinatura { display: grid; gap: 14px; max-width: 680px; padding: 22px; }
+.zoop-assinatura > p { margin: 0; color: var(--zoop-ink); font-size: .95rem; line-height: 1.55; }
+.zoop-assinatura__aviso { padding: 10px 12px; font-size: .86rem !important; background: var(--zoop-surface-tint); border: 1px solid var(--zoop-border); border-radius: var(--zoop-radius-md); }
+.zoop-assinatura__acoes { display: flex; flex-wrap: wrap; gap: 10px; }
+.zoop-assinatura__acoes:empty { display: none; }
+.zoop-assinatura > small { display: flex; align-items: flex-start; gap: 6px; color: var(--zoop-muted); font-size: var(--zoop-text-xs); }
+.zoop-assinatura > small svg { flex: 0 0 auto; width: 15px; height: 15px; }
+
+/* Cadastro de profissional: mesmo visual dos campos de login para o seletor de tipo. */
+.zoop-auth-field select { min-width: 0; width: 100%; height: 100%; color: var(--zoop-ink); font: inherit; background: transparent; border: 0; outline: 0; }
+.zoop-auth-nota { margin: 14px 0 0; color: var(--zoop-muted); font-size: var(--zoop-text-xs); line-height: 1.5; }
+.zoop-indisponivel { margin: 0; padding: 12px; color: var(--zoop-ink); font-size: .88rem; line-height: 1.5; background: var(--zoop-surface-tint); border: 1px solid var(--zoop-border); border-radius: var(--zoop-radius-md); }

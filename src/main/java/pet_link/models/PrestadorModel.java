@@ -3,9 +3,11 @@ package pet_link.models;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import pet_link.enums.AssinaturaStatus;
 import pet_link.enums.PrestadorType;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -63,6 +65,24 @@ public class PrestadorModel {
     private String fotoUrl;
 
     private String bannerUrl;
+
+    /** Situação da mensalidade; nulo equivale a isento (profissionais anteriores à cobrança). */
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private AssinaturaStatus assinaturaStatus;
+
+    /** Fim do teste grátis ou do período já pago. */
+    private LocalDateTime assinaturaValidaAte;
+
+    /** A assinatura foi cancelada e termina em `assinaturaValidaAte`. */
+    private Boolean cancelaNoFimDoPeriodo;
+
+    private String stripeCustomerId;
+
+    private String stripeSubscriptionId;
+
+    /** Selo "Profissional verificado", concedido pelo admin. Nulo equivale a verdadeiro (profissionais anteriores). */
+    private Boolean verificado;
 
     @OneToOne
     @JoinColumn(name = "user_id", unique = true)

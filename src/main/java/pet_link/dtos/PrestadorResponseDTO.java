@@ -3,6 +3,7 @@ package pet_link.dtos;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import pet_link.enums.AssinaturaStatus;
 import pet_link.enums.PrestadorType;
 import pet_link.models.HorarioDia;
 import pet_link.models.PrestadorModel;
@@ -36,6 +37,12 @@ public class PrestadorResponseDTO {
     /** Só vêm preenchidos no perfil individual (ver comDisponibilidade), não nas listagens. */
     private List<HorarioDia> horarios;
     private List<LocalDate> diasBloqueados;
+    /** Falso quando a mensalidade não está em dia: o perfil abre, mas não aceita agendamento nem mensagem. */
+    private boolean disponivel = true;
+    /** Selo concedido pelo admin. */
+    private boolean verificado = true;
+    /** Só é preenchido nas respostas do painel do admin. */
+    private AssinaturaStatus assinaturaStatus;
 
     public PrestadorResponseDTO(Users prestador) {
         if (prestador != null) {
@@ -56,6 +63,8 @@ public class PrestadorResponseDTO {
                 this.longitude = prestador.getPrestador().getLongitude();
                 this.fotoUrl = prestador.getPrestador().getFotoUrl();
                 this.bannerUrl = prestador.getPrestador().getBannerUrl();
+                this.disponivel = AssinaturaStatus.emDia(prestador.getPrestador().getAssinaturaStatus());
+                this.verificado = !Boolean.FALSE.equals(prestador.getPrestador().getVerificado());
             } else {
                 this.avaliacaoMedia = 0.0;
             }
