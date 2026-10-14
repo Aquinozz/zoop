@@ -94,7 +94,7 @@ export default function ReportsPage() {
       <PageIntro
         title="Relatórios"
         description="Acompanhe seus atendimentos, clientes e avaliações por período."
-        action={<button className="zoop-primary-button" type="button" onClick={exportarCsv} disabled={exportando || !resumo || resumo.total === 0}><Download /> {exportando ? "Gerando..." : "Exportar CSV"}</button>}
+        action={<button className="zoop-primary-button zoop-report-export" type="button" onClick={exportarCsv} disabled={exportando || !resumo || resumo.total === 0}><Download /> {exportando ? "Gerando..." : "Exportar CSV"}</button>}
       />
 
       <section className="zoop-panel zoop-report-filters zoop-reveal" aria-label="Período do relatório">

@@ -59,3 +59,9 @@
   .zoop-report-filters input[type="date"] { width: 100%; }
   .zoop-stacked-bars { height: 180px; }
 }
+/* No celular o exportar fica discreto (visual de botão secundário): o filtro de período é o que mais se usa. */
+@media (max-width: 700px) {
+  .zoop-report-export.zoop-primary-button,
+  .zoop-report-export.zoop-primary-button:hover { color: var(--zoop-forest); background: var(--zoop-surface); border: 1px solid #8bad7c; box-shadow: 0 6px 16px rgba(0, 48, 43, .05); }
+  .zoop-report-export.zoop-primary-button::before { display: none; }
+}
