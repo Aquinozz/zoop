@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { LocateFixed, MapPin, Search, SlidersHorizontal, Star, X } from "lucide-react";
@@ -43,6 +43,20 @@ function categoryFromParams(params: URLSearchParams) {
   if (slug && serviceCategories.some((category) => category.slug === slug)) return slug;
   if (tipo) return serviceCategories.find((category) => category.types.includes(tipo as never))?.slug ?? "";
   return "";
+}
+
+function DiscoveryTitle() {
+  return <div><span className="zoop-eyebrow">Rede verificada</span><h1>Encontre o cuidado <strong>ideal</strong></h1><p>Profissionais e serviços para o seu pet.</p></div>;
+}
+
+/** Título já vem do servidor; a lista e os filtros aparecem quando a página está ativa no navegador. */
+function ServicesFallback() {
+  return (
+    <div className="zoop-discovery">
+      <header className="zoop-discovery__intro"><DiscoveryTitle /></header>
+      <LoadingState label="Carregando profissionais..." />
+    </div>
+  );
 }
 
 function ServicesContent() {
@@ -206,7 +220,7 @@ function ServicesContent() {
   return (
     <div className="zoop-discovery zoop-stagger">
       <header className="zoop-discovery__intro zoop-reveal">
-        <div><span className="zoop-eyebrow">Rede verificada</span><h1>Encontre o cuidado <strong>ideal</strong></h1><p>Profissionais e serviços para o seu pet.</p></div>
+        <DiscoveryTitle />
         <form onSubmit={(event) => event.preventDefault()} role="search">
           <label><Search /><AutocompleteInput value={query} onValueChange={setQuery} onPick={pickSearch} placeholder="Nome, serviço ou especialidade" aria-label="Buscar por nome, serviço ou especialidade" /></label>
           <label><MapPin /><AutocompleteInput kind="location" value={location} onValueChange={setLocation} onPick={() => undefined} placeholder="Cidade ou bairro" aria-label="Cidade ou bairro" /></label>
@@ -305,12 +319,25 @@ function ServicesContent() {
   );
 }
 
+const noop = () => () => {};
+
+/** false no servidor e na hidratação; true depois que a página está ativa no navegador. */
+function useIsClient() {
+  return useSyncExternalStore(noop, () => true, () => false);
+}
+
 export default function ServicesPage() {
+  // Sem isso, o visitante que abria o link direto (ou dava F5) ficava preso em "Carregando...".
+  const isClient = useIsClient();
   return (
     <PublicShell>
-      <Suspense fallback={<LoadingState />}>
-        <ServicesContent />
-      </Suspense>
+      {isClient ? (
+        <Suspense fallback={<ServicesFallback />}>
+          <ServicesContent />
+        </Suspense>
+      ) : (
+        <ServicesFallback />
+      )}
     </PublicShell>
   );
 }
