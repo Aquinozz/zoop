@@ -21,4 +21,6 @@ public class AppointmentResponseDTO {
     private TutorResponseDTO tutor;
     private PetResponseDTO pet;
     private PrestadorResponseDTO prestador;
+    private LocalDateTime dataHoraProposta;
+    private String motivoProposta;
 }

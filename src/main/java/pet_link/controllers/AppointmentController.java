@@ -16,6 +16,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 import pet_link.dtos.AppointmentRequestDTO;
 import pet_link.dtos.AppointmentResponseDTO;
+import pet_link.dtos.PropostaHorarioDTO;
 import pet_link.services.AppointmentService;
 
 import java.time.LocalDate;
@@ -87,6 +88,38 @@ public class AppointmentController {
             @RequestParam String status,
             @AuthenticationPrincipal UserDetails principal) {
         return ResponseEntity.ok(service.atualizarStatus(id, status, principal.getUsername()));
+    }
+
+    @PatchMapping("/{id}/proposta")
+    @Operation(summary = "Propor outro horário",
+            description = "O profissional sugere um novo horário. O atual continua valendo até o tutor aceitar, escolher outro ou cancelar.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Proposta enviada ao tutor"),
+            @ApiResponse(responseCode = "400", description = "Horário inválido, ocupado ou fora do atendimento"),
+            @ApiResponse(responseCode = "403", description = "Agendamento de outro profissional"),
+            @ApiResponse(responseCode = "404", description = "Agendamento não encontrado")
+    })
+    public ResponseEntity<AppointmentResponseDTO> proporHorario(
+            @Parameter(description = "ID do agendamento", example = "1")
+            @PathVariable Long id,
+            @Valid @RequestBody PropostaHorarioDTO dto,
+            @AuthenticationPrincipal UserDetails principal) {
+        return ResponseEntity.ok(service.proporHorario(id, dto, principal.getUsername()));
+    }
+
+    @PatchMapping("/{id}/proposta/aceitar")
+    @Operation(summary = "Aceitar o horário proposto",
+            description = "O tutor aceita o novo horário sugerido pelo profissional e o atendimento fica confirmado.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Agendamento movido para o novo horário"),
+            @ApiResponse(responseCode = "400", description = "Sem proposta pendente ou horário não está mais disponível"),
+            @ApiResponse(responseCode = "403", description = "Agendamento de outro usuário")
+    })
+    public ResponseEntity<AppointmentResponseDTO> aceitarProposta(
+            @Parameter(description = "ID do agendamento", example = "1")
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserDetails principal) {
+        return ResponseEntity.ok(service.aceitarProposta(id, principal.getUsername()));
     }
 
     @DeleteMapping("/{id}")

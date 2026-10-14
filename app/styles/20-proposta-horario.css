@@ -1,0 +1,19 @@
+/* ===== Proposta de outro horário: o profissional sugere e o tutor aceita ou escolhe outro ===== */
+.zoop-proposta { display: grid; grid-template-columns: 20px minmax(0, 1fr); align-items: start; gap: 10px; padding: 12px 14px; color: var(--zoop-ink); background: var(--zoop-warning-bg); border: 1px solid var(--zoop-warning-border); border-radius: var(--zoop-radius-md); }
+.zoop-proposta > svg { width: 20px; height: 20px; color: var(--zoop-warning-ink); }
+.zoop-proposta p { display: grid; gap: 3px; margin: 0; font-size: var(--zoop-text-sm); line-height: 1.45; }
+.zoop-proposta p span { color: var(--zoop-ink-soft); font-size: var(--zoop-text-xs); }
+.zoop-proposta__acoes { display: flex; flex-wrap: wrap; grid-column: 1 / -1; gap: 8px; }
+.zoop-proposta__acoes button { flex: 1 1 200px; justify-content: center; }
+
+/* Cartão do tutor: o aviso ocupa a linha inteira, abaixo dos dados do agendamento. */
+.zoop-appointment-card > .zoop-proposta { grid-column: 1 / -1; }
+
+/* Agenda do profissional: botão no painel de detalhes e evento com borda tracejada enquanto espera o tutor. */
+.zoop-appointment-detail > .zoop-proposta { margin-top: 10px; }
+.zoop-appointment-detail > .zoop-propor { width: 100%; margin-top: 8px; justify-content: center; }
+.zoop-agenda-event.has-proposta { border-style: dashed; }
+
+@media (max-width: 1220px) {
+  .zoop-appointment-detail > .zoop-proposta, .zoop-appointment-detail > .zoop-propor { grid-column: 1 / -1; }
+}

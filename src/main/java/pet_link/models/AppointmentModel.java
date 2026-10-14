@@ -43,4 +43,10 @@ public class AppointmentModel {
     /** Ponto marcado no mapa pelo tutor para o atendimento domiciliar. */
     private Double latitudeAtendimento;
     private Double longitudeAtendimento;
+
+    /** Novo horário sugerido pelo profissional. Fica reservado até o tutor aceitar ou escolher outro. */
+    private LocalDateTime dataHoraProposta;
+
+    @Column(length = 300)
+    private String motivoProposta;
 }

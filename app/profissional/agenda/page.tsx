@@ -2,15 +2,15 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarDays, Check, CheckCheck, ChevronLeft, ChevronRight, Home, MapPin, MessageCircle, Stethoscope, X } from "lucide-react";
+import { CalendarClock, CalendarDays, Check, CheckCheck, ChevronLeft, ChevronRight, Home, MapPin, MessageCircle, Stethoscope, X } from "lucide-react";
 
 import { useZoopNotice } from "@/components/zoop/app-shell";
 import { MapaLocal } from "@/components/zoop/map";
 import { EmptyState, ErrorState, LoadingState, Modal, PageIntro, PersonAvatar, PetAvatar, StatusPill } from "@/components/zoop/ui";
-import { isoDay } from "@/lib/agenda";
-import { agendamentoService, chatService } from "@/lib/services";
-import { anos, errorMessage, formatDateTime, formatTime, initialsOf, parseBackendDate, sameDay, statusLabel, statusTone } from "@/lib/format";
-import type { AgendamentoResponseDto, AppointmentStatus } from "@/lib/types";
+import { isTaken, isoDay, slotsFor } from "@/lib/agenda";
+import { agendamentoService, chatService, prestadorService } from "@/lib/services";
+import { anos, errorMessage, formatDateTime, formatTime, initialsOf, parseBackendDate, sameDay, statusLabel, statusTone, toBackendDateTime } from "@/lib/format";
+import type { AgendamentoResponseDto, AppointmentStatus, PrestadorResponseDto } from "@/lib/types";
 
 const FIRST_HOUR = 7;
 const LAST_HOUR = 20;
@@ -32,6 +32,11 @@ const actionsFor: Record<AppointmentStatus, { status: AppointmentStatus; label: 
   CANCELADO: [],
 };
 
+/** Ainda pode mudar de horário (pedido ou confirmado). */
+const emAberto = (item: AgendamentoResponseDto) => item.status === "AGENDADO" || item.status === "CONFIRMADO";
+
+const hhmm = (date: Date) => `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+
 function mondayOf(date: Date) {
   const monday = new Date(date);
   monday.setHours(0, 0, 0, 0);
@@ -50,6 +55,7 @@ export default function ProfessionalAgenda() {
   const [showCancelled, setShowCancelled] = useState(false);
   const [mobileDay, setMobileDay] = useState(() => (new Date().getDay() + 6) % 7);
   const [pending, setPending] = useState<{ item: AgendamentoResponseDto; status: AppointmentStatus; label: string; message: string } | null>(null);
+  const [proposing, setProposing] = useState<AgendamentoResponseDto | null>(null);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(() => {
@@ -202,10 +208,10 @@ export default function ProfessionalAgenda() {
                     {group.map(({ item }) => (
                       <button
                         type="button"
-                        className={`zoop-agenda-event zoop-agenda-event--${tones[item.status]} ${item.status === "CANCELADO" ? "is-cancelled" : ""} ${selected?.id === item.id ? "is-selected" : ""}`}
+                        className={`zoop-agenda-event zoop-agenda-event--${tones[item.status]} ${item.status === "CANCELADO" ? "is-cancelled" : ""} ${selected?.id === item.id ? "is-selected" : ""} ${emAberto(item) && item.dataHoraProposta ? "has-proposta" : ""}`}
                         onClick={() => setSelectedId(item.id)}
                         key={item.id}
-                        title={`${formatTime(item.dataHora)} · ${item.servico || "Atendimento"} · ${item.pet.nome} (tutor(a): ${item.tutor.nome})`}
+                        title={`${formatTime(item.dataHora)} · ${item.servico || "Atendimento"} · ${item.pet.nome} (tutor(a): ${item.tutor.nome})${emAberto(item) && item.dataHoraProposta ? " · novo horário proposto" : ""}`}
                       >
                         <span>{formatTime(item.dataHora)}</span><strong>{item.servico || "Atendimento"}</strong><small>{item.pet.nome} · {item.tutor.nome}</small>
                       </button>
@@ -241,6 +247,16 @@ export default function ProfessionalAgenda() {
                 )}
               </div>
               <StatusPill tone={statusTone(selected.status)}>{statusLabel(selected.status)}</StatusPill>
+              {emAberto(selected) && selected.dataHoraProposta && (
+                <div className="zoop-proposta">
+                  <CalendarClock />
+                  <p>
+                    <strong>Aguardando {selected.tutor.nome} responder</strong>
+                    <span>Você propôs {formatDateTime(selected.dataHoraProposta)}. Até lá vale o horário atual.</span>
+                    {selected.motivoProposta && <span>Motivo: “{selected.motivoProposta}”</span>}
+                  </p>
+                </div>
+              )}
               <button className="zoop-text-button zoop-agenda-conversar" type="button" onClick={() => conversarCom(selected.tutor.id)}><MessageCircle /> Conversar com {selected.tutor.nome}</button>
               {actionsFor[selected.status].length > 0 ? (
                 <div className="zoop-split-actions">
@@ -257,6 +273,11 @@ export default function ProfessionalAgenda() {
                 </div>
               ) : (
                 <p className="zoop-booking-hint">{selected.status === "FINALIZADO" ? "Atendimento concluído. O tutor já pode avaliá-lo." : "Este atendimento foi cancelado."}</p>
+              )}
+              {emAberto(selected) && (
+                <button className="zoop-secondary-button zoop-propor" type="button" onClick={() => setProposing(selected)}>
+                  <CalendarClock /> {selected.dataHoraProposta ? "Alterar o horário proposto" : "Propor outro horário"}
+                </button>
               )}
             </>
           ) : (
@@ -276,6 +297,119 @@ export default function ProfessionalAgenda() {
           </div>
         </Modal>
       )}
+
+      {proposing && (
+        <ProposeModal
+          appointment={proposing}
+          onClose={() => setProposing(null)}
+          onSent={() => {
+            setProposing(null);
+            notice("Novo horário enviado. O tutor vai receber um aviso para responder.");
+            load();
+          }}
+        />
+      )}
     </div>
+  );
+}
+
+/** O profissional escolhe outro horário livre do próprio expediente; o tutor aceita ou escolhe outro. */
+function ProposeModal({
+  appointment,
+  onClose,
+  onSent,
+}: {
+  appointment: AgendamentoResponseDto;
+  onClose: () => void;
+  onSent: () => void;
+}) {
+  const atual = parseBackendDate(appointment.dataHora);
+  const anterior = appointment.dataHoraProposta ? parseBackendDate(appointment.dataHoraProposta) : null;
+  const [date, setDate] = useState(() => isoDay(anterior ?? atual));
+  const [time, setTime] = useState("");
+  const [motivo, setMotivo] = useState(appointment.motivoProposta ?? "");
+  // A semana e as datas bloqueadas só vêm no perfil individual do profissional.
+  const [agenda, setAgenda] = useState<PrestadorResponseDto>(appointment.prestador);
+  const [ocupados, setOcupados] = useState<{ dia: string; lista: string[] }>({ dia: "", lista: [] });
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [minDate] = useState(() => isoDay(new Date()));
+
+  useEffect(() => {
+    let cancelado = false;
+    prestadorService.buscarPorId(appointment.prestador.id).then((dados) => { if (!cancelado) setAgenda(dados); }).catch(() => undefined);
+    return () => {
+      cancelado = true;
+    };
+  }, [appointment.prestador.id]);
+
+  useEffect(() => {
+    if (!date) return;
+    let cancelado = false;
+    prestadorService.horariosOcupados(appointment.prestador.id, date)
+      .then((lista) => { if (!cancelado) setOcupados({ dia: date, lista }); })
+      .catch(() => { if (!cancelado) setOcupados({ dia: date, lista: [] }); });
+    return () => {
+      cancelado = true;
+    };
+  }, [appointment.prestador.id, date]);
+
+  const [ano, mes, dia] = date.split("-").map(Number);
+  const slots = date ? slotsFor(new Date(ano, mes - 1, dia), agenda) : [];
+  const horaAtual = isoDay(atual) === date ? hhmm(atual) : null;
+  // A proposta anterior deste mesmo atendimento pode ser trocada, então não conta como ocupada.
+  const outros = (ocupados.dia === date ? ocupados.lista : []).filter((hora) => !(anterior && isoDay(anterior) === date && hora === hhmm(anterior)));
+  const horaValida = slots.includes(time) && time !== horaAtual && !isTaken(time, outros);
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    if (!horaValida) {
+      setError(slots.length ? "Escolha um dos horários disponíveis." : "Você não atende nesse dia. Escolha outra data.");
+      return;
+    }
+    const [hours, minutes] = time.split(":").map(Number);
+    setSaving(true);
+    try {
+      await agendamentoService.proporHorario(appointment.id, {
+        dataHora: toBackendDateTime(new Date(ano, mes - 1, dia, hours, minutes)),
+        motivo: motivo.trim() || undefined,
+      });
+      onSent();
+    } catch (err) {
+      setError(errorMessage(err, "Não foi possível enviar o novo horário."));
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Modal onClose={onClose} labelledBy="propose-title">
+      <span className="zoop-eyebrow">Propor outro horário</span>
+      <h2 id="propose-title">{appointment.servico || "Atendimento"} de {appointment.pet.nome}</h2>
+      <p className="zoop-modal__lead">
+        Marcado para {formatDateTime(appointment.dataHora)}. {appointment.tutor.nome} vai poder aceitar o novo horário ou escolher outro. Até lá, o horário atual continua valendo.
+      </p>
+      <form className="zoop-form-grid" onSubmit={submit}>
+        <label><span>Data</span><input type="date" min={minDate} value={date} onChange={(event) => { setDate(event.target.value); setTime(""); }} required /></label>
+        <label>
+          <span>Horário</span>
+          <select value={horaValida ? time : ""} onChange={(event) => setTime(event.target.value)} disabled={slots.length === 0} required>
+            <option value="" disabled>{slots.length ? "Escolha um horário" : "Sem horários nesse dia"}</option>
+            {slots.map((hora) => {
+              const ehAtual = hora === horaAtual;
+              const ocupado = ehAtual || isTaken(hora, outros);
+              return <option key={hora} value={hora} disabled={ocupado}>{hora}{ehAtual ? " (horário atual)" : ocupado ? " (ocupado)" : ""}</option>;
+            })}
+          </select>
+        </label>
+        {date && slots.length === 0 && <p className="zoop-booking-hint is-wide">Você não atende nesse dia. Escolha outra data.</p>}
+        <label className="is-wide"><span>Motivo (opcional)</span><textarea value={motivo} onChange={(event) => setMotivo(event.target.value)} maxLength={300} rows={3} placeholder="Ex.: tive um imprevisto neste horário." /></label>
+        {error && <p className="zoop-auth-error is-wide" role="alert">{error}</p>}
+        <div className="zoop-modal-actions is-wide">
+          <button className="zoop-secondary-button" type="button" onClick={onClose}>Voltar</button>
+          <button className="zoop-primary-button" type="submit" disabled={saving}>{saving ? "Enviando..." : "Enviar novo horário"}</button>
+        </div>
+      </form>
+    </Modal>
   );
 }

@@ -8,6 +8,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import pet_link.dtos.AppointmentRequestDTO;
 import pet_link.dtos.AppointmentResponseDTO;
+import pet_link.dtos.PropostaHorarioDTO;
 import pet_link.enums.AppointmentStatus;
 import pet_link.exceptions.BadRequestException;
 import pet_link.exceptions.ForbiddenException;
@@ -337,6 +338,135 @@ class AppointmentServiceTest {
 
         assertThat(result.getStatus()).isEqualTo("FINALIZADO");
         verify(notificacaoService).notificar(eq(tutor), contains("concluiu"), eq("/tutor/historico"));
+    }
+
+    @Test
+    void atualizarStatus_cancelarLimpaAPropostaDeHorario() {
+        AppointmentModel app = agendamento(AppointmentStatus.CONFIRMADO);
+        app.setDataHoraProposta(app.getDataHora().plusHours(2));
+        app.setMotivoProposta("Imprevisto");
+        when(userRepository.findByEmail(tutor.getEmail())).thenReturn(Optional.of(tutor));
+        when(repository.findById(app.getId())).thenReturn(Optional.of(app));
+        when(repository.save(any(AppointmentModel.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        AppointmentResponseDTO result = service.atualizarStatus(1L, "CANCELADO", tutor.getEmail());
+
+        assertThat(result.getDataHoraProposta()).isNull();
+        assertThat(result.getMotivoProposta()).isNull();
+    }
+
+    @Test
+    void proporHorario_prestadorDono_guardaPropostaEAvisaTutor() {
+        AppointmentModel app = agendamento(AppointmentStatus.CONFIRMADO);
+        LocalDateTime original = app.getDataHora();
+        PropostaHorarioDTO dto = new PropostaHorarioDTO();
+        dto.setDataHora(original.plusHours(2));
+        dto.setMotivo("  Imprevisto na clínica  ");
+        when(userRepository.findByEmail(prestador.getEmail())).thenReturn(Optional.of(prestador));
+        when(repository.findById(app.getId())).thenReturn(Optional.of(app));
+        when(repository.save(any(AppointmentModel.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        AppointmentResponseDTO result = service.proporHorario(1L, dto, prestador.getEmail());
+
+        // O horário original continua valendo até o tutor responder.
+        assertThat(result.getDataHora()).isEqualTo(original);
+        assertThat(result.getStatus()).isEqualTo("CONFIRMADO");
+        assertThat(result.getDataHoraProposta()).isEqualTo(dto.getDataHora());
+        assertThat(result.getMotivoProposta()).isEqualTo("Imprevisto na clínica");
+        verify(repository).existeConflito(eq(prestador.getId()), any(), any(), any(), eq(app.getId()));
+        verify(notificacaoService).notificar(eq(tutor), contains("propôs mudar"), eq("/tutor/agendamentos"));
+    }
+
+    @Test
+    void proporHorario_tutorNaoPode_lancaForbidden() {
+        AppointmentModel app = agendamento(AppointmentStatus.CONFIRMADO);
+        PropostaHorarioDTO dto = new PropostaHorarioDTO();
+        dto.setDataHora(app.getDataHora().plusHours(2));
+        when(userRepository.findByEmail(tutor.getEmail())).thenReturn(Optional.of(tutor));
+        when(repository.findById(app.getId())).thenReturn(Optional.of(app));
+
+        assertThatThrownBy(() -> service.proporHorario(1L, dto, tutor.getEmail()))
+                .isInstanceOf(ForbiddenException.class);
+        verify(repository, never()).save(any(AppointmentModel.class));
+    }
+
+    @Test
+    void proporHorario_horarioOcupadoOuIgualAoAtual_lancaBadRequest() {
+        AppointmentModel app = agendamento(AppointmentStatus.AGENDADO);
+        when(userRepository.findByEmail(prestador.getEmail())).thenReturn(Optional.of(prestador));
+        when(repository.findById(app.getId())).thenReturn(Optional.of(app));
+
+        PropostaHorarioDTO mesmo = new PropostaHorarioDTO();
+        mesmo.setDataHora(app.getDataHora());
+        assertThatThrownBy(() -> service.proporHorario(1L, mesmo, prestador.getEmail()))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("diferente do atual");
+
+        PropostaHorarioDTO ocupado = new PropostaHorarioDTO();
+        ocupado.setDataHora(app.getDataHora().plusHours(2));
+        when(repository.existeConflito(eq(prestador.getId()), any(), any(), any(), any())).thenReturn(true);
+        assertThatThrownBy(() -> service.proporHorario(1L, ocupado, prestador.getEmail()))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("ocupado");
+        verify(repository, never()).save(any(AppointmentModel.class));
+    }
+
+    @Test
+    void aceitarProposta_moveParaONovoHorarioEConfirma() {
+        AppointmentModel app = agendamento(AppointmentStatus.AGENDADO);
+        LocalDateTime proposta = app.getDataHora().plusHours(2);
+        app.setDataHoraProposta(proposta);
+        app.setMotivoProposta("Imprevisto");
+        when(userRepository.findByEmail(tutor.getEmail())).thenReturn(Optional.of(tutor));
+        when(repository.findByIdAndTutor_Id(app.getId(), tutor.getId())).thenReturn(Optional.of(app));
+        when(repository.save(any(AppointmentModel.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        AppointmentResponseDTO result = service.aceitarProposta(1L, tutor.getEmail());
+
+        assertThat(result.getDataHora()).isEqualTo(proposta);
+        assertThat(result.getStatus()).isEqualTo("CONFIRMADO");
+        assertThat(result.getDataHoraProposta()).isNull();
+        verify(notificacaoService).notificar(eq(prestador), contains("aceitou o novo horário"), eq("/profissional/agenda"));
+    }
+
+    @Test
+    void aceitarProposta_semProposta_lancaBadRequest() {
+        AppointmentModel app = agendamento(AppointmentStatus.CONFIRMADO);
+        when(userRepository.findByEmail(tutor.getEmail())).thenReturn(Optional.of(tutor));
+        when(repository.findByIdAndTutor_Id(app.getId(), tutor.getId())).thenReturn(Optional.of(app));
+
+        assertThatThrownBy(() -> service.aceitarProposta(1L, tutor.getEmail()))
+                .isInstanceOf(BadRequestException.class);
+        verify(repository, never()).save(any(AppointmentModel.class));
+    }
+
+    @Test
+    void atualizar_tutorEscolheOutroHorarioDepoisDaProposta_voltaParaOProfissionalAceitar() {
+        AppointmentModel app = agendamento(AppointmentStatus.CONFIRMADO);
+        app.setDataHoraProposta(app.getDataHora().plusHours(2));
+        AppointmentRequestDTO dto = dto(pet.getId(), prestador.getId(), tutor.getId());
+        dto.setDataHora(app.getDataHora().plusDays(1));
+
+        when(userRepository.findByEmail(tutor.getEmail())).thenReturn(Optional.of(tutor));
+        when(repository.findByIdAndTutor_Id(app.getId(), tutor.getId())).thenReturn(Optional.of(app));
+        when(userRepository.findById(prestador.getId())).thenReturn(Optional.of(prestador));
+        when(petRepository.findById(pet.getId())).thenReturn(Optional.of(pet));
+        when(repository.save(any(AppointmentModel.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        AppointmentResponseDTO result = service.atualizar(app.getId(), dto, tutor.getEmail());
+
+        assertThat(result.getDataHora()).isEqualTo(dto.getDataHora());
+        assertThat(result.getStatus()).isEqualTo("AGENDADO");
+        assertThat(result.getDataHoraProposta()).isNull();
+    }
+
+    @Test
+    void horariosOcupados_incluiOsHorariosPropostos() {
+        java.time.LocalDate dia = java.time.LocalDate.of(2026, 11, 10);
+        when(repository.horariosOcupados(eq(prestador.getId()), any(), any(), any())).thenReturn(List.of(dia.atTime(10, 0)));
+        when(repository.horariosPropostos(eq(prestador.getId()), any(), any(), any())).thenReturn(List.of(dia.atTime(9, 0)));
+
+        assertThat(service.horariosOcupados(prestador.getId(), dia)).containsExactly("09:00", "10:00");
     }
 
     @Test

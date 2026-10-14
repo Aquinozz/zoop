@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { CalendarDays, ChevronLeft, ChevronRight, Home, MapPin, Pencil, Plus, Stethoscope, Trash2, X } from "lucide-react";
+import { CalendarClock, CalendarDays, Check, ChevronLeft, ChevronRight, Home, MapPin, Pencil, Plus, Stethoscope, Trash2, X } from "lucide-react";
 
 import { useZoopNotice } from "@/components/zoop/app-shell";
 import { MapaLocal, type Ponto } from "@/components/zoop/map";
@@ -30,6 +30,11 @@ const pad = (value: number) => String(value).padStart(2, "0");
 
 function isOpen(item: AgendamentoResponseDto) {
   return item.status === "AGENDADO" || item.status === "CONFIRMADO";
+}
+
+/** Horário que o profissional propôs e ainda espera a resposta do tutor. */
+function propostaDe(item: AgendamentoResponseDto) {
+  return isOpen(item) ? item.dataHoraProposta ?? null : null;
 }
 
 export default function AppointmentsPage() {
@@ -127,6 +132,20 @@ export default function AppointmentsPage() {
     }
   }
 
+  async function aceitarProposta(item: AgendamentoResponseDto) {
+    setBusy(true);
+    try {
+      await agendamentoService.aceitarProposta(item.id);
+      notice("Novo horário confirmado.");
+      setDetails(null);
+      load();
+    } catch (err) {
+      notice(errorMessage(err, "Não foi possível aceitar o novo horário."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="zoop-page zoop-stagger">
       <PageIntro
@@ -154,6 +173,7 @@ export default function AppointmentsPage() {
               <div className="zoop-panel"><LoadingState label="Carregando agendamentos..." /></div>
             ) : visible.length ? visible.map((appointment) => {
               const date = parseBackendDate(appointment.dataHora);
+              const proposta = propostaDe(appointment);
               return (
                 <article className="zoop-panel zoop-appointment-card" key={appointment.id}>
                   <time><span>{date.toLocaleDateString("pt-BR", { month: "short" }).toUpperCase().replace(".", "")}</span><strong>{pad(date.getDate())}</strong><small>{date.toLocaleDateString("pt-BR", { weekday: "short" }).toUpperCase().replace(".", "")}</small></time>
@@ -172,6 +192,19 @@ export default function AppointmentsPage() {
                       <button className="zoop-secondary-button" type="button" onClick={() => setConfirming({ type: "cancelar", item: appointment })}>Cancelar</button>
                     )}
                   </div>
+                  {proposta && (
+                    <div className="zoop-proposta">
+                      <CalendarClock />
+                      <p>
+                        <strong>{appointment.prestador?.nomePrestador} propôs um novo horário: {formatDateTime(proposta)}</strong>
+                        {appointment.motivoProposta && <span>Motivo: “{appointment.motivoProposta}”</span>}
+                      </p>
+                      <div className="zoop-proposta__acoes">
+                        <button className="zoop-primary-button" type="button" onClick={() => aceitarProposta(appointment)} disabled={busy}><Check /> Aceitar novo horário</button>
+                        <button className="zoop-secondary-button" type="button" onClick={() => setEditing(appointment)}>Escolher outro horário</button>
+                      </div>
+                    </div>
+                  )}
                 </article>
               );
             }) : (
@@ -226,6 +259,7 @@ export default function AppointmentsPage() {
           <StatusPill tone={statusTone(details.status)}>{statusLabel(details.status)}</StatusPill>
           <dl className="zoop-detail-grid zoop-detail-grid--spaced">
             <div><dt>Data e horário</dt><dd>{formatDateTime(details.dataHora)}</dd></div>
+            {propostaDe(details) && <div><dt>Novo horário proposto</dt><dd>{formatDateTime(propostaDe(details) ?? "")}{details.motivoProposta && ` — “${details.motivoProposta}”`}</dd></div>}
             <div><dt>Pet</dt><dd>{details.pet?.nome} ({details.pet?.especie})</dd></div>
             <div><dt>Profissional</dt><dd><Link href={`/profissionais/${details.prestador.id}`}>{details.prestador.nomePrestador}</Link></dd></div>
             <div><dt>Tipo</dt><dd>{formatPrestadorType(details.prestador.type)}</dd></div>
@@ -234,7 +268,8 @@ export default function AppointmentsPage() {
             <div><dt>E-mail</dt><dd>{details.prestador.email}</dd></div>
           </dl>
           <div className="zoop-modal-actions">
-            {isOpen(details) && <button className="zoop-secondary-button" type="button" onClick={() => { setEditing(details); setDetails(null); }}><Pencil /> Remarcar</button>}
+            {propostaDe(details) && <button className="zoop-primary-button" type="button" onClick={() => aceitarProposta(details)} disabled={busy}><Check /> Aceitar novo horário</button>}
+            {isOpen(details) && <button className="zoop-secondary-button" type="button" onClick={() => { setEditing(details); setDetails(null); }}><Pencil /> {propostaDe(details) ? "Escolher outro horário" : "Remarcar"}</button>}
             {isOpen(details) && <button className="zoop-secondary-button" type="button" onClick={() => setConfirming({ type: "cancelar", item: details })}>Cancelar</button>}
             <button className="zoop-danger-button" type="button" onClick={() => setConfirming({ type: "excluir", item: details })}><Trash2 /> Excluir</button>
           </div>
@@ -248,7 +283,7 @@ export default function AppointmentsPage() {
           onClose={() => setEditing(null)}
           onSaved={() => {
             setEditing(null);
-            notice("Agendamento atualizado.");
+            notice(propostaDe(editing) ? "Horário enviado. O profissional vai precisar aceitar." : "Agendamento atualizado.");
             load();
           }}
         />
@@ -369,8 +404,9 @@ function RescheduleModal({
 
   return (
     <Modal onClose={onClose} labelledBy="reschedule-title">
-      <span className="zoop-eyebrow">Remarcar</span>
+      <span className="zoop-eyebrow">{propostaDe(appointment) ? "Escolher outro horário" : "Remarcar"}</span>
       <h2 id="reschedule-title">{appointment.servico || "Atendimento"} com {appointment.prestador.nomePrestador}</h2>
+      {propostaDe(appointment) && <p className="zoop-modal__lead">O profissional vai precisar aceitar o horário que você escolher.</p>}
       <form className="zoop-form-grid" onSubmit={submit}>
         <label><span>Data</span><input type="date" min={minDate} value={date} onChange={(event) => setDate(event.target.value)} required /></label>
         <label>

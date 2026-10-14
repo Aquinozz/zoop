@@ -150,6 +150,9 @@ export interface AgendamentoResponseDto {
   tutor: TutorResponseDto;
   pet: PetResponseDto;
   prestador: PrestadorResponseDto;
+  /** Novo horário sugerido pelo profissional, aguardando a resposta do tutor. */
+  dataHoraProposta?: string | null;
+  motivoProposta?: string | null;
 }
 
 export interface ReviewRequestDto {

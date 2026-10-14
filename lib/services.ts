@@ -146,6 +146,12 @@ export const agendamentoService = {
         `/appointment/${id}/status?status=${status}`
       )
       .then((r) => r.data),
+  /** Profissional sugere outro horário (dd/MM/yyyy HH:mm:ss); o atual vale até o tutor responder. */
+  proporHorario: (id: number, data: { dataHora: string; motivo?: string }) =>
+    api.patch<AgendamentoResponseDto>(`/appointment/${id}/proposta`, data).then((r) => r.data),
+  /** Tutor aceita o horário proposto pelo profissional. */
+  aceitarProposta: (id: number) =>
+    api.patch<AgendamentoResponseDto>(`/appointment/${id}/proposta/aceitar`).then((r) => r.data),
 };
 
 export const relatorioService = {

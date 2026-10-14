@@ -21,6 +21,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 
 @Slf4j
 @Service
@@ -62,10 +63,17 @@ public class AppointmentService {
         }
     }
 
-    /** Horários (HH:mm) já ocupados do profissional em um dia. Não expõe dados de quem agendou. */
+    /**
+     * Horários (HH:mm) já ocupados do profissional em um dia, incluindo os que ele propôs e o tutor ainda não respondeu.
+     * Não expõe dados de quem agendou.
+     */
     public List<String> horariosOcupados(Long prestadorId, LocalDate dia) {
-        return repository.horariosOcupados(prestadorId, STATUS_QUE_OCUPAM_HORARIO, dia.atStartOfDay(), dia.plusDays(1).atStartOfDay())
-                .stream()
+        LocalDateTime inicio = dia.atStartOfDay();
+        LocalDateTime fim = dia.plusDays(1).atStartOfDay();
+        return Stream.concat(
+                        repository.horariosOcupados(prestadorId, STATUS_QUE_OCUPAM_HORARIO, inicio, fim).stream(),
+                        repository.horariosPropostos(prestadorId, STATUS_QUE_OCUPAM_HORARIO, inicio, fim).stream())
+                .sorted()
                 .map(dataHora -> dataHora.toLocalTime().format(DateTimeFormatter.ofPattern("HH:mm")))
                 .toList();
     }
@@ -197,6 +205,11 @@ public class AppointmentService {
             if (!dto.getDataHora().isAfter(LocalDateTime.now())) {
                 throw new BadRequestException("A nova data do agendamento deve ser uma data futura.");
             }
+            // O tutor respondeu à proposta do profissional escolhendo outro horário: o profissional precisa aceitar de novo.
+            if (appointment.getDataHoraProposta() != null && !dto.getDataHora().equals(appointment.getDataHora())) {
+                limparProposta(appointment);
+                appointment.setStatus(AppointmentStatus.AGENDADO);
+            }
             appointment.setDataHora(dto.getDataHora());
         }
 
@@ -270,6 +283,8 @@ public class AppointmentService {
         validarTransicao(appointment, novoStatus, current);
 
         appointment.setStatus(novoStatus);
+        // Confirmado no horário original, concluído ou cancelado: a proposta de outro horário deixa de valer.
+        limparProposta(appointment);
         AppointmentModel salvo = repository.save(appointment);
         log.info("Status do agendamento ID {} atualizado para {}", id, status);
         avisarMudancaDeStatus(salvo, novoStatus, current);
@@ -277,12 +292,104 @@ public class AppointmentService {
         return converterParaDTO(salvo);
     }
 
+    /**
+     * O profissional sugere outro horário (imprevisto, agenda mudou...). O horário atual continua valendo
+     * e o sugerido fica reservado até o tutor aceitar, escolher outro ou cancelar.
+     */
+    @Transactional
+    public AppointmentResponseDTO proporHorario(Long id, PropostaHorarioDTO dto, String email) {
+        Users current = usuarioAtual(email);
+        AppointmentModel appointment = repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Agendamento com ID " + id + " não encontrado."));
+
+        if (!ehPrestadorDono(appointment, current)) {
+            throw new ForbiddenException("Só o profissional do atendimento pode propor outro horário.");
+        }
+        if (!STATUS_QUE_OCUPAM_HORARIO.contains(appointment.getStatus())) {
+            throw new BadRequestException("Agendamentos concluídos ou cancelados não podem ser alterados.");
+        }
+
+        LocalDateTime novoHorario = dto.getDataHora();
+        if (novoHorario == null || !novoHorario.isAfter(LocalDateTime.now())) {
+            throw new BadRequestException("O novo horário deve ser uma data futura.");
+        }
+        if (novoHorario.equals(appointment.getDataHora())) {
+            throw new BadRequestException("Escolha um horário diferente do atual.");
+        }
+        if (appointment.getPrestador().getPrestador() != null) {
+            Disponibilidade.exigirAtendimento(appointment.getPrestador().getPrestador(), novoHorario, DURACAO_ATENDIMENTO_MINUTOS);
+        }
+        validarHorarioLivre(appointment.getPrestador().getId(), novoHorario, appointment.getId());
+
+        String motivo = dto.getMotivo() == null || dto.getMotivo().isBlank() ? null : dto.getMotivo().trim();
+        appointment.setDataHoraProposta(novoHorario);
+        appointment.setMotivoProposta(motivo);
+
+        AppointmentModel salvo = repository.save(appointment);
+        log.info("Novo horário proposto para o agendamento ID {}", id);
+        if (salvo.getTutor() != null) {
+            notificacaoService.notificar(salvo.getTutor(),
+                    nomeDoPrestador(salvo.getPrestador()) + " propôs mudar " + servicoDe(salvo) + " de " + quando(salvo)
+                            + " para " + quando(novoHorario) + ". Aceite ou escolha outro horário.", "/tutor/agendamentos");
+        }
+
+        return converterParaDTO(salvo);
+    }
+
+    /** O tutor aceita o horário proposto: o atendimento passa para o novo horário e já fica confirmado. */
+    @Transactional
+    public AppointmentResponseDTO aceitarProposta(Long id, String email) {
+        Users current = usuarioAtual(email);
+        AppointmentModel appointment = appointmentDoTutorOuAdmin(id, current);
+
+        LocalDateTime proposta = appointment.getDataHoraProposta();
+        if (proposta == null || !STATUS_QUE_OCUPAM_HORARIO.contains(appointment.getStatus())) {
+            throw new BadRequestException("Este agendamento não tem um novo horário aguardando resposta.");
+        }
+        if (!proposta.isAfter(LocalDateTime.now())) {
+            throw new BadRequestException("O horário proposto já passou. Escolha outro horário.");
+        }
+        // Entre a proposta e o aceite o profissional pode ter mudado a agenda ou bloqueado a data.
+        if (appointment.getPrestador().getPrestador() != null) {
+            Disponibilidade.exigirAtendimento(appointment.getPrestador().getPrestador(), proposta, DURACAO_ATENDIMENTO_MINUTOS);
+        }
+        validarHorarioLivre(appointment.getPrestador().getId(), proposta, appointment.getId());
+
+        appointment.setDataHora(proposta);
+        appointment.setStatus(AppointmentStatus.CONFIRMADO);
+        limparProposta(appointment);
+
+        AppointmentModel salvo = repository.save(appointment);
+        log.info("Novo horário aceito no agendamento ID {}", id);
+        if (salvo.getTutor() != null) {
+            notificacaoService.notificar(salvo.getPrestador(),
+                    salvo.getTutor().getNome() + " aceitou o novo horário: " + servicoDe(salvo) + " em " + quando(salvo) + ".", "/profissional/agenda");
+        }
+
+        return converterParaDTO(salvo);
+    }
+
+    private static void limparProposta(AppointmentModel agendamento) {
+        agendamento.setDataHoraProposta(null);
+        agendamento.setMotivoProposta(null);
+    }
+
+    private boolean ehPrestadorDono(AppointmentModel appointment, Users current) {
+        return temRole(current, UserRole.ROLE_PROFISSIONAL)
+                && appointment.getPrestador() != null
+                && appointment.getPrestador().getId().equals(current.getId());
+    }
+
+    private static String nomeDoPrestador(Users prestador) {
+        return prestador.getPrestador() != null ? prestador.getPrestador().getNome() : prestador.getNome();
+    }
+
     /** Avisa a outra parte: o tutor quando o profissional age, e o profissional quando o tutor cancela. */
     private void avisarMudancaDeStatus(AppointmentModel agendamento, AppointmentStatus status, Users autor) {
         Users tutor = agendamento.getTutor();
         Users prestador = agendamento.getPrestador();
         if (tutor == null || prestador == null) return;
-        String nomePrestador = prestador.getPrestador() != null ? prestador.getPrestador().getNome() : prestador.getNome();
+        String nomePrestador = nomeDoPrestador(prestador);
         String oQue = servicoDe(agendamento) + " de " + quando(agendamento);
         boolean foiOTutor = autor.getId().equals(tutor.getId());
         switch (status) {
@@ -301,7 +408,11 @@ public class AppointmentService {
     }
 
     private static String quando(AppointmentModel agendamento) {
-        return agendamento.getDataHora().format(DateTimeFormatter.ofPattern("dd/MM 'às' HH:mm"));
+        return quando(agendamento.getDataHora());
+    }
+
+    private static String quando(LocalDateTime dataHora) {
+        return dataHora.format(DateTimeFormatter.ofPattern("dd/MM 'às' HH:mm"));
     }
 
     private void validarTransicao(AppointmentModel appointment, AppointmentStatus novo, Users current) {
@@ -324,9 +435,7 @@ public class AppointmentService {
             return;
         }
 
-        boolean ehPrestadorDono = temRole(current, UserRole.ROLE_PROFISSIONAL)
-                && appointment.getPrestador() != null
-                && appointment.getPrestador().getId().equals(current.getId());
+        boolean ehPrestadorDono = ehPrestadorDono(appointment, current);
         boolean ehTutorDono = temRole(current, UserRole.ROLE_TUTOR)
                 && appointment.getTutor() != null
                 && appointment.getTutor().getId().equals(current.getId());
@@ -361,6 +470,8 @@ public class AppointmentService {
         response.setEnderecoAtendimento(model.getEnderecoAtendimento());
         response.setLatitudeAtendimento(model.getLatitudeAtendimento());
         response.setLongitudeAtendimento(model.getLongitudeAtendimento());
+        response.setDataHoraProposta(model.getDataHoraProposta());
+        response.setMotivoProposta(model.getMotivoProposta());
 
         if (model.getTutor() != null) {
             response.setTutor(new TutorResponseDTO(model.getTutor()));

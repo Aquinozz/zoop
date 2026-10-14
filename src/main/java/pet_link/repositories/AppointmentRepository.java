@@ -98,12 +98,16 @@ public interface AppointmentRepository extends JpaRepository<AppointmentModel, L
                                     @Param("inicio") LocalDateTime inicio, @Param("fim") LocalDateTime fim,
                                     Pageable pageable);
 
-    /** Existe outro agendamento ativo do prestador começando dentro da janela (inicio, fim)? */
+    /**
+     * Existe outro agendamento ativo do prestador começando dentro da janela (inicio, fim)?
+     * O horário que o profissional propôs e o tutor ainda não respondeu também conta como ocupado.
+     */
     @Query("""
             select count(a) > 0 from AppointmentModel a
             where a.prestador.id = :prestadorId
               and a.status in :status
-              and a.dataHora > :inicio and a.dataHora < :fim
+              and ((a.dataHora > :inicio and a.dataHora < :fim)
+                   or (a.dataHoraProposta > :inicio and a.dataHoraProposta < :fim))
               and a.id <> :ignorarId
             """)
     boolean existeConflito(@Param("prestadorId") Long prestadorId,
@@ -123,4 +127,16 @@ public interface AppointmentRepository extends JpaRepository<AppointmentModel, L
                                          @Param("status") Collection<AppointmentStatus> status,
                                          @Param("inicio") LocalDateTime inicio,
                                          @Param("fim") LocalDateTime fim);
+
+    /** Horários propostos pelo profissional que aguardam a resposta do tutor (ficam reservados). */
+    @Query("""
+            select a.dataHoraProposta from AppointmentModel a
+            where a.prestador.id = :prestadorId
+              and a.status in :status
+              and a.dataHoraProposta >= :inicio and a.dataHoraProposta < :fim
+            """)
+    List<LocalDateTime> horariosPropostos(@Param("prestadorId") Long prestadorId,
+                                          @Param("status") Collection<AppointmentStatus> status,
+                                          @Param("inicio") LocalDateTime inicio,
+                                          @Param("fim") LocalDateTime fim);
 }
