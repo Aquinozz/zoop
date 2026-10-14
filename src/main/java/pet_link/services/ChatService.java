@@ -7,7 +7,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import pet_link.dtos.ChatDTO;
 import pet_link.dtos.ComunidadeDTO;
-import pet_link.enums.AssinaturaStatus;
 import pet_link.exceptions.BadRequestException;
 import pet_link.exceptions.ForbiddenException;
 import pet_link.exceptions.ResourceNotFoundException;
@@ -15,6 +14,7 @@ import pet_link.models.ArquivoModel;
 import pet_link.models.ConversaModel;
 import pet_link.models.MensagemModel;
 import pet_link.models.Users;
+import pet_link.repositories.AppointmentRepository;
 import pet_link.repositories.ConversaRepository;
 import pet_link.repositories.MensagemRepository;
 import pet_link.repositories.UserRepository;
@@ -43,6 +43,7 @@ public class ChatService {
     private final MensagemRepository mensagemRepository;
     private final UserRepository userRepository;
     private final ArquivoService arquivoService;
+    private final AppointmentRepository appointmentRepository;
 
 
     @Transactional(readOnly = true)
@@ -54,22 +55,36 @@ public class ChatService {
                 .toList();
     }
 
-    /** Só o tutor abre conversa, e só com um profissional; abrir de novo devolve a que já existe. */
+    /**
+     * O tutor abre conversa com qualquer profissional disponível; o profissional, só com tutores que têm
+     * agendamento com ele. Abrir de novo devolve a conversa que já existe.
+     */
     @Transactional
-    public ChatDTO.Conversa iniciar(String email, Long prestadorId) {
+    public ChatDTO.Conversa iniciar(String email, Long prestadorId, Long tutorId) {
         Users eu = usuario(email);
-        if (eu.getPrestador() != null) throw new ForbiddenException("Só tutores iniciam conversas.");
-        Users prestador = userRepository.findById(prestadorId)
-                .filter(user -> user.getPrestador() != null)
-                .orElseThrow(() -> new ResourceNotFoundException("Profissional não encontrado."));
-        if (!AssinaturaStatus.emDia(prestador.getPrestador().getAssinaturaStatus())) {
-            throw new BadRequestException("Este profissional não está recebendo mensagens no momento.");
+        Users tutor, prestador;
+        if (eu.getPrestador() != null) {
+            if (tutorId == null) throw new BadRequestException("Informe o tutor da conversa.");
+            if (!appointmentRepository.existsByTutor_IdAndPrestador_Id(tutorId, eu.getId())) {
+                throw new ForbiddenException("Você só pode iniciar conversa com tutores que têm agendamento com você.");
+            }
+            tutor = userRepository.findById(tutorId).orElseThrow(() -> new ResourceNotFoundException("Tutor não encontrado."));
+            prestador = eu;
+        } else {
+            if (prestadorId == null) throw new BadRequestException("Informe o profissional da conversa.");
+            tutor = eu;
+            prestador = userRepository.findById(prestadorId)
+                    .filter(user -> user.getPrestador() != null)
+                    .orElseThrow(() -> new ResourceNotFoundException("Profissional não encontrado."));
+            if (!prestador.getPrestador().recebeAtendimentos()) {
+                throw new BadRequestException("Este profissional não está recebendo mensagens no momento.");
+            }
         }
 
-        ConversaModel conversa = conversaRepository.findByTutor_IdAndPrestador_Id(eu.getId(), prestador.getId()).orElseGet(() -> {
+        ConversaModel conversa = conversaRepository.findByTutor_IdAndPrestador_Id(tutor.getId(), prestador.getId()).orElseGet(() -> {
             LocalDateTime agora = LocalDateTime.now();
             ConversaModel nova = new ConversaModel();
-            nova.setTutor(eu);
+            nova.setTutor(tutor);
             nova.setPrestador(prestador);
             nova.setCriadaEm(agora);
             nova.setAtualizadaEm(agora);
@@ -77,6 +92,22 @@ public class ChatService {
             nova.setPrestadorLeuEm(agora);
             return conversaRepository.save(nova);
         });
+        return paraDTO(conversa, eu, 0);
+    }
+
+    /** Bloqueia a conversa para os dois lados, ou desbloqueia (só quem bloqueou). */
+    @Transactional
+    public ChatDTO.Conversa definirBloqueio(String email, Long conversaId, boolean bloquear) {
+        Users eu = usuario(email);
+        ConversaModel conversa = conversaDe(conversaId, eu);
+        if (bloquear) {
+            if (conversa.getBloqueadaPor() == null) conversa.setBloqueadaPor(eu);
+        } else if (conversa.getBloqueadaPor() != null) {
+            if (!conversa.getBloqueadaPor().getId().equals(eu.getId())) {
+                throw new ForbiddenException("Só quem bloqueou a conversa pode desbloquear.");
+            }
+            conversa.setBloqueadaPor(null);
+        }
         return paraDTO(conversa, eu, 0);
     }
 
@@ -99,6 +130,7 @@ public class ChatService {
     public ChatDTO.Mensagem enviar(String email, Long conversaId, String texto, MultipartFile foto) {
         Users eu = usuario(email);
         ConversaModel conversa = conversaDe(conversaId, eu);
+        if (conversa.getBloqueadaPor() != null) throw new ForbiddenException("Esta conversa está bloqueada e não aceita novas mensagens.");
         String limpo = texto == null ? "" : texto.trim();
         boolean temFoto = foto != null && !foto.isEmpty();
         if (limpo.isEmpty() && !temFoto) throw new BadRequestException("Escreva uma mensagem ou envie uma foto.");
@@ -160,7 +192,9 @@ public class ChatService {
 
     private ChatDTO.Conversa paraDTO(ConversaModel conversa, Users eu, long naoLidas) {
         Users outro = conversa.getTutor().getId().equals(eu.getId()) ? conversa.getPrestador() : conversa.getTutor();
-        return new ChatDTO.Conversa(conversa.getId(), ComunidadeDTO.Autor.de(outro), conversa.getPrevia(), conversa.getAtualizadaEm(), naoLidas);
+        Users bloqueou = conversa.getBloqueadaPor();
+        return new ChatDTO.Conversa(conversa.getId(), ComunidadeDTO.Autor.de(outro), conversa.getPrevia(), conversa.getAtualizadaEm(), naoLidas,
+                bloqueou != null, bloqueou != null && bloqueou.getId().equals(eu.getId()));
     }
 
     private ChatDTO.Mensagem paraDTO(MensagemModel mensagem, Users eu) {

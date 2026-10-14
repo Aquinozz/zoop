@@ -258,6 +258,9 @@ export interface ComunidadePost {
   minhaReacao?: ReacaoTipo | null;
   comentarios: number;
   meu: boolean;
+  /** Guardada pelo usuário na aba "Salvos". */
+  salvo: boolean;
+  editadoEm?: string | null;
 }
 
 export interface ComunidadePerfil {
@@ -268,6 +271,9 @@ export interface ComunidadePerfil {
   pets: { id: number; nome: string; especie: string; fotoUrl?: string | null }[];
   mostrarPets: boolean;
   meu: boolean;
+  /** O usuário logado segue este membro. */
+  seguindo: boolean;
+  seguidores: number;
 }
 
 export interface ComunidadeComentario {
@@ -297,6 +303,9 @@ export interface ChatConversa {
   previa?: string | null;
   atualizadaEm: string;
   naoLidas: number;
+  /** Bloqueada: ninguém envia mensagens. Só quem bloqueou (`bloqueadaPorMim`) desbloqueia. */
+  bloqueada: boolean;
+  bloqueadaPorMim: boolean;
 }
 
 export interface ChatMensagem {
@@ -323,6 +332,8 @@ export interface AdminUsuario {
   nome: string;
   email: string;
   papel: "TUTOR" | "PROFISSIONAL" | "ADMIN";
+  /** Falso quando o admin desativou a conta. */
+  ativo: boolean;
 }
 
 export interface NovoPrestadorDto {

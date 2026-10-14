@@ -83,4 +83,32 @@ class AdminServiceTest {
         // Trocar a própria senha não gera aviso para si mesmo.
         verify(notificacaoService, never()).notificar(any(), anyString(), anyString());
     }
+
+    @Test
+    void desativarConta_bloqueiaOLogin_masNaoValeParaAdmin() {
+        Users tutor = usuario(7L, "tutor@email.com", "ROLE_TUTOR");
+        service.definirAtivo("admin@email.com", 7L, false);
+        assertThat(tutor.isEnabled()).isFalse();
+        service.definirAtivo("admin@email.com", 7L, true);
+        assertThat(tutor.isEnabled()).isTrue();
+
+        usuario(2L, "outro-admin@email.com", "ROLE_ADMIN");
+        assertThatThrownBy(() -> service.definirAtivo("admin@email.com", 2L, false)).isInstanceOf(ForbiddenException.class);
+    }
+
+    @Test
+    void isencao_soMudaParaQuemNaoTemAssinaturaEmAndamento() {
+        Users profissional = usuario(9L, "vet@email.com", "ROLE_PROFISSIONAL");
+        pet_link.models.PrestadorModel prestador = new pet_link.models.PrestadorModel();
+        profissional.setPrestador(prestador);
+
+        service.definirIsento(9L, false);
+        assertThat(prestador.getAssinaturaStatus()).isEqualTo(pet_link.enums.AssinaturaStatus.PENDENTE);
+        service.definirIsento(9L, true);
+        assertThat(prestador.getAssinaturaStatus()).isEqualTo(pet_link.enums.AssinaturaStatus.ISENTO);
+
+        prestador.setAssinaturaStatus(pet_link.enums.AssinaturaStatus.ATIVA);
+        assertThatThrownBy(() -> service.definirIsento(9L, true)).isInstanceOf(pet_link.exceptions.BadRequestException.class);
+        assertThat(prestador.getAssinaturaStatus()).isEqualTo(pet_link.enums.AssinaturaStatus.ATIVA);
+    }
 }

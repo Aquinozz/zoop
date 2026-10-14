@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { CalendarDays, Check, CheckCheck, ChevronLeft, ChevronRight, Home, MapPin, Stethoscope, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { CalendarDays, Check, CheckCheck, ChevronLeft, ChevronRight, Home, MapPin, MessageCircle, Stethoscope, X } from "lucide-react";
 
 import { useZoopNotice } from "@/components/zoop/app-shell";
 import { MapaLocal } from "@/components/zoop/map";
 import { EmptyState, ErrorState, LoadingState, Modal, PageIntro, PersonAvatar, PetAvatar, StatusPill } from "@/components/zoop/ui";
 import { isoDay } from "@/lib/agenda";
-import { agendamentoService } from "@/lib/services";
+import { agendamentoService, chatService } from "@/lib/services";
 import { anos, errorMessage, formatDateTime, formatTime, initialsOf, parseBackendDate, sameDay, statusLabel, statusTone } from "@/lib/format";
 import type { AgendamentoResponseDto, AppointmentStatus } from "@/lib/types";
 
@@ -40,6 +41,7 @@ function mondayOf(date: Date) {
 
 export default function ProfessionalAgenda() {
   const notice = useZoopNotice();
+  const router = useRouter();
   const [appointments, setAppointments] = useState<AgendamentoResponseDto[] | null>(null);
   const [error, setError] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -128,6 +130,15 @@ export default function ProfessionalAgenda() {
   }
 
   const isCurrentWeek = sameDay(weekStart, mondayOf(today));
+
+  async function conversarCom(tutorId: number) {
+    try {
+      const conversa = await chatService.iniciarComTutor(tutorId);
+      router.push(`/mensagens?c=${conversa.id}`);
+    } catch (err) {
+      notice(errorMessage(err, "Não foi possível abrir a conversa."));
+    }
+  }
 
   return (
     <div className="zoop-page zoop-stagger">
@@ -230,6 +241,7 @@ export default function ProfessionalAgenda() {
                 )}
               </div>
               <StatusPill tone={statusTone(selected.status)}>{statusLabel(selected.status)}</StatusPill>
+              <button className="zoop-text-button zoop-agenda-conversar" type="button" onClick={() => conversarCom(selected.tutor.id)}><MessageCircle /> Conversar com {selected.tutor.nome}</button>
               {actionsFor[selected.status].length > 0 ? (
                 <div className="zoop-split-actions">
                   {actionsFor[selected.status].map((action) => (

@@ -25,30 +25,31 @@ export function workingRange(horario?: string | null) {
 }
 
 /**
- * Período de atendimento do dia, em minutos, ou `null` se o profissional não atende (dia fora da semana ou data bloqueada).
- * Sem semana estruturada, vale o texto do horário para todos os dias, como antes dela existir.
+ * Períodos de atendimento do dia, em minutos; vazio se o profissional não atende (dia fora da semana ou data bloqueada).
+ * Um dia pode ter dois períodos (intervalo de almoço). Sem semana estruturada, vale o texto do horário para todos os dias.
  */
-export function rangeFor(day: Date, agenda?: AgendaDoProfissional | string | null) {
-  if (!agenda || typeof agenda === "string") return workingRange(agenda);
-  if (agenda.diasBloqueados?.includes(isoDay(day))) return null;
-  if (!agenda.horarios?.length) return workingRange(agenda.horarioFuncionamento);
-  const horario = agenda.horarios.find((item) => item.dia === DIAS[day.getDay()]);
-  return horario ? { start: toMinutes(horario.abre), end: toMinutes(horario.fecha) } : null;
+export function rangesFor(day: Date, agenda?: AgendaDoProfissional | string | null) {
+  if (!agenda || typeof agenda === "string") return [workingRange(agenda)];
+  if (agenda.diasBloqueados?.includes(isoDay(day))) return [];
+  if (!agenda.horarios?.length) return [workingRange(agenda.horarioFuncionamento)];
+  return agenda.horarios
+    .filter((item) => item.dia === DIAS[day.getDay()])
+    .map((item) => ({ start: toMinutes(item.abre), end: toMinutes(item.fecha) }))
+    .sort((a, b) => a.start - b.start);
 }
 
-export const diaDisponivel = (day: Date, agenda?: AgendaDoProfissional | string | null) => rangeFor(day, agenda) !== null;
+export const diaDisponivel = (day: Date, agenda?: AgendaDoProfissional | string | null) => rangesFor(day, agenda).length > 0;
 
 /** Horários (HH:mm) oferecidos no dia: dentro do expediente e pelo menos 30 minutos à frente de `now`. */
 export function slotsFor(day: Date, agenda?: AgendaDoProfissional | string | null, now: Date = new Date()) {
-  const range = rangeFor(day, agenda);
-  if (!range) return [];
-  const { start, end } = range;
   const slots: string[] = [];
-  for (let minutes = start; minutes + SLOT_MINUTES <= end; minutes += SLOT_MINUTES) {
-    const slot = new Date(day);
-    slot.setHours(Math.floor(minutes / 60), minutes % 60, 0, 0);
-    if (slot.getTime() > now.getTime() + 30 * 60 * 1000) {
-      slots.push(`${pad(slot.getHours())}:${pad(slot.getMinutes())}`);
+  for (const { start, end } of rangesFor(day, agenda)) {
+    for (let minutes = start; minutes + SLOT_MINUTES <= end; minutes += SLOT_MINUTES) {
+      const slot = new Date(day);
+      slot.setHours(Math.floor(minutes / 60), minutes % 60, 0, 0);
+      if (slot.getTime() > now.getTime() + 30 * 60 * 1000) {
+        slots.push(`${pad(slot.getHours())}:${pad(slot.getMinutes())}`);
+      }
     }
   }
   return slots;

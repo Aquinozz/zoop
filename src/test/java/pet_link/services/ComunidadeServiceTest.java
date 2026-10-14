@@ -55,6 +55,10 @@ class ComunidadeServiceTest {
 
     @Mock
     private ArquivoService arquivoService;
+    @Mock
+    private pet_link.repositories.SalvoRepository salvoRepository;
+    @Mock
+    private pet_link.repositories.SeguidorRepository seguidorRepository;
 
     @Mock
     private NotificacaoService notificacaoService;
@@ -192,5 +196,44 @@ class ComunidadeServiceTest {
 
         service.comentar(autor.getEmail(), 10L, "Obrigada!");
         verify(notificacaoService, org.mockito.Mockito.times(1)).notificar(any(), org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString());
+    }
+
+    @Test
+    void editar_soPeloAutor_eRegistraQueFoiEditada() {
+        when(postRepository.findById(10L)).thenReturn(Optional.of(post));
+        var dto = new ComunidadeDTO.EditarPost("  Texto corrigido  ", PostTipo.DUVIDA);
+
+        assertThatThrownBy(() -> service.editar(outro.getEmail(), 10L, dto)).isInstanceOf(ForbiddenException.class);
+        assertThat(post.getEditadoEm()).isNull();
+
+        ComunidadeDTO.Post editado = service.editar(autor.getEmail(), 10L, dto);
+        assertThat(editado.texto()).isEqualTo("Texto corrigido");
+        assertThat(editado.tipo()).isEqualTo(PostTipo.DUVIDA);
+        assertThat(editado.editadoEm()).isNotNull();
+    }
+
+    @Test
+    void seguir_naoPermiteSeguirASiMesmo_eNaoDuplica() {
+        assertThatThrownBy(() -> service.seguir(autor.getEmail(), autor.getId(), true)).isInstanceOf(BadRequestException.class);
+
+        when(seguidorRepository.findBySeguidor_IdAndSeguido_Id(outro.getId(), autor.getId())).thenReturn(Optional.of(new pet_link.models.SeguidorModel()));
+        service.seguir(outro.getEmail(), autor.getId(), true);
+        verify(seguidorRepository, never()).save(any());
+    }
+
+    @Test
+    void salvar_soPublicacaoNoAr_eTirarDosSalvosApaga() {
+        when(salvoRepository.findByPost_IdAndUsuario_Id(10L, outro.getId())).thenReturn(Optional.empty());
+        when(postRepository.findById(10L)).thenReturn(Optional.of(post));
+        service.salvar(outro.getEmail(), 10L, true);
+        verify(salvoRepository).save(any());
+
+        post.setStatus(ConteudoStatus.OCULTO);
+        assertThatThrownBy(() -> service.salvar(outro.getEmail(), 10L, true)).isInstanceOf(pet_link.exceptions.ResourceNotFoundException.class);
+
+        var salvo = new pet_link.models.SalvoModel();
+        when(salvoRepository.findByPost_IdAndUsuario_Id(10L, outro.getId())).thenReturn(Optional.of(salvo));
+        service.salvar(outro.getEmail(), 10L, false);
+        verify(salvoRepository).delete(salvo);
     }
 }

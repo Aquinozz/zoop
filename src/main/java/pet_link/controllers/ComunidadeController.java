@@ -30,15 +30,50 @@ public class ComunidadeController {
     private final ComunidadeService service;
 
     @GetMapping("/posts")
-    @Operation(summary = "Feed da comunidade", description = "Com meus=true, lista as publicações do próprio usuário, inclusive as moderadas.")
+    @Operation(summary = "Feed da comunidade", description = "meus: as do próprio usuário, inclusive as moderadas; salvos; seguindo; q: busca no texto; autorId; tipo.")
     public PaginaDTO<ComunidadeDTO.Post> listar(
             @RequestParam(required = false) PostTipo tipo,
             @RequestParam(defaultValue = "false") boolean meus,
             @RequestParam(required = false) Long autorId,
+            @RequestParam(required = false) String q,
+            @RequestParam(defaultValue = "false") boolean salvos,
+            @RequestParam(defaultValue = "false") boolean seguindo,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
             @AuthenticationPrincipal UserDetails principal) {
-        return service.listar(principal.getUsername(), tipo, meus, autorId, page, size);
+        return service.listar(principal.getUsername(), new ComunidadeDTO.Filtro(tipo, meus, autorId, q, salvos, seguindo), page, size);
+    }
+
+    @PutMapping("/posts/{id}")
+    @Operation(summary = "Edita o texto e o tipo da própria publicação")
+    public ComunidadeDTO.Post editar(@PathVariable Long id, @Valid @RequestBody ComunidadeDTO.EditarPost dto, @AuthenticationPrincipal UserDetails principal) {
+        return service.editar(principal.getUsername(), id, dto);
+    }
+
+    @PutMapping("/posts/{id}/salvo")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Guarda a publicação nos salvos")
+    public void salvar(@PathVariable Long id, @AuthenticationPrincipal UserDetails principal) {
+        service.salvar(principal.getUsername(), id, true);
+    }
+
+    @DeleteMapping("/posts/{id}/salvo")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void tirarDosSalvos(@PathVariable Long id, @AuthenticationPrincipal UserDetails principal) {
+        service.salvar(principal.getUsername(), id, false);
+    }
+
+    @PutMapping("/perfis/{id}/seguir")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Passa a seguir um membro")
+    public void seguir(@PathVariable Long id, @AuthenticationPrincipal UserDetails principal) {
+        service.seguir(principal.getUsername(), id, true);
+    }
+
+    @DeleteMapping("/perfis/{id}/seguir")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deixarDeSeguir(@PathVariable Long id, @AuthenticationPrincipal UserDetails principal) {
+        service.seguir(principal.getUsername(), id, false);
     }
 
     @GetMapping("/perfis/me")

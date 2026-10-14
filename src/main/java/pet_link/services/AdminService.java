@@ -14,6 +14,7 @@ import pet_link.enums.AppointmentStatus;
 import pet_link.enums.AssinaturaStatus;
 import pet_link.enums.ConteudoStatus;
 import pet_link.enums.UserRole;
+import pet_link.exceptions.BadRequestException;
 import pet_link.exceptions.ForbiddenException;
 import pet_link.exceptions.ResourceNotFoundException;
 import pet_link.models.Users;
@@ -75,6 +76,35 @@ public class AdminService {
     }
 
     /**
+     * Desativa ou reativa uma conta. Desativada, ela não entra mais no site e, se for de um profissional,
+     * sai da busca. O admin não desativa a própria conta nem a de outro admin.
+     */
+    @Transactional
+    public void definirAtivo(String emailDoAdmin, Long usuarioId, boolean ativo) {
+        Users alvo = userRepository.findById(usuarioId).orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado."));
+        if (alvo.getRoles().stream().anyMatch(role -> UserRole.ROLE_ADMIN.name().equals(role.getNome()))) {
+            throw new ForbiddenException("Contas de administrador não podem ser desativadas por aqui.");
+        }
+        alvo.setAtivo(ativo);
+        log.info("Conta do usuário {} {} pelo admin {}", alvo.getId(), ativo ? "reativada" : "desativada", emailDoAdmin);
+    }
+
+    /**
+     * Isenta o profissional da mensalidade ou passa a cobrá-lo. Só vale para quem não tem assinatura em
+     * andamento no Stripe: isentar alguém que está pagando não cancelaria a cobrança dele.
+     */
+    @Transactional
+    public void definirIsento(Long usuarioId, boolean isento) {
+        Users usuario = userRepository.findById(usuarioId).orElseThrow(() -> new ResourceNotFoundException("Profissional não encontrado."));
+        if (usuario.getPrestador() == null) throw new ResourceNotFoundException("Profissional não encontrado.");
+        AssinaturaStatus atual = usuario.getPrestador().getAssinaturaStatus();
+        if (atual == AssinaturaStatus.EM_TESTE || atual == AssinaturaStatus.ATIVA || atual == AssinaturaStatus.ATRASADA) {
+            throw new BadRequestException("Este profissional tem uma assinatura em andamento no Stripe. Cancele-a por lá antes de mudar a isenção.");
+        }
+        usuario.getPrestador().setAssinaturaStatus(isento ? AssinaturaStatus.ISENTO : AssinaturaStatus.PENDENTE);
+    }
+
+    /**
      * Recuperação de senha: o admin define uma senha nova e a repassa à pessoa, que é avisada no site.
      * Um admin não troca a senha de outro admin, só a própria.
      */
@@ -104,6 +134,6 @@ public class AdminService {
 
     private static AdminDTO.Usuario paraDTO(Users user) {
         String papel = user.getRoles().stream().map(role -> role.getNome().replace("ROLE_", "")).sorted().findFirst().orElse("");
-        return new AdminDTO.Usuario(user.getId(), user.getNome(), user.getEmail(), papel);
+        return new AdminDTO.Usuario(user.getId(), user.getNome(), user.getEmail(), papel, user.isEnabled());
     }
 }

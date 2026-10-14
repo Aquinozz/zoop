@@ -46,10 +46,31 @@ class DisponibilidadeTest {
     }
 
     @Test
-    void validar_recusaAberturaDepoisDoFechamentoEDiaRepetido() {
+    void validar_recusaAberturaDepoisDoFechamento() {
         assertThatThrownBy(() -> Disponibilidade.validar(List.of(dia(DayOfWeek.MONDAY, "18:00", "08:00")))).isInstanceOf(BadRequestException.class);
-        assertThatThrownBy(() -> Disponibilidade.validar(List.of(dia(DayOfWeek.MONDAY, "08:00", "12:00"), dia(DayOfWeek.MONDAY, "14:00", "18:00"))))
-                .isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
+    void doisPeriodosNoMesmoDia_valemParaOAlmoco() {
+        List<HorarioDia> comAlmoco = List.of(dia(DayOfWeek.MONDAY, "14:00", "18:00"), dia(DayOfWeek.MONDAY, "08:00", "12:00"), dia(DayOfWeek.TUESDAY, "08:00", "12:00"), dia(DayOfWeek.TUESDAY, "14:00", "18:00"));
+        assertThat(Disponibilidade.validar(comAlmoco)).extracting(HorarioDia::getAbre).containsExactly(LocalTime.of(8, 0), LocalTime.of(14, 0), LocalTime.of(8, 0), LocalTime.of(14, 0));
+        assertThat(Disponibilidade.texto(comAlmoco)).isEqualTo("Seg a Ter: 08h às 12h e 14h às 18h");
+
+        PrestadorModel prestador = prestador(comAlmoco);
+        assertThatCode(() -> Disponibilidade.exigirAtendimento(prestador, SEGUNDA.atTime(11, 30), 30)).doesNotThrowAnyException();
+        assertThatCode(() -> Disponibilidade.exigirAtendimento(prestador, SEGUNDA.atTime(14, 0), 30)).doesNotThrowAnyException();
+        // 12:00 e 13:30 caem no intervalo; 11:45 não cabe até o meio-dia.
+        assertThatThrownBy(() -> Disponibilidade.exigirAtendimento(prestador, SEGUNDA.atTime(12, 0), 30)).isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> Disponibilidade.exigirAtendimento(prestador, SEGUNDA.atTime(13, 30), 30)).isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> Disponibilidade.exigirAtendimento(prestador, SEGUNDA.atTime(11, 45), 30)).isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
+    void periodosSobrepostosOuTresNoMesmoDia_saoRecusados() {
+        assertThatThrownBy(() -> Disponibilidade.validar(List.of(dia(DayOfWeek.MONDAY, "08:00", "13:00"), dia(DayOfWeek.MONDAY, "12:00", "18:00"))))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("sobrepor");
+        assertThatThrownBy(() -> Disponibilidade.validar(List.of(dia(DayOfWeek.MONDAY, "08:00", "10:00"), dia(DayOfWeek.MONDAY, "11:00", "13:00"), dia(DayOfWeek.MONDAY, "14:00", "18:00"))))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("no máximo 2");
     }
 
     @Test

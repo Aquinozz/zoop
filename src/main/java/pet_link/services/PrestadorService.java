@@ -123,7 +123,7 @@ public class PrestadorService {
 
     public List<PrestadorResponseDTO> listarTodosProfissionais() {
         return userRepository.findAllByRoleComPrestador(UserRole.ROLE_PROFISSIONAL.name()).stream()
-                .filter(user -> user.getPrestador() == null || AssinaturaStatus.emDia(user.getPrestador().getAssinaturaStatus()))
+                .filter(user -> user.getPrestador() == null || user.getPrestador().recebeAtendimentos())
                 .map(PrestadorResponseDTO::new)
                 .toList();
     }

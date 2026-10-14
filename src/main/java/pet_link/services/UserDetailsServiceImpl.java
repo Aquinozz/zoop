@@ -30,15 +30,16 @@ public class UserDetailsServiceImpl implements UserDetailsService {
 
         log.debug("Usuário encontrado: {}", user.getEmail());
 
-        return new org.springframework.security.core.userdetails.User(
-                user.getEmail(),
-                user.getSenha(),
-                user.getRoles().stream()
+        return org.springframework.security.core.userdetails.User.withUsername(user.getEmail())
+                .password(user.getSenha())
+                .authorities(user.getRoles().stream()
                         .map(role -> {
                             log.debug("Role carregada: {}", role.getNome());
                             return new SimpleGrantedAuthority(role.getNome());
                         })
-                        .toList()
-        );
+                        .toList())
+                // Conta desativada pelo admin: o login é recusado com DisabledException.
+                .disabled(!user.isEnabled())
+                .build();
     }
 }

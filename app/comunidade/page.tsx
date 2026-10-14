@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Flag, ImagePlus, Send, X } from "lucide-react";
+import { Flag, ImagePlus, Search, Send, X } from "lucide-react";
 
 import { useZoopNotice } from "@/components/zoop/app-shell";
-import { Autor, FotoPrivada, ListaDePosts, MAX_MOTIVO, tiposDePost } from "@/components/zoop/comunidade";
+import { Autor, FotoPrivada, ListaDePosts, MAX_MOTIVO, MAX_TEXTO_POST, tiposDePost } from "@/components/zoop/comunidade";
 import { EmptyState, ErrorState, LoadingState, PageIntro, StatusPill } from "@/components/zoop/ui";
 import { useAuth } from "@/lib/auth";
 import { errorMessage } from "@/lib/format";
@@ -14,9 +14,17 @@ import type { ComunidadeDenuncia, DecisaoModeracao, PetResponseDto, PostTipo } f
 
 const MAX_FOTOS = 4;
 const MAX_FOTO_BYTES = 5 * 1024 * 1024;
-const MAX_TEXTO = 2000;
+const MAX_TEXTO = MAX_TEXTO_POST;
 
-type Aba = "Recentes" | "Dúvidas" | "Minhas publicações" | "Denúncias";
+type Aba = "Recentes" | "Dúvidas" | "Seguindo" | "Salvos" | "Minhas publicações" | "Denúncias";
+
+const vazios: Record<Exclude<Aba, "Denúncias">, { title: string; description: string }> = {
+  Recentes: { title: "A comunidade está começando", description: "Use o campo acima para fazer a primeira publicação." },
+  "Dúvidas": { title: "Nenhuma dúvida por aqui", description: "Publique marcando o tipo \"Dúvida\" para pedir ajuda." },
+  Seguindo: { title: "Nada de quem você segue", description: "Abra o perfil de um membro e clique em \"Seguir\" para ver as publicações dele aqui." },
+  Salvos: { title: "Nenhuma publicação salva", description: "Use \"Salvar\" em uma publicação para guardá-la aqui." },
+  "Minhas publicações": { title: "Você ainda não publicou", description: "Use o campo acima para fazer a primeira publicação." },
+};
 
 function Compositor({ onPublicado }: { onPublicado: () => void }) {
   const notice = useZoopNotice();
@@ -187,29 +195,41 @@ export default function ComunidadePage() {
   const { user } = useAuth();
   const [aba, setAba] = useState<Aba>("Recentes");
   const [versao, setVersao] = useState(0);
-  const abas: Aba[] = user?.role === "ROLE_ADMIN" ? ["Recentes", "Dúvidas", "Minhas publicações", "Denúncias"] : ["Recentes", "Dúvidas", "Minhas publicações"];
+  const [texto, setTexto] = useState("");
+  const [busca, setBusca] = useState("");
+  const abas: Aba[] = ["Recentes", "Dúvidas", "Seguindo", "Salvos", "Minhas publicações", ...(user?.role === "ROLE_ADMIN" ? (["Denúncias"] as Aba[]) : [])];
 
   return (
     <div className="zoop-page zoop-comunidade zoop-stagger">
       <PageIntro title="Comunidade" accent="Zoop" description="Compartilhe conquistas, tire dúvidas e troque experiências com outros tutores e profissionais." />
 
-      {aba !== "Denúncias" && <Compositor onPublicado={() => { setAba("Recentes"); setVersao((atual) => atual + 1); }} />}
+      {aba !== "Denúncias" && !busca && <Compositor onPublicado={() => { setAba("Recentes"); setVersao((atual) => atual + 1); }} />}
 
-      <div className="zoop-tabs zoop-reveal" role="tablist" aria-label="Filtrar publicações">
-        {abas.map((label) => <button type="button" role="tab" aria-selected={aba === label} className={aba === label ? "is-active" : ""} onClick={() => setAba(label)} key={label}>{label}</button>)}
-      </div>
+      <form className="zoop-admin-busca zoop-reveal" role="search" onSubmit={(event) => { event.preventDefault(); setBusca(texto.trim()); }}>
+        <label><Search aria-hidden="true" /><input value={texto} onChange={(event) => setTexto(event.target.value)} placeholder="Buscar nas publicações" aria-label="Buscar nas publicações" /></label>
+        <button className="zoop-secondary-button" type="submit">Buscar</button>
+        {busca && <button className="zoop-text-button" type="button" onClick={() => { setBusca(""); setTexto(""); }}>Limpar</button>}
+      </form>
 
-      {aba === "Denúncias" ? (
+      {!busca && (
+        <div className="zoop-tabs zoop-reveal" role="tablist" aria-label="Filtrar publicações">
+          {abas.map((label) => <button type="button" role="tab" aria-selected={aba === label} className={aba === label ? "is-active" : ""} onClick={() => setAba(label)} key={label}>{label}</button>)}
+        </div>
+      )}
+
+      {busca ? (
+        <>
+          <p className="zoop-comunidade__resultado" role="status">Resultados para &quot;{busca}&quot;</p>
+          <ListaDePosts key={`busca:${busca}`} versao={versao} filtro={{ q: busca }} vazio={{ title: "Nenhuma publicação encontrada", description: "Tente outras palavras." }} />
+        </>
+      ) : aba === "Denúncias" ? (
         <FilaDeDenuncias />
       ) : (
         <ListaDePosts
           key={aba}
           versao={versao}
-          filtro={{ tipo: aba === "Dúvidas" ? "DUVIDA" : undefined, meus: aba === "Minhas publicações" }}
-          vazio={{
-            title: aba === "Minhas publicações" ? "Você ainda não publicou" : aba === "Dúvidas" ? "Nenhuma dúvida por aqui" : "A comunidade está começando",
-            description: "Use o campo acima para fazer a primeira publicação.",
-          }}
+          filtro={{ tipo: aba === "Dúvidas" ? "DUVIDA" : undefined, meus: aba === "Minhas publicações", salvos: aba === "Salvos", seguindo: aba === "Seguindo" }}
+          vazio={vazios[aba]}
         />
       )}
     </div>

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Camera, ChevronLeft, MapPin, PawPrint, Pencil } from "lucide-react";
+import { Camera, ChevronLeft, MapPin, PawPrint, Pencil, UserCheck, UserPlus } from "lucide-react";
 
 import { useZoopNotice } from "@/components/zoop/app-shell";
 import { ListaDePosts, papelDe } from "@/components/zoop/comunidade";
@@ -91,6 +91,17 @@ export default function PerfilDaComunidade() {
   const editavel = perfil.meu && !autor.tipo;
   const atualizar = (novo: ComunidadePerfil) => setResultado({ id, perfil: novo });
 
+  async function alternarSeguir() {
+    const seguir = !perfil!.seguindo;
+    atualizar({ ...perfil!, seguindo: seguir, seguidores: perfil!.seguidores + (seguir ? 1 : -1) });
+    try {
+      await comunidadeService.seguir(autor.id, seguir);
+    } catch (err) {
+      atualizar(perfil!);
+      notice(errorMessage(err, "Não foi possível atualizar."));
+    }
+  }
+
   function escolherFoto(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
@@ -123,12 +134,17 @@ export default function PerfilDaComunidade() {
         <PersonAvatar initials={initialsOf(autor.nome)} name={autor.nome} tone={autor.tipo ? "teal" : autor.equipe ? "green" : "rose"} size="lg" photoUrl={autor.fotoUrl} />
         <div>
           <h1>{autor.nome}</h1>
-          <p className="zoop-perfil__papel">{papelDe(autor)}{perfil.cidade && <> · <MapPin aria-hidden="true" /> {perfil.cidade}</>}</p>
+          <p className="zoop-perfil__papel">{papelDe(autor)}{perfil.cidade && <> · <MapPin aria-hidden="true" /> {perfil.cidade}</>} · {perfil.seguidores} {perfil.seguidores === 1 ? "seguidor" : "seguidores"}</p>
           {perfil.bio ? <p className="zoop-perfil__bio">{perfil.bio}</p> : perfil.meu && <p className="zoop-perfil__bio is-vazio">Você ainda não escreveu uma apresentação.</p>}
           <div className="zoop-perfil__acoes">
             {editavel && <button className="zoop-secondary-button" type="button" onClick={() => setEditando(true)}><Pencil /> Editar perfil</button>}
             {editavel && <button className="zoop-secondary-button" type="button" onClick={() => fotoInput.current?.click()}><Camera /> {autor.fotoUrl ? "Trocar foto" : "Adicionar foto"}</button>}
             {perfil.meu && autor.tipo && <Link className="zoop-secondary-button" href="/profissional/servicos"><Pencil /> Editar perfil profissional</Link>}
+            {!perfil.meu && (
+              <button className={perfil.seguindo ? "zoop-secondary-button" : "zoop-primary-button"} type="button" aria-pressed={perfil.seguindo} onClick={alternarSeguir}>
+                {perfil.seguindo ? <><UserCheck /> Seguindo</> : <><UserPlus /> Seguir</>}
+              </button>
+            )}
             {!perfil.meu && autor.tipo && <Link className="zoop-secondary-button" href={`/profissionais/${autor.id}`}>Ver perfil profissional</Link>}
           </div>
         </div>

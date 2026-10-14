@@ -50,6 +50,20 @@ public class AdminController {
         service.definirVerificado(id, valor);
     }
 
+    @PutMapping("/usuarios/{id}/ativo")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Desativa ou reativa uma conta")
+    public void definirAtivo(@PathVariable Long id, @RequestParam boolean valor, @AuthenticationPrincipal UserDetails principal) {
+        service.definirAtivo(principal.getUsername(), id, valor);
+    }
+
+    @PutMapping("/profissionais/{id}/isento")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Isenta o profissional da mensalidade ou passa a cobrá-lo")
+    public void definirIsento(@PathVariable Long id, @RequestParam boolean valor) {
+        service.definirIsento(id, valor);
+    }
+
     @PutMapping("/usuarios/{id}/senha")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Define uma senha nova para o usuário (recuperação de senha)")

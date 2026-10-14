@@ -47,7 +47,7 @@ public class PrestadorModel {
     @Column
     private String horarioFuncionamento;
 
-    /** Período de atendimento por dia da semana (no máximo um por dia). Vazio = agenda ainda não configurada. */
+    /** Períodos de atendimento por dia da semana (até dois por dia). Vazio = agenda ainda não configurada. */
     @ElementCollection
     @CollectionTable(name = "prestador_horarios", joinColumns = @JoinColumn(name = "prestador_id"))
     private List<HorarioDia> horarios = new ArrayList<>();
@@ -83,6 +83,11 @@ public class PrestadorModel {
 
     /** Selo "Profissional verificado", concedido pelo admin. Nulo equivale a verdadeiro (profissionais anteriores). */
     private Boolean verificado;
+
+    /** Aparece na busca e aceita agendamentos e mensagens: mensalidade em dia e conta não desativada pelo admin. */
+    public boolean recebeAtendimentos() {
+        return AssinaturaStatus.emDia(assinaturaStatus) && (user == null || user.isEnabled());
+    }
 
     @OneToOne
     @JoinColumn(name = "user_id", unique = true)

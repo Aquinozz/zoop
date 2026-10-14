@@ -3,7 +3,7 @@
 import { Fragment, Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ChevronLeft, ImagePlus, MessageCircle, Send, X } from "lucide-react";
+import { Ban, ChevronLeft, ImagePlus, MessageCircle, Send, X } from "lucide-react";
 
 import { useZoopNotice } from "@/components/zoop/app-shell";
 import { FotoPrivada, papelDe, perfilHref } from "@/components/zoop/comunidade";
@@ -78,6 +78,16 @@ function Conversa({ conversa, onAtividade }: { conversa: ChatConversa; onAtivida
     setFoto(file);
   }
 
+  async function alternarBloqueio() {
+    try {
+      await chatService.definirBloqueio(conversa.id, !conversa.bloqueada);
+      notice(conversa.bloqueada ? "Conversa desbloqueada." : "Conversa bloqueada.");
+      onAtividade();
+    } catch (err) {
+      notice(errorMessage(err, "Não foi possível alterar o bloqueio."));
+    }
+  }
+
   async function enviar(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (enviando || (!texto.trim() && !foto)) return;
@@ -103,6 +113,9 @@ function Conversa({ conversa, onAtividade }: { conversa: ChatConversa; onAtivida
           <Link href={perfilHref(conversa.com)}><strong>{conversa.com.nome}</strong></Link>
           <small>{papelDe(conversa.com)}</small>
         </span>
+        {(!conversa.bloqueada || conversa.bloqueadaPorMim) && (
+          <button className="zoop-text-button zoop-chat__bloquear" type="button" onClick={alternarBloqueio}><Ban /> {conversa.bloqueada ? "Desbloquear" : "Bloquear"}</button>
+        )}
       </header>
 
       <div className="zoop-chat__mensagens" ref={lista} role="log" aria-live="polite">
@@ -126,6 +139,11 @@ function Conversa({ conversa, onAtividade }: { conversa: ChatConversa; onAtivida
         })}
       </div>
 
+      {conversa.bloqueada ? (
+        <p className="zoop-chat__bloqueada" role="status">
+          {conversa.bloqueadaPorMim ? "Você bloqueou esta conversa. Ninguém envia mensagens até você desbloquear." : "Esta conversa foi bloqueada e não aceita novas mensagens."}
+        </p>
+      ) : (
       <form onSubmit={enviar}>
         {foto && (
           <p className="zoop-chat__anexo">
@@ -157,6 +175,7 @@ function Conversa({ conversa, onAtividade }: { conversa: ChatConversa; onAtivida
         </div>
         <small id="chat-limites">Enter envia, Shift+Enter quebra a linha. Até {MAX_TEXTO} caracteres e uma foto de até 5 MB (JPG, PNG ou WebP) por mensagem.</small>
       </form>
+      )}
     </section>
   );
 }

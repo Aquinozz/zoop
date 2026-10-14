@@ -167,7 +167,7 @@ export const reviewService = {
 };
 
 export const comunidadeService = {
-  listar: (params: { tipo?: PostTipo; meus?: boolean; autorId?: number; page?: number }) =>
+  listar: (params: { tipo?: PostTipo; meus?: boolean; autorId?: number; q?: string; salvos?: boolean; seguindo?: boolean; page?: number }) =>
     api.get<Pagina<ComunidadePost>>("/comunidade/posts", { params }).then((r) => r.data),
   /** `"me"` devolve o perfil do próprio usuário. */
   perfil: (id: number | "me") => api.get<ComunidadePerfil>(`/comunidade/perfis/${id}`).then((r) => r.data),
@@ -182,6 +182,12 @@ export const comunidadeService = {
     return api.post<ComunidadePost>("/comunidade/posts", form).then((r) => r.data);
   },
   excluir: (id: number) => api.delete(`/comunidade/posts/${id}`).then((r) => r.data),
+  /** Só o autor; devolve a publicação com o texto novo e a data da edição. */
+  editar: (id: number, dados: { texto: string; tipo: PostTipo }) => api.put<ComunidadePost>(`/comunidade/posts/${id}`, dados).then((r) => r.data),
+  salvar: (id: number, salvar: boolean) =>
+    (salvar ? api.put(`/comunidade/posts/${id}/salvo`) : api.delete(`/comunidade/posts/${id}/salvo`)).then((r) => r.data),
+  seguir: (usuarioId: number, seguir: boolean) =>
+    (seguir ? api.put(`/comunidade/perfis/${usuarioId}/seguir`) : api.delete(`/comunidade/perfis/${usuarioId}/seguir`)).then((r) => r.data),
   comentarios: (postId: number) =>
     api.get<ComunidadeComentario[]>(`/comunidade/posts/${postId}/comentarios`).then((r) => r.data),
   comentar: (postId: number, texto: string) =>
@@ -204,6 +210,10 @@ export const chatService = {
   conversas: () => api.get<ChatConversa[]>("/chat/conversas").then((r) => r.data),
   /** Abre a conversa do tutor com o profissional, ou devolve a que já existe. */
   iniciar: (prestadorId: number) => api.post<ChatConversa>("/chat/conversas", { prestadorId }).then((r) => r.data),
+  /** Para o profissional: abre a conversa com um tutor que tem agendamento com ele. */
+  iniciarComTutor: (tutorId: number) => api.post<ChatConversa>("/chat/conversas", { tutorId }).then((r) => r.data),
+  definirBloqueio: (conversaId: number, valor: boolean) =>
+    api.put<ChatConversa>(`/chat/conversas/${conversaId}/bloqueio`, null, { params: { valor } }).then((r) => r.data),
   /** Com `depoisDe`, só as mensagens mais novas que essa. Ler marca a conversa como lida. */
   mensagens: (conversaId: number, depoisDe?: number) =>
     api.get<ChatMensagem[]>(`/chat/conversas/${conversaId}/mensagens`, { params: { depoisDe } }).then((r) => r.data),
@@ -221,6 +231,10 @@ export const adminService = {
   resumo: () => api.get<AdminResumo>("/admin/resumo").then((r) => r.data),
   usuarios: (params: { q?: string; page?: number }) =>
     api.get<Pagina<AdminUsuario>>("/admin/usuarios", { params }).then((r) => r.data),
+  /** Desativada, a conta não entra mais no site. */
+  definirAtivo: (id: number, valor: boolean) => api.put(`/admin/usuarios/${id}/ativo`, null, { params: { valor } }).then((r) => r.data),
+  /** Isenta o profissional da mensalidade (true) ou passa a cobrá-lo (false). */
+  definirIsento: (id: number, valor: boolean) => api.put(`/admin/profissionais/${id}/isento`, null, { params: { valor } }).then((r) => r.data),
   /** Recuperação de senha: define uma senha nova, que o admin repassa à pessoa. */
   redefinirSenha: (id: number, senha: string) => api.put(`/admin/usuarios/${id}/senha`, { senha }).then((r) => r.data),
   /** Todos os profissionais, inclusive os que não estão com a mensalidade em dia. */

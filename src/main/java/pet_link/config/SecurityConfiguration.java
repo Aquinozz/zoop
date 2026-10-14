@@ -94,7 +94,6 @@ public class SecurityConfiguration {
 
                         .requestMatchers("/comunidade/moderacao/**").hasRole("ADMIN")
 
-                        .requestMatchers(HttpMethod.POST, "/chat/conversas").hasRole("TUTOR")
                         .requestMatchers("/chat/**").hasAnyRole("TUTOR", "PROFISSIONAL")
 
                         .anyRequest().authenticated()

@@ -51,6 +51,7 @@ function RedefinirSenha({ usuario, onClose }: { usuario: AdminUsuario; onClose: 
 }
 
 export default function AdminUsuariosPage() {
+  const notice = useZoopNotice();
   const [redefinindo, setRedefinindo] = useState<AdminUsuario | null>(null);
   const [texto, setTexto] = useState("");
   const [busca, setBusca] = useState("");
@@ -72,6 +73,16 @@ export default function AdminUsuariosPage() {
 
   const dados = resultado?.chave === chave ? resultado.dados : null;
 
+  async function alternarAtivo(usuario: AdminUsuario) {
+    try {
+      await adminService.definirAtivo(usuario.id, !usuario.ativo);
+      notice(usuario.ativo ? `Conta de ${usuario.nome} desativada: ela não entra mais no site.` : `Conta de ${usuario.nome} reativada.`);
+      setVersao((atual) => atual + 1);
+    } catch (err) {
+      notice(errorMessage(err, "Não foi possível alterar a conta."));
+    }
+  }
+
   return (
     <div className="zoop-page zoop-stagger">
       <PageIntro title="Usuários" description="Todas as contas da plataforma, em ordem alfabética." />
@@ -91,12 +102,16 @@ export default function AdminUsuariosPage() {
         <>
           <section className="zoop-panel zoop-admin-lista zoop-reveal" aria-label={`${dados.total} usuários`}>
             {dados.itens.map((usuario) => (
-              <article key={usuario.id}>
+              <article className="zoop-admin-lista--acoes" key={usuario.id}>
                 <PersonAvatar initials={initialsOf(usuario.nome)} name={usuario.nome} tone={usuario.papel === "PROFISSIONAL" ? "teal" : usuario.papel === "ADMIN" ? "green" : "rose"} size="sm" />
                 <span><strong>{usuario.nome}</strong><small>{usuario.email}</small></span>
-                <StatusPill tone={tons[usuario.papel] ?? "neutral"}>{papeis[usuario.papel] ?? usuario.papel}</StatusPill>
+                <div className="zoop-admin-lista__estado">
+                  <StatusPill tone={tons[usuario.papel] ?? "neutral"}>{papeis[usuario.papel] ?? usuario.papel}</StatusPill>
+                  {!usuario.ativo && <StatusPill tone="neutral">Conta desativada</StatusPill>}
+                </div>
                 <div className="zoop-admin-lista__acoes">
                   <button className="zoop-text-button" type="button" onClick={() => setRedefinindo(usuario)}><KeyRound /> Redefinir senha</button>
+                  {usuario.papel !== "ADMIN" && <button className="zoop-text-button" type="button" onClick={() => alternarAtivo(usuario)}>{usuario.ativo ? "Desativar conta" : "Reativar conta"}</button>}
                   {usuario.papel === "PROFISSIONAL" ? <Link className="zoop-text-button" href={`/profissionais/${usuario.id}`}>Ver perfil</Link> : usuario.papel === "TUTOR" ? <Link className="zoop-text-button" href={`/comunidade/perfil/${usuario.id}`}>Ver perfil</Link> : null}
                 </div>
               </article>

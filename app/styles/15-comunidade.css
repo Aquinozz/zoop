@@ -90,3 +90,16 @@
   .zoop-composer__acoes .zoop-primary-button { flex: 1 1 100%; margin-left: 0; }
   .zoop-post__comentarios form { flex-direction: column; }
 }
+
+/* Busca, edição e resultado */
+.zoop-comunidade .zoop-admin-busca { align-items: center; }
+.zoop-comunidade .zoop-admin-busca .zoop-text-button { min-height: 32px; padding: 0 4px; font-size: .82rem; }
+.zoop-comunidade__resultado { margin: 0 0 12px; color: var(--zoop-ink-soft); font-size: .88rem; }
+.zoop-post__texto small { color: var(--zoop-muted); font-size: var(--zoop-text-xs); }
+.zoop-post__edicao { display: grid; gap: 8px; }
+.zoop-post__edicao textarea, .zoop-post__edicao select { padding: 10px 12px; color: var(--zoop-ink); font: inherit; font-size: .9rem; background: var(--zoop-surface); border: 1px solid var(--zoop-border); border-radius: var(--zoop-radius-md); outline: 0; }
+.zoop-post__edicao textarea { width: 100%; resize: vertical; }
+.zoop-post__edicao textarea:focus, .zoop-post__edicao select:focus { border-color: var(--zoop-lime); box-shadow: 0 0 0 3px rgba(93,170,42,.13); }
+.zoop-post__edicao > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.zoop-post__edicao small { flex: 1 1 auto; color: var(--zoop-muted); font-size: var(--zoop-text-xs); }
+.zoop-post__edicao button { min-height: 38px; }

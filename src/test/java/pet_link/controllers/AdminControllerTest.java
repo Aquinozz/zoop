@@ -62,7 +62,7 @@ class AdminControllerTest {
     @Test
     void admin_veResumoEUsuarios() throws Exception {
         when(service.resumo()).thenReturn(new AdminDTO.Resumo(5, 12, 7, 20, 3, 9, 1));
-        when(service.usuarios("bia", 0, 20)).thenReturn(new PaginaDTO<>(List.of(new AdminDTO.Usuario(1L, "Bianca", "bianca@email.com", "TUTOR")), 0, 20, 1, 1));
+        when(service.usuarios("bia", 0, 20)).thenReturn(new PaginaDTO<>(List.of(new AdminDTO.Usuario(1L, "Bianca", "bianca@email.com", "TUTOR", true)), 0, 20, 1, 1));
 
         mockMvc.perform(get("/admin/resumo").headers(auth("admin@email.com", "ROLE_ADMIN")))
                 .andExpect(status().isOk())

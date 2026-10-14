@@ -17,6 +17,6 @@ public final class AdminDTO {
     }
 
     /** `papel` é TUTOR, PROFISSIONAL ou ADMIN. */
-    public record Usuario(Long id, String nome, String email, String papel) {
+    public record Usuario(Long id, String nome, String email, String papel, boolean ativo) {
     }
 }

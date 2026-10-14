@@ -52,3 +52,8 @@
   .zoop-chat:not(.has-ativa) .zoop-chat__conversa { display: none; }
   .zoop-chat__voltar { display: grid; }
 }
+.zoop-chat__bloquear { min-height: 30px; margin-left: auto; padding: 0; font-size: .78rem; }
+.zoop-chat__bloquear svg { width: 14px; height: 14px; }
+.zoop-chat__bloqueada { margin: 0; padding: 14px 16px; color: var(--zoop-ink-soft); font-size: .85rem; text-align: center; border-top: 1px solid var(--zoop-border-soft); }
+.zoop-agenda-conversar { justify-self: start; min-height: 32px; margin: 8px 0; padding: 0; font-size: .82rem; }
+.zoop-agenda-conversar svg { width: 15px; height: 15px; }

@@ -66,6 +66,7 @@ public final class PrestadorSpecs {
             // A busca pública só mostra quem está com a mensalidade em dia; o admin vê todos.
             if (!incluirSemAssinatura) {
                 filtros.add(cb.or(cb.isNull(root.get("assinaturaStatus")), root.get("assinaturaStatus").in(EM_DIA)));
+                filtros.add(cb.or(cb.isNull(root.get("user").get("ativo")), cb.isTrue(root.get("user").get("ativo"))));
             }
 
             for (String termo : termos(q)) {

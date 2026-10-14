@@ -12,8 +12,8 @@ import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
-import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 
@@ -22,11 +22,16 @@ import java.util.TreeSet;
 public class Disponibilidade {
 
     public static final int MAX_DIAS_BLOQUEADOS = 60;
+    public static final int MAX_PERIODOS_POR_DIA = 2;
     private static final String[] DIAS = {"Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"};
 
-    /** Um período por dia, com abertura antes do fechamento; devolve a semana em ordem. */
+    private static final Comparator<HorarioDia> ORDEM = Comparator.comparing(HorarioDia::getDia).thenComparing(HorarioDia::getAbre);
+
+    /**
+     * Até dois períodos por dia (para o intervalo de almoço), cada um com abertura antes do fechamento
+     * e sem se sobreporem; devolve a semana em ordem.
+     */
     public static List<HorarioDia> validar(List<HorarioDia> horarios) {
-        Set<DayOfWeek> vistos = EnumSet.noneOf(DayOfWeek.class);
         for (HorarioDia horario : horarios) {
             if (horario.getDia() == null || horario.getAbre() == null || horario.getFecha() == null) {
                 throw new BadRequestException("Informe o dia e os horários de abertura e fechamento.");
@@ -34,11 +39,19 @@ public class Disponibilidade {
             if (!horario.getAbre().isBefore(horario.getFecha())) {
                 throw new BadRequestException("O horário de abertura deve ser antes do fechamento.");
             }
-            if (!vistos.add(horario.getDia())) {
-                throw new BadRequestException("Informe apenas um período por dia da semana.");
+        }
+        List<HorarioDia> semana = horarios.stream().sorted(ORDEM).toList();
+        for (int i = 1; i < semana.size(); i++) {
+            HorarioDia anterior = semana.get(i - 1), atual = semana.get(i);
+            if (anterior.getDia() != atual.getDia()) continue;
+            if (i >= 2 && semana.get(i - 2).getDia() == atual.getDia()) {
+                throw new BadRequestException("Informe no máximo " + MAX_PERIODOS_POR_DIA + " períodos por dia da semana.");
+            }
+            if (atual.getAbre().isBefore(anterior.getFecha())) {
+                throw new BadRequestException("Os períodos do mesmo dia não podem se sobrepor.");
             }
         }
-        return horarios.stream().sorted(Comparator.comparing(HorarioDia::getDia)).toList();
+        return semana;
     }
 
     /** Só datas de hoje em diante, sem repetição e até o limite. */
@@ -53,21 +66,27 @@ public class Disponibilidade {
         return futuras;
     }
 
-    /** Texto de exibição, juntando dias seguidos com o mesmo horário: "Seg a Sex: 08h às 18h | Sáb: 08h às 13h". */
+    /**
+     * Texto de exibição, juntando dias seguidos com o mesmo horário:
+     * "Seg a Sex: 08h às 12h e 14h às 18h | Sáb: 08h às 13h".
+     */
     public static String texto(List<HorarioDia> horarios) {
-        List<HorarioDia> semana = horarios.stream().sorted(Comparator.comparing(HorarioDia::getDia)).toList();
+        // Horário de cada dia já como texto, na ordem da semana.
+        Map<DayOfWeek, String> porDia = new java.util.EnumMap<>(DayOfWeek.class);
+        horarios.stream().sorted(ORDEM).forEach(horario ->
+                porDia.merge(horario.getDia(), hora(horario.getAbre()) + " às " + hora(horario.getFecha()), (a, b) -> a + " e " + b));
+
+        List<DayOfWeek> dias = new ArrayList<>(porDia.keySet());
         List<String> grupos = new ArrayList<>();
         int inicio = 0;
-        for (int i = 1; i <= semana.size(); i++) {
-            HorarioDia primeiro = semana.get(inicio);
-            boolean continua = i < semana.size()
-                    && semana.get(i).getDia().getValue() == semana.get(i - 1).getDia().getValue() + 1
-                    && semana.get(i).getAbre().equals(primeiro.getAbre())
-                    && semana.get(i).getFecha().equals(primeiro.getFecha());
+        for (int i = 1; i <= dias.size(); i++) {
+            boolean continua = i < dias.size()
+                    && dias.get(i).getValue() == dias.get(i - 1).getValue() + 1
+                    && porDia.get(dias.get(i)).equals(porDia.get(dias.get(inicio)));
             if (continua) continue;
-            String dias = DIAS[primeiro.getDia().getValue() - 1];
-            if (i - 1 > inicio) dias += " a " + DIAS[semana.get(i - 1).getDia().getValue() - 1];
-            grupos.add(dias + ": " + hora(primeiro.getAbre()) + " às " + hora(primeiro.getFecha()));
+            String nomes = DIAS[dias.get(inicio).getValue() - 1];
+            if (i - 1 > inicio) nomes += " a " + DIAS[dias.get(i - 1).getValue() - 1];
+            grupos.add(nomes + ": " + porDia.get(dias.get(inicio)));
             inicio = i;
         }
         return String.join(" | ", grupos);

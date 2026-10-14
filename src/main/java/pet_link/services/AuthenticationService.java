@@ -16,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -43,6 +44,8 @@ public class AuthenticationService {
     public TokenResponseDto renovar(String email) {
         Users user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado."));
+        // Conta desativada não renova a sessão: no máximo dura até o token atual expirar.
+        if (!user.isEnabled()) throw new DisabledException("Conta desativada.");
         return new TokenResponseDto(tokenProvider.gerarToken(user), expiration);
     }
 

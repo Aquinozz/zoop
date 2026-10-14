@@ -46,6 +46,9 @@ public class PostModel {
     @Column(nullable = false)
     private LocalDateTime criadoEm;
 
+    /** Preenchido quando o autor altera o texto ou o tipo depois de publicar. */
+    private LocalDateTime editadoEm;
+
     /** Nomes dos arquivos de foto, servidos só para usuários logados. */
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "comunidade_post_fotos", joinColumns = @JoinColumn(name = "post_id"))

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Flag, HandHeart, MessageCircle, MessagesSquare, PartyPopper, ThumbsUp, Trash2 } from "lucide-react";
+import { Bookmark, Flag, HandHeart, MessageCircle, MessagesSquare, PartyPopper, Pencil, ThumbsUp, Trash2 } from "lucide-react";
 
 import { useAuth } from "@/lib/auth";
 import { errorMessage, formatDateTime, formatPrestadorType, initialsOf } from "@/lib/format";
@@ -13,6 +13,7 @@ import { EmptyState, ErrorState, LoadingState, Modal, PersonAvatar, PetAvatar, S
 
 export const MAX_COMENTARIO = 1000;
 export const MAX_MOTIVO = 500;
+export const MAX_TEXTO_POST = 2000;
 
 export const tiposDePost: Record<PostTipo, string> = { RELATO: "Relato", CONQUISTA: "Conquista", DUVIDA: "Dúvida" };
 const reacoes: { tipo: ReacaoTipo; label: string; icon: typeof ThumbsUp }[] = [
@@ -134,6 +135,35 @@ function Comentarios({ post, isAdmin, onDenunciar, onTotal }: { post: Comunidade
 function PostCard({ post, isAdmin, onChange, onRemovido, onDenunciar }: { post: ComunidadePost; isAdmin: boolean; onChange: (post: ComunidadePost) => void; onRemovido: () => void; onDenunciar: (alvo: Alvo) => void }) {
   const notice = useZoopNotice();
   const [aberto, setAberto] = useState(false);
+  /** Texto e tipo em edição; nulo quando a publicação não está sendo editada. */
+  const [edicao, setEdicao] = useState<{ texto: string; tipo: PostTipo } | null>(null);
+  const [salvandoEdicao, setSalvandoEdicao] = useState(false);
+
+  async function alternarSalvo() {
+    onChange({ ...post, salvo: !post.salvo });
+    try {
+      await comunidadeService.salvar(post.id, !post.salvo);
+    } catch (err) {
+      onChange(post);
+      notice(errorMessage(err, "Não foi possível salvar a publicação."));
+    }
+  }
+
+  async function salvarEdicao(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!edicao || !edicao.texto.trim()) return;
+    setSalvandoEdicao(true);
+    try {
+      const editado = await comunidadeService.editar(post.id, { texto: edicao.texto.trim(), tipo: edicao.tipo });
+      // A resposta não traz reações nem comentários: aproveita só o que a edição muda.
+      onChange({ ...post, texto: editado.texto, tipo: editado.tipo, editadoEm: editado.editadoEm });
+      setEdicao(null);
+    } catch (err) {
+      notice(errorMessage(err, "Não foi possível editar a publicação."));
+    } finally {
+      setSalvandoEdicao(false);
+    }
+  }
 
   async function reagir(tipo: ReacaoTipo) {
     const nova = post.minhaReacao === tipo ? null : tipo;
@@ -172,7 +202,21 @@ function PostCard({ post, isAdmin, onChange, onRemovido, onDenunciar }: { post: 
         </p>
       )}
       {post.pet && <p className="zoop-post__pet"><PetAvatar size="sm" name={post.pet.nome} photoUrl={post.pet.fotoUrl} /> {post.pet.nome} · {post.pet.especie}</p>}
-      <p className="zoop-post__texto">{post.texto}</p>
+      {edicao ? (
+        <form className="zoop-post__edicao" onSubmit={salvarEdicao}>
+          <textarea value={edicao.texto} onChange={(event) => setEdicao({ ...edicao, texto: event.target.value })} maxLength={MAX_TEXTO_POST} rows={4} aria-label="Texto da publicação" required />
+          <div>
+            <select value={edicao.tipo} onChange={(event) => setEdicao({ ...edicao, tipo: event.target.value as PostTipo })} aria-label="Tipo da publicação">
+              {(Object.keys(tiposDePost) as PostTipo[]).map((item) => <option key={item} value={item}>{tiposDePost[item]}</option>)}
+            </select>
+            <small>{edicao.texto.length}/{MAX_TEXTO_POST} caracteres</small>
+            <button className="zoop-secondary-button" type="button" onClick={() => setEdicao(null)}>Cancelar</button>
+            <button className="zoop-primary-button" type="submit" disabled={salvandoEdicao || !edicao.texto.trim()}>{salvandoEdicao ? "Salvando..." : "Salvar"}</button>
+          </div>
+        </form>
+      ) : (
+        <p className="zoop-post__texto">{post.texto}{post.editadoEm && <small> (editada)</small>}</p>
+      )}
       {post.fotos.length > 0 && (
         <div className={`zoop-post__fotos zoop-post__fotos--${post.fotos.length}`}>
           {post.fotos.map((arquivo, index) => <FotoPrivada key={arquivo} arquivo={arquivo} alt={`Foto ${index + 1} da publicação de ${post.autor.nome}`} />)}
@@ -186,6 +230,8 @@ function PostCard({ post, isAdmin, onChange, onRemovido, onDenunciar }: { post: 
         ))}
         <button type="button" aria-expanded={aberto} onClick={() => setAberto(!aberto)}><MessageCircle /> Comentários{post.comentarios ? ` · ${post.comentarios}` : ""}</button>
         <span />
+        {post.status === "PUBLICADO" && <button className={post.salvo ? "is-active" : ""} type="button" aria-pressed={post.salvo} onClick={alternarSalvo}><Bookmark /> {post.salvo ? "Salvo" : "Salvar"}</button>}
+        {post.meu && post.status === "PUBLICADO" && !edicao && <button type="button" onClick={() => setEdicao({ texto: post.texto, tipo: post.tipo })}><Pencil /> Editar</button>}
         {!post.meu && post.status === "PUBLICADO" && <button type="button" onClick={() => onDenunciar({ postId: post.id })}><Flag /> Denunciar</button>}
         {(post.meu || isAdmin) && post.status !== "REMOVIDO" && <button type="button" onClick={excluir}><Trash2 /> Excluir</button>}
       </div>
@@ -229,7 +275,7 @@ function DenunciaModal({ alvo, onClose }: { alvo: Alvo; onClose: () => void }) {
   );
 }
 
-type Filtro = { tipo?: PostTipo; meus?: boolean; autorId?: number };
+type Filtro = { tipo?: PostTipo; meus?: boolean; autorId?: number; q?: string; salvos?: boolean; seguindo?: boolean };
 
 /**
  * Lista paginada de publicações com reações, comentários e denúncia.
@@ -243,19 +289,19 @@ export function ListaDePosts({ filtro, versao = 0, vazio }: { filtro: Filtro; ve
   const [feed, setFeed] = useState<{ chave: string; dados: Pagina<ComunidadePost> } | null>(null);
   const [erroChave, setErroChave] = useState("");
   const [alvo, setAlvo] = useState<Alvo | null>(null);
-  const { tipo, meus, autorId } = filtro;
-  const chave = `${tipo}:${meus}:${autorId}:${pagina}:${versao}:${recargas}`;
+  const { tipo, meus, autorId, q, salvos, seguindo } = filtro;
+  const chave = `${tipo}:${meus}:${autorId}:${q}:${salvos}:${seguindo}:${pagina}:${versao}:${recargas}`;
 
   useEffect(() => {
     let cancelado = false;
     comunidadeService
-      .listar({ tipo, meus: meus || undefined, autorId, page: pagina })
+      .listar({ tipo, meus: meus || undefined, autorId, q: q || undefined, salvos: salvos || undefined, seguindo: seguindo || undefined, page: pagina })
       .then((dados) => { if (!cancelado) setFeed({ chave, dados }); })
       .catch(() => { if (!cancelado) setErroChave(chave); });
     return () => {
       cancelado = true;
     };
-  }, [tipo, meus, autorId, pagina, chave]);
+  }, [tipo, meus, autorId, q, salvos, seguindo, pagina, chave]);
 
   function atualizar(post: ComunidadePost) {
     setFeed((atual) => atual && { ...atual, dados: { ...atual.dados, itens: atual.dados.itens.map((item) => (item.id === post.id ? post : item)) } });

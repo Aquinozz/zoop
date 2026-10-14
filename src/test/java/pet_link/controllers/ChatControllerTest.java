@@ -63,7 +63,7 @@ class ChatControllerTest {
     }
 
     @Test
-    void profissional_listaConversasMasNaoInicia() throws Exception {
+    void profissional_listaConversasEIniciaComTutor() throws Exception {
         when(service.conversas("vet@email.com")).thenReturn(List.of());
         when(service.naoLidas("vet@email.com")).thenReturn(3L);
 
@@ -72,8 +72,9 @@ class ChatControllerTest {
         mockMvc.perform(get("/chat/nao-lidas").headers(auth("vet@email.com", "ROLE_PROFISSIONAL")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(3));
+        // Iniciar conversa: a regra (só com quem tem agendamento) é do serviço; a rota aceita os dois papéis.
         mockMvc.perform(post("/chat/conversas").headers(auth("vet@email.com", "ROLE_PROFISSIONAL"))
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"prestadorId\":1}"))
-                .andExpect(status().isForbidden());
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"tutorId\":1}"))
+                .andExpect(status().isOk());
     }
 }

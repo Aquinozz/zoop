@@ -35,9 +35,15 @@ public class ChatController {
     }
 
     @PostMapping("/conversas")
-    @Operation(summary = "Abre (ou reabre) a conversa do tutor com um profissional")
+    @Operation(summary = "Abre (ou reabre) uma conversa", description = "Tutor com um profissional; profissional com um tutor que tem agendamento com ele.")
     public ChatDTO.Conversa iniciar(@Valid @RequestBody ChatDTO.NovaConversa dto, @AuthenticationPrincipal UserDetails principal) {
-        return service.iniciar(principal.getUsername(), dto.prestadorId());
+        return service.iniciar(principal.getUsername(), dto.prestadorId(), dto.tutorId());
+    }
+
+    @PutMapping("/conversas/{id}/bloqueio")
+    @Operation(summary = "Bloqueia ou desbloqueia a conversa", description = "Bloqueada, ninguém envia mensagens; só quem bloqueou desbloqueia.")
+    public ChatDTO.Conversa definirBloqueio(@PathVariable Long id, @RequestParam boolean valor, @AuthenticationPrincipal UserDetails principal) {
+        return service.definirBloqueio(principal.getUsername(), id, valor);
     }
 
     @GetMapping("/conversas/{id}/mensagens")

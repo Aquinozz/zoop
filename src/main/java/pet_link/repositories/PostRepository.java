@@ -19,6 +19,21 @@ public interface PostRepository extends JpaRepository<PostModel, Long> {
 
     Page<PostModel> findByAutor_IdAndStatus(Long autorId, ConteudoStatus status, Pageable pageable);
 
+    /** Busca por trecho do texto, sem diferenciar maiúsculas. */
+    @Query("""
+            select p from PostModel p
+            where p.status = pet_link.enums.ConteudoStatus.PUBLICADO and lower(p.texto) like lower(concat('%', :q, '%'))
+            """)
+    Page<PostModel> buscar(@Param("q") String q, Pageable pageable);
+
+    /** Publicações de quem o usuário segue. */
+    @Query("""
+            select p from PostModel p
+            where p.status = pet_link.enums.ConteudoStatus.PUBLICADO
+              and p.autor.id in (select s.seguido.id from SeguidorModel s where s.seguidor.id = :usuarioId)
+            """)
+    Page<PostModel> findDeQuemSegue(@Param("usuarioId") Long usuarioId, Pageable pageable);
+
     /** Publicações do autor, inclusive as moderadas (com motivo); as que ele mesmo excluiu ficam de fora. */
     @Query("""
             select p from PostModel p

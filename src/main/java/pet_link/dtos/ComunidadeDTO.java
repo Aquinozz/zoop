@@ -39,7 +39,8 @@ public final class ComunidadeDTO {
     }
 
     /** Perfil visto por outros membros. `pets` vem vazio quando o tutor preferiu não mostrá-los. */
-    public record Perfil(Autor autor, String bio, String cidade, List<Pet> pets, boolean mostrarPets, boolean meu) {
+    public record Perfil(Autor autor, String bio, String cidade, List<Pet> pets, boolean mostrarPets, boolean meu,
+                         boolean seguindo, long seguidores) {
     }
 
     public record EditarPerfil(@Size(max = 500) String bio, @Size(max = 120) String cidade, Boolean mostrarPets) {
@@ -47,7 +48,15 @@ public final class ComunidadeDTO {
 
     public record Post(Long id, String texto, PostTipo tipo, ConteudoStatus status, String motivoModeracao,
                        LocalDateTime criadoEm, Autor autor, Pet pet, List<String> fotos,
-                       Map<ReacaoTipo, Long> reacoes, ReacaoTipo minhaReacao, long comentarios, boolean meu) {
+                       Map<ReacaoTipo, Long> reacoes, ReacaoTipo minhaReacao, long comentarios, boolean meu,
+                       boolean salvo, LocalDateTime editadoEm) {
+    }
+
+    /** Qual lista de publicações mostrar. Vale o primeiro que estiver preenchido: meus, salvos, seguindo, busca, autor, tipo. */
+    public record Filtro(PostTipo tipo, boolean meus, Long autorId, String q, boolean salvos, boolean seguindo) {
+    }
+
+    public record EditarPost(@NotBlank @Size(max = 2000) String texto, @NotNull PostTipo tipo) {
     }
 
     public record Comentario(Long id, String texto, LocalDateTime criadoEm, Autor autor, boolean meu) {

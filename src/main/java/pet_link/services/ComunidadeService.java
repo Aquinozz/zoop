@@ -23,12 +23,16 @@ import pet_link.models.ComentarioModel;
 import pet_link.models.DenunciaModel;
 import pet_link.models.PostModel;
 import pet_link.models.ReacaoModel;
+import pet_link.models.SalvoModel;
+import pet_link.models.SeguidorModel;
 import pet_link.models.Users;
 import pet_link.repositories.ComentarioRepository;
 import pet_link.repositories.DenunciaRepository;
 import pet_link.repositories.PetRepository;
 import pet_link.repositories.PostRepository;
 import pet_link.repositories.ReacaoRepository;
+import pet_link.repositories.SalvoRepository;
+import pet_link.repositories.SeguidorRepository;
 import pet_link.repositories.UserRepository;
 import pet_link.utils.ImagemUpload;
 
@@ -36,8 +40,10 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
@@ -62,22 +68,31 @@ public class ComunidadeService {
     private final PetRepository petRepository;
     private final ArquivoService arquivoService;
     private final NotificacaoService notificacaoService;
+    private final SalvoRepository salvoRepository;
+    private final SeguidorRepository seguidorRepository;
 
 
     @Transactional(readOnly = true)
-    public PaginaDTO<ComunidadeDTO.Post> listar(String email, PostTipo tipo, boolean meus, Long autorId, int page, int size) {
+    public PaginaDTO<ComunidadeDTO.Post> listar(String email, ComunidadeDTO.Filtro filtro, int page, int size) {
         Users eu = usuario(email);
         Pageable pageable = PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, MAX_PAGINA), Sort.by(Sort.Direction.DESC, "criadoEm"));
-        Page<PostModel> posts = meus ? postRepository.findDoAutor(eu.getId(), pageable)
-                : autorId != null ? postRepository.findByAutor_IdAndStatus(autorId, ConteudoStatus.PUBLICADO, pageable)
-                : tipo != null ? postRepository.findByStatusAndTipo(ConteudoStatus.PUBLICADO, tipo, pageable)
+        String q = filtro.q() == null ? "" : filtro.q().trim();
+        Page<PostModel> posts = filtro.meus() ? postRepository.findDoAutor(eu.getId(), pageable)
+                // A consulta de salvos já vem ordenada pela data da publicação.
+                : filtro.salvos() ? salvoRepository.findPostsSalvos(eu.getId(), PageRequest.of(pageable.getPageNumber(), pageable.getPageSize()))
+                : filtro.seguindo() ? postRepository.findDeQuemSegue(eu.getId(), pageable)
+                : !q.isEmpty() ? postRepository.buscar(q, pageable)
+                : filtro.autorId() != null ? postRepository.findByAutor_IdAndStatus(filtro.autorId(), ConteudoStatus.PUBLICADO, pageable)
+                : filtro.tipo() != null ? postRepository.findByStatusAndTipo(ConteudoStatus.PUBLICADO, filtro.tipo(), pageable)
                 : postRepository.findByStatus(ConteudoStatus.PUBLICADO, pageable);
 
         List<Long> ids = posts.getContent().stream().map(PostModel::getId).toList();
         Map<Long, Long> comentarios = new HashMap<>();
         Map<Long, Map<ReacaoTipo, Long>> reacoes = new HashMap<>();
         Map<Long, ReacaoTipo> minhas = new HashMap<>();
+        Set<Long> salvos = new HashSet<>();
         if (!ids.isEmpty()) {
+            salvos.addAll(salvoRepository.findIdsSalvos(eu.getId(), ids));
             comentarioRepository.contarPorPost(ids).forEach(linha -> comentarios.put((Long) linha[0], (Long) linha[1]));
             for (ReacaoModel reacao : reacaoRepository.findByPost_IdIn(ids)) {
                 Long postId = reacao.getPost().getId();
@@ -86,7 +101,7 @@ public class ComunidadeService {
             }
         }
         return PaginaDTO.de(posts, post -> paraDTO(post, eu, reacoes.getOrDefault(post.getId(), Map.of()),
-                minhas.get(post.getId()), comentarios.getOrDefault(post.getId(), 0L)));
+                minhas.get(post.getId()), comentarios.getOrDefault(post.getId(), 0L), salvos.contains(post.getId())));
     }
 
     /** Perfil de um membro; `id` nulo devolve o do próprio usuário. */
@@ -105,7 +120,52 @@ public class ComunidadeService {
         return new ComunidadeDTO.Perfil(ComunidadeDTO.Autor.de(dono),
                 profissional ? dono.getPrestador().getDescricao() : dono.getBio(),
                 profissional ? dono.getPrestador().getCidade() : dono.getCidade(),
-                pets, mostrarPets, meu);
+                pets, mostrarPets, meu,
+                !meu && seguidorRepository.existsBySeguidor_IdAndSeguido_Id(eu.getId(), dono.getId()),
+                seguidorRepository.countBySeguido_Id(dono.getId()));
+    }
+
+    /** Passa a seguir (ou deixa de seguir) um membro, para ver as publicações dele na aba "Seguindo". */
+    @Transactional
+    public void seguir(String email, Long usuarioId, boolean seguir) {
+        Users eu = usuario(email);
+        if (eu.getId().equals(usuarioId)) throw new BadRequestException("Você não pode seguir a si mesmo.");
+        var existente = seguidorRepository.findBySeguidor_IdAndSeguido_Id(eu.getId(), usuarioId);
+        if (!seguir) {
+            existente.ifPresent(seguidorRepository::delete);
+        } else if (existente.isEmpty()) {
+            SeguidorModel novo = new SeguidorModel();
+            novo.setSeguidor(eu);
+            novo.setSeguido(userRepository.findById(usuarioId).orElseThrow(() -> new ResourceNotFoundException("Perfil não encontrado.")));
+            seguidorRepository.save(novo);
+        }
+    }
+
+    /** Guarda (ou tira dos salvos) uma publicação. */
+    @Transactional
+    public void salvar(String email, Long postId, boolean salvar) {
+        Users eu = usuario(email);
+        var existente = salvoRepository.findByPost_IdAndUsuario_Id(postId, eu.getId());
+        if (!salvar) {
+            existente.ifPresent(salvoRepository::delete);
+        } else if (existente.isEmpty()) {
+            SalvoModel novo = new SalvoModel();
+            novo.setPost(postPublicado(postId));
+            novo.setUsuario(eu);
+            salvoRepository.save(novo);
+        }
+    }
+
+    /** Só o autor edita, e só o texto e o tipo de uma publicação que está no ar; a edição fica registrada. */
+    @Transactional
+    public ComunidadeDTO.Post editar(String email, Long postId, ComunidadeDTO.EditarPost dto) {
+        Users eu = usuario(email);
+        PostModel post = postPublicado(postId);
+        if (!post.getAutor().getId().equals(eu.getId())) throw new ForbiddenException("Só o autor pode editar a publicação.");
+        post.setTexto(dto.texto().trim());
+        post.setTipo(dto.tipo());
+        post.setEditadoEm(LocalDateTime.now());
+        return paraDTO(post, eu, Map.of(), null, 0, salvoRepository.findByPost_IdAndUsuario_Id(postId, eu.getId()).isPresent());
     }
 
     @Transactional
@@ -144,7 +204,7 @@ public class ComunidadeService {
             post.getFotos().add(nome);
         }
 
-        return paraDTO(postRepository.save(post), eu, Map.of(), null, 0);
+        return paraDTO(postRepository.save(post), eu, Map.of(), null, 0, false);
     }
 
     @Transactional
@@ -311,11 +371,12 @@ public class ComunidadeService {
                 .orElseThrow(() -> new ResourceNotFoundException("Publicação não encontrada."));
     }
 
-    private ComunidadeDTO.Post paraDTO(PostModel post, Users eu, Map<ReacaoTipo, Long> reacoes, ReacaoTipo minha, long comentarios) {
+    private ComunidadeDTO.Post paraDTO(PostModel post, Users eu, Map<ReacaoTipo, Long> reacoes, ReacaoTipo minha, long comentarios, boolean salvo) {
         boolean meu = post.getAutor().getId().equals(eu.getId());
         return new ComunidadeDTO.Post(post.getId(), post.getTexto(), post.getTipo(), post.getStatus(),
                 meu ? post.getMotivoModeracao() : null, post.getCriadoEm(), ComunidadeDTO.Autor.de(post.getAutor()),
-                ComunidadeDTO.Pet.de(post.getPet()), new ArrayList<>(post.getFotos()), reacoes, minha, comentarios, meu);
+                ComunidadeDTO.Pet.de(post.getPet()), new ArrayList<>(post.getFotos()), reacoes, minha, comentarios, meu,
+                salvo, post.getEditadoEm());
     }
 
     private ComunidadeDTO.Comentario paraDTO(ComentarioModel comentario, Users eu) {

@@ -31,11 +31,18 @@ const DIAS: { dia: DiaSemana; nome: string }[] = [
 ];
 const MAX_DIAS_BLOQUEADOS = 60;
 
-type Semana = Record<DiaSemana, { ativo: boolean; abre: string; fecha: string }>;
+/** `abre2`/`fecha2` são o segundo período do dia (depois do intervalo); `intervalo` diz se ele está em uso. */
+type Semana = Record<DiaSemana, { ativo: boolean; abre: string; fecha: string; intervalo: boolean; abre2: string; fecha2: string }>;
 
 function toSemana(profile?: PrestadorResponseDto | null): Semana {
-  const semana = Object.fromEntries(DIAS.map(({ dia }) => [dia, { ativo: false, abre: "08:00", fecha: "18:00" }])) as Semana;
-  for (const horario of profile?.horarios ?? []) semana[horario.dia] = { ativo: true, abre: horario.abre, fecha: horario.fecha };
+  const semana = Object.fromEntries(DIAS.map(({ dia }) => [dia, { ativo: false, abre: "08:00", fecha: "18:00", intervalo: false, abre2: "14:00", fecha2: "18:00" }])) as Semana;
+  // Os horários vêm em ordem: o primeiro de cada dia é o período principal e o segundo, o de depois do intervalo.
+  for (const horario of profile?.horarios ?? []) {
+    const linha = semana[horario.dia];
+    semana[horario.dia] = linha.ativo
+      ? { ...linha, intervalo: true, abre2: horario.abre, fecha2: horario.fecha }
+      : { ...linha, ativo: true, abre: horario.abre, fecha: horario.fecha };
+  }
   return semana;
 }
 
@@ -139,10 +146,21 @@ export default function ProfessionalProfilePage() {
       setFormError("Adicione pelo menos um serviço.");
       return;
     }
-    const horarios = DIAS.filter(({ dia }) => semana[dia].ativo).map(({ dia }) => ({ dia, abre: semana[dia].abre, fecha: semana[dia].fecha }));
+    const horarios = DIAS.filter(({ dia }) => semana[dia].ativo).flatMap(({ dia }) => {
+      const linha = semana[dia];
+      return linha.intervalo
+        ? [{ dia, abre: linha.abre, fecha: linha.fecha }, { dia, abre: linha.abre2, fecha: linha.fecha2 }]
+        : [{ dia, abre: linha.abre, fecha: linha.fecha }];
+    });
+    const nomeDe = (alvo: DiaSemana) => DIAS.find(({ dia }) => dia === alvo)?.nome.toLowerCase();
     const invalido = horarios.find((horario) => !horario.abre || !horario.fecha || horario.abre >= horario.fecha);
     if (invalido) {
-      setFormError(`Em ${DIAS.find(({ dia }) => dia === invalido.dia)?.nome.toLowerCase()}, o horário de abertura deve ser antes do fechamento.`);
+      setFormError(`Em ${nomeDe(invalido.dia)}, o horário de abertura deve ser antes do fechamento.`);
+      return;
+    }
+    const sobreposto = DIAS.find(({ dia }) => semana[dia].ativo && semana[dia].intervalo && semana[dia].abre2 < semana[dia].fecha);
+    if (sobreposto) {
+      setFormError(`Em ${sobreposto.nome.toLowerCase()}, o segundo período precisa começar depois do fim do primeiro.`);
       return;
     }
     setSaving(true);
@@ -292,7 +310,7 @@ export default function ProfessionalProfilePage() {
         <section className="zoop-panel">
           <div className="zoop-panel__heading"><h2>Horário de atendimento</h2></div>
           <p className="zoop-form-hint">
-            Marque os dias em que você atende e o horário de cada um. Os tutores só conseguem agendar dentro deles, em horários de 30 em 30 minutos.
+            Marque os dias em que você atende e o horário de cada um. Use &quot;Adicionar intervalo&quot; se você para no almoço. Os tutores só conseguem agendar dentro desses períodos, em horários de 30 em 30 minutos.
             {!profile.horarios?.length && (profile.horarioFuncionamento
               ? ` Enquanto nenhum dia estiver marcado, vale o horário informado antes ("${profile.horarioFuncionamento}") para todos os dias.`
               : " Enquanto nenhum dia estiver marcado, os tutores podem pedir qualquer dia, das 8h às 18h.")}
@@ -309,6 +327,17 @@ export default function ProfessionalProfilePage() {
                       <input type="time" step={1800} value={linha.abre} onChange={(event) => mudar({ abre: event.target.value })} aria-label={`${nome}: abre às`} required />
                       <span>às</span>
                       <input type="time" step={1800} value={linha.fecha} onChange={(event) => mudar({ fecha: event.target.value })} aria-label={`${nome}: fecha às`} required />
+                      {linha.intervalo ? (
+                        <>
+                          <span>e</span>
+                          <input type="time" step={1800} value={linha.abre2} onChange={(event) => mudar({ abre2: event.target.value })} aria-label={`${nome}: volta às`} required />
+                          <span>às</span>
+                          <input type="time" step={1800} value={linha.fecha2} onChange={(event) => mudar({ fecha2: event.target.value })} aria-label={`${nome}: fecha de novo às`} required />
+                          <button className="zoop-text-button" type="button" onClick={() => mudar({ intervalo: false })}>Remover intervalo</button>
+                        </>
+                      ) : (
+                        <button className="zoop-text-button" type="button" onClick={() => mudar({ intervalo: true })}>Adicionar intervalo</button>
+                      )}
                     </>
                   ) : <small>Não atende</small>}
                 </div>

@@ -42,4 +42,9 @@ public class ConversaModel {
 
     @Column(nullable = false)
     private LocalDateTime prestadorLeuEm;
+
+    /** Quem bloqueou a conversa; enquanto houver alguém aqui, ninguém envia mensagens e só essa pessoa desbloqueia. */
+    @ManyToOne
+    @JoinColumn(name = "bloqueada_por_id")
+    private Users bloqueadaPor;
 }

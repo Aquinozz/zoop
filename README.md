@@ -22,7 +22,7 @@ Plataforma web que conecta tutores de pets a profissionais e serviços para anim
 - Agenda semanal com confirmação, finalização e cancelamento de atendimentos
 - Lista de clientes e pets atendidos, com histórico
 - Edição do perfil: contato, descrição, local, serviços, foto e banner
-- Horário de atendimento por dia da semana e bloqueio de datas (folgas, feriados, férias)
+- Horário de atendimento por dia da semana, com até dois períodos por dia (intervalo de almoço), e bloqueio de datas (folgas, feriados, férias)
 - Avaliações recebidas, com distribuição de notas e média por mês
 - Relatórios por período: atendimentos, taxas de conclusão e cancelamento, serviços mais pedidos, clientes e notas, com gráficos e exportação em CSV
 
@@ -30,6 +30,7 @@ Plataforma web que conecta tutores de pets a profissionais e serviços para anim
 - O profissional se cadastra sozinho em "Criar conta → Sou profissional" e assina a mensalidade em uma página do Stripe, com período de teste configurável
 - Sem a mensalidade em dia (ainda não assinou, pagamento pendente ou assinatura encerrada), ele sai da busca, não recebe agendamentos nem mensagens e só acessa a tela de assinatura
 - Cartão, faturas e cancelamento ficam no portal do Stripe; o Zoop não recebe dados de cartão
+- O profissional é avisado no site quando a assinatura é confirmada, quando o teste está perto do fim, quando a cobrança falha e quando a assinatura é encerrada
 - Profissionais anteriores à cobrança e os cadastrados pelo admin são isentos; o selo "Profissional verificado" é concedido pelo admin
 
 **Administrador**
@@ -37,17 +38,21 @@ Plataforma web que conecta tutores de pets a profissionais e serviços para anim
 - Cadastro de profissionais, definindo o e-mail e a senha de acesso, e consulta da rede
 - Lista de usuários com busca por nome ou e-mail
 - Recuperação de senha: o admin define uma senha nova para o usuário, que é avisado dentro do site
+- Desativar e reativar contas (a conta desativada não entra no site e, se for de profissional, sai da busca)
+- Isentar um profissional da mensalidade ou passar a cobrá-lo, e conceder o selo de verificado
 - Moderação das denúncias da comunidade
 
 **Comunidade** (qualquer usuário logado)
 - Feed com publicações de texto e até 4 fotos, marcadas como relato, conquista ou dúvida, com vínculo opcional a um pet do autor
 - Comentários e reações ("Gostei", "Ajudou", "Parabéns")
+- Busca no texto das publicações, publicações salvas, seguir membros (aba "Seguindo") e edição da própria publicação
 - Denúncia de publicações e comentários; o admin mantém, oculta ou remove pela fila de moderação, e o autor vê o motivo
 - As fotos só são entregues a usuários logados
 - Perfil de cada membro, aberto pelo nome nas publicações: foto, apresentação, cidade, pets (o tutor pode ocultá-los) e publicações; "Meu perfil" no menu da conta leva à edição
 
 **Chat** (tutor e profissional)
-- O tutor abre a conversa por "Enviar mensagem" no perfil do profissional; o profissional responde em "Mensagens"
+- O tutor abre a conversa por "Enviar mensagem" no perfil do profissional; o profissional também pode iniciar, pela agenda, com tutores que têm agendamento com ele
+- Qualquer dos dois pode bloquear a conversa; só quem bloqueou desbloqueia
 - Texto e uma foto por mensagem; as fotos só são entregues aos dois participantes
 - As mensagens novas chegam por consulta periódica (a cada 4 s com a conversa aberta), e o menu mostra o total de não lidas
 
@@ -194,6 +199,8 @@ Os caminhos abaixo são os do backend; pelo Nginx ou pelo Vite eles ficam sob `/
 | GET | `/admin/resumo` | Números gerais da plataforma | Admin |
 | GET | `/admin/usuarios` | Usuários, com busca (`q`) e paginação | Admin |
 | PUT | `/admin/usuarios/{id}/senha` | Define uma senha nova para o usuário | Admin |
+| PUT | `/admin/usuarios/{id}/ativo` | Desativa ou reativa a conta (`valor`) | Admin |
+| PUT | `/admin/profissionais/{id}/isento` | Isenta da mensalidade ou passa a cobrar (`valor`) | Admin |
 | GET | `/notificacoes`, `/notificacoes/nao-lidas` | Avisos do usuário e total de não lidos | Autenticado |
 | POST | `/notificacoes/lidas` | Marca todos os avisos como lidos | Autenticado |
 | GET | `/uploads/**` | Imagens públicas (pets, perfis, banners), lidas do banco | Público |
@@ -210,7 +217,10 @@ Os caminhos abaixo são os do backend; pelo Nginx ou pelo Vite eles ficam sob `/
 | PATCH | `/appointment/{id}/status` | Confirma, finaliza ou cancela | Tutor / Profissional |
 | GET | `/relatorios/profissional` | Relatório consolidado do período (`de`, `ate`) | Profissional |
 | GET | `/relatorios/profissional/atendimentos.csv` | Atendimentos do período em CSV | Profissional |
-| GET / POST | `/comunidade/posts` | Feed paginado (`tipo`, `meus`) e nova publicação com fotos | Autenticado |
+| GET / POST | `/comunidade/posts` | Feed paginado (`tipo`, `meus`, `q`, `salvos`, `seguindo`, `autorId`) e nova publicação com fotos | Autenticado |
+| PUT | `/comunidade/posts/{id}` | Edita o texto e o tipo da própria publicação | Autor |
+| PUT / DELETE | `/comunidade/posts/{id}/salvo` | Guarda ou tira dos salvos | Autenticado |
+| PUT / DELETE | `/comunidade/perfis/{id}/seguir` | Segue ou deixa de seguir um membro | Autenticado |
 | GET | `/comunidade/perfis/{id}`, `/comunidade/perfis/me` | Perfil de um membro na comunidade | Autenticado |
 | PUT | `/comunidade/perfil` | Edita apresentação, cidade e visibilidade dos pets | Tutor / Admin |
 | DELETE | `/comunidade/posts/{id}` | Exclui a publicação | Autor / Admin |
@@ -222,7 +232,8 @@ Os caminhos abaixo são os do backend; pelo Nginx ou pelo Vite eles ficam sob `/
 | POST | `/comunidade/moderacao/denuncias/{id}/decisao` | Mantém, oculta ou remove o conteúdo | Admin |
 | GET | `/comunidade/midia/{arquivo}` | Foto de uma publicação | Autenticado |
 | GET | `/chat/conversas` | Conversas do usuário, com prévia e não lidas | Tutor / Profissional |
-| POST | `/chat/conversas` | Abre a conversa com um profissional | Tutor |
+| POST | `/chat/conversas` | Abre a conversa: tutor com um profissional, ou profissional com um tutor que tem agendamento com ele | Tutor / Profissional |
+| PUT | `/chat/conversas/{id}/bloqueio` | Bloqueia ou desbloqueia a conversa (`valor`) | Participante |
 | GET / POST | `/chat/conversas/{id}/mensagens` | Lê (`depoisDe`) e envia mensagens com texto e foto | Participante |
 | GET | `/chat/nao-lidas` | Total de mensagens não lidas | Tutor / Profissional |
 | GET | `/chat/midia/{arquivo}` | Foto de uma mensagem | Participante |
@@ -258,7 +269,7 @@ O `.env` (ignorado pelo Git) é lido pelo Docker Compose e pelo Spring Boot. As 
 2. Crie um produto "Mensalidade Zoop" com um preço **recorrente mensal** e copie o ID do preço (`price_...`).
 3. Copie a chave secreta de teste (`sk_test_...`).
 4. Ative o **portal do cliente** nas configurações de cobrança.
-5. Crie um webhook para `https://<seu-site>/api/stripe/webhook` com os eventos `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated` e `customer.subscription.deleted`, e copie o segredo (`whsec_...`).
+5. Crie um webhook para `https://<seu-site>/api/stripe/webhook` com os eventos `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted` e `customer.subscription.trial_will_end` (aviso de fim do teste), e copie o segredo (`whsec_...`).
 6. Preencha as variáveis `STRIPE_*` e `APP_BASE_URL` no `.env` e no Render.
 
 No computador, o webhook chega pelo Stripe CLI: `stripe listen --forward-to localhost:8080/stripe/webhook` (o comando mostra o `whsec_...` a usar). Cartão de teste: `4242 4242 4242 4242`, qualquer validade futura e CVC.

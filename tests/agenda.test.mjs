@@ -75,3 +75,10 @@ test("sem agenda estruturada vale o texto do horário em todos os dias; data blo
   assert.deepEqual(agenda.slotsFor(new Date(2026, 9, 18), soTexto, muitoAntes), ["09:00", "09:30", "10:00", "10:30"]); // domingo
   assert.deepEqual(agenda.slotsFor(new Date(2026, 9, 13), soTexto, muitoAntes), []);
 });
+
+test("dois períodos no mesmo dia pulam o intervalo de almoço", () => {
+  const comAlmoco = { horarios: [{ dia: "MONDAY", abre: "14:00", fecha: "15:30" }, { dia: "MONDAY", abre: "09:00", fecha: "10:30" }], diasBloqueados: [] };
+  assert.deepEqual(agenda.slotsFor(new Date(2026, 9, 12), comAlmoco, muitoAntes), ["09:00", "09:30", "10:00", "14:00", "14:30", "15:00"]);
+  assert.equal(agenda.diaDisponivel(new Date(2026, 9, 12), comAlmoco), true);
+  assert.equal(agenda.diaDisponivel(new Date(2026, 9, 13), comAlmoco), false);
+});

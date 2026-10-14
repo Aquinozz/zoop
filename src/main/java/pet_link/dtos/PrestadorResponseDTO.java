@@ -63,7 +63,7 @@ public class PrestadorResponseDTO {
                 this.longitude = prestador.getPrestador().getLongitude();
                 this.fotoUrl = prestador.getPrestador().getFotoUrl();
                 this.bannerUrl = prestador.getPrestador().getBannerUrl();
-                this.disponivel = AssinaturaStatus.emDia(prestador.getPrestador().getAssinaturaStatus());
+                this.disponivel = prestador.getPrestador().recebeAtendimentos();
                 this.verificado = !Boolean.FALSE.equals(prestador.getPrestador().getVerificado());
             } else {
                 this.avaliacaoMedia = 0.0;
@@ -73,7 +73,7 @@ public class PrestadorResponseDTO {
 
     /** Inclui a semana e as datas bloqueadas de hoje em diante. Precisa ser chamado dentro de uma transação. */
     public PrestadorResponseDTO comDisponibilidade(PrestadorModel prestador) {
-        this.horarios = prestador.getHorarios().stream().sorted(Comparator.comparing(HorarioDia::getDia)).toList();
+        this.horarios = prestador.getHorarios().stream().sorted(Comparator.comparing(HorarioDia::getDia).thenComparing(HorarioDia::getAbre)).toList();
         this.diasBloqueados = prestador.getDiasBloqueados().stream().filter(dia -> !dia.isBefore(LocalDate.now())).sorted().toList();
         return this;
     }

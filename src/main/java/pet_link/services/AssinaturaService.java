@@ -17,6 +17,7 @@ import pet_link.repositories.UserRepository;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.Optional;
 
 /** Mensalidade dos profissionais: situação, início do pagamento e eventos vindos do Stripe. */
@@ -26,10 +27,12 @@ import java.util.Optional;
 public class AssinaturaService {
 
     private static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
+    private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final StripeGateway stripe;
     private final UserRepository userRepository;
     private final PrestadorRepository prestadorRepository;
+    private final NotificacaoService notificacaoService;
 
     @Transactional(readOnly = true)
     public AssinaturaDTO situacao(String email) {
@@ -90,6 +93,7 @@ public class AssinaturaService {
                 && AssinaturaStatus.doStripe(assinatura.status()) == AssinaturaStatus.CANCELADA) {
             return;
         }
+        AssinaturaStatus anterior = prestador.getAssinaturaStatus();
         prestador.setStripeSubscriptionId(assinatura.id());
         prestador.setStripeCustomerId(assinatura.clienteId());
         prestador.setAssinaturaStatus(AssinaturaStatus.doStripe(assinatura.status()));
@@ -98,6 +102,29 @@ public class AssinaturaService {
         prestador.setAssinaturaValidaAte(fim == null ? null : LocalDateTime.ofInstant(Instant.ofEpochSecond(fim), FUSO));
         prestador.setCancelaNoFimDoPeriodo(assinatura.cancelaNoFim());
         log.info("Assinatura do profissional {} agora está {}", prestador.getId(), prestador.getAssinaturaStatus());
+        avisar(prestador, anterior, evento.tipo());
+    }
+
+    /** Avisa o profissional no site quando a situação muda ou quando o teste grátis está perto do fim. */
+    private void avisar(PrestadorModel prestador, AssinaturaStatus anterior, String tipoDoEvento) {
+        AssinaturaStatus atual = prestador.getAssinaturaStatus();
+        String ate = prestador.getAssinaturaValidaAte() == null ? "" : prestador.getAssinaturaValidaAte().format(DATA);
+        String texto = null;
+        if (tipoDoEvento.equals("customer.subscription.trial_will_end") && atual == AssinaturaStatus.EM_TESTE) {
+            texto = Boolean.TRUE.equals(prestador.getCancelaNoFimDoPeriodo())
+                    ? "Seu período de teste termina em " + ate + " e a assinatura está cancelada: depois disso seu perfil sai da busca."
+                    : "Seu período de teste termina em " + ate + ". A primeira cobrança da mensalidade acontece nessa data.";
+        } else if (atual != anterior) {
+            texto = switch (atual) {
+                case EM_TESTE -> "Assinatura confirmada. Seu período de teste vai até " + ate + ".";
+                case ATIVA -> anterior == AssinaturaStatus.EM_TESTE ? "Seu teste terminou e a mensalidade foi cobrada. Assinatura ativa."
+                        : "Pagamento confirmado. Sua assinatura está ativa.";
+                case ATRASADA -> "Não conseguimos cobrar sua mensalidade. Atualize a forma de pagamento para voltar a aparecer na busca.";
+                case CANCELADA -> "Sua assinatura foi encerrada. Assine de novo para voltar a aparecer na busca e receber agendamentos.";
+                default -> null;
+            };
+        }
+        if (texto != null) notificacaoService.notificar(prestador.getUser(), texto, "/profissional/assinatura");
     }
 
     /** Situação inicial de quem se cadastra sozinho: sem cobrança configurada, entra como isento. */

@@ -57,6 +57,9 @@ public class Users implements UserDetails {
     /** Nulo equivale a verdadeiro: os pets aparecem no perfil até o tutor ocultar. */
     private Boolean mostrarPets;
 
+    /** Falso quando o admin desativou a conta: ela não entra mais no site. Nulo equivale a verdadeiro. */
+    private Boolean ativo;
+
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return roles;
@@ -89,6 +92,6 @@ public class Users implements UserDetails {
 
     @Override
     public boolean isEnabled() {
-        return true;
+        return !Boolean.FALSE.equals(ativo);
     }
 }

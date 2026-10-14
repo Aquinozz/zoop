@@ -64,7 +64,7 @@ class ComunidadeControllerTest {
 
     @Test
     void feed_logado_retorna200() throws Exception {
-        when(service.listar("tutor@email.com", null, false, null, 0, 10)).thenReturn(new PaginaDTO<>(List.of(), 0, 10, 0, 0));
+        when(service.listar("tutor@email.com", new pet_link.dtos.ComunidadeDTO.Filtro(null, false, null, null, false, false), 0, 10)).thenReturn(new PaginaDTO<>(List.of(), 0, 10, 0, 0));
 
         mockMvc.perform(get("/comunidade/posts").headers(auth("tutor@email.com", "ROLE_TUTOR")))
                 .andExpect(status().isOk())

@@ -32,6 +32,11 @@ class PrestadorRepositoryTest {
         salvar("Pendente", AssinaturaStatus.PENDENTE);
         salvar("Atrasado", AssinaturaStatus.ATRASADA);
         salvar("Cancelado", AssinaturaStatus.CANCELADA);
+        // Em dia com a mensalidade, mas com a conta desativada pelo admin: também fica fora das listas públicas.
+        salvar("Desativado", AssinaturaStatus.ATIVA);
+        Users desativado = userRepository.findByEmail("desativado@test.com").orElseThrow();
+        desativado.setAtivo(false);
+        userRepository.save(desativado);
     }
 
     private void salvar(String nome, AssinaturaStatus status) {
@@ -53,7 +58,7 @@ class PrestadorRepositoryTest {
         assertThat(publica.getContent()).extracting(PrestadorModel::getNome).containsExactly("Antigo", "Ativo", "Em teste", "Isento");
 
         var admin = prestadorRepository.findAll(PrestadorSpecs.busca(null, null, null, null, null, true, true), PageRequest.of(0, 20));
-        assertThat(admin.getTotalElements()).isEqualTo(7);
+        assertThat(admin.getTotalElements()).isEqualTo(8);
     }
 
     @Test

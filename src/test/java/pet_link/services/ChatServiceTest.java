@@ -43,6 +43,8 @@ class ChatServiceTest {
 
     @Mock
     private ArquivoService arquivoService;
+    @Mock
+    private pet_link.repositories.AppointmentRepository appointmentRepository;
 
     @InjectMocks
     private ChatService service;
@@ -82,16 +84,34 @@ class ChatServiceTest {
     }
 
     @Test
-    void iniciar_porProfissional_lancaForbidden() {
-        assertThatThrownBy(() -> service.iniciar(prestador.getEmail(), tutor.getId())).isInstanceOf(ForbiddenException.class);
+    void profissional_soIniciaConversaComQuemTemAgendamentoComEle() {
+        when(appointmentRepository.existsByTutor_IdAndPrestador_Id(outroTutor.getId(), prestador.getId())).thenReturn(false);
+        assertThatThrownBy(() -> service.iniciar(prestador.getEmail(), null, outroTutor.getId())).isInstanceOf(ForbiddenException.class);
         verify(conversaRepository, never()).save(any());
+
+        when(appointmentRepository.existsByTutor_IdAndPrestador_Id(tutor.getId(), prestador.getId())).thenReturn(true);
+        when(conversaRepository.findByTutor_IdAndPrestador_Id(tutor.getId(), prestador.getId())).thenReturn(Optional.of(conversa));
+        assertThat(service.iniciar(prestador.getEmail(), null, tutor.getId()).com().nome()).isEqualTo(tutor.getNome());
+    }
+
+    @Test
+    void conversaBloqueada_naoAceitaMensagens_eSoQuemBloqueouDesbloqueia() {
+        assertThat(service.definirBloqueio(prestador.getEmail(), 10L, true).bloqueadaPorMim()).isTrue();
+
+        assertThatThrownBy(() -> service.enviar(tutor.getEmail(), 10L, "oi", null)).isInstanceOf(ForbiddenException.class);
+        assertThatThrownBy(() -> service.enviar(prestador.getEmail(), 10L, "oi", null)).isInstanceOf(ForbiddenException.class);
+        assertThatThrownBy(() -> service.definirBloqueio(tutor.getEmail(), 10L, false)).isInstanceOf(ForbiddenException.class);
+        assertThat(conversa.getBloqueadaPor()).isEqualTo(prestador);
+
+        assertThat(service.definirBloqueio(prestador.getEmail(), 10L, false).bloqueada()).isFalse();
+        verify(mensagemRepository, never()).save(any());
     }
 
     @Test
     void iniciar_deNovo_devolveAConversaQueJaExiste() {
         when(conversaRepository.findByTutor_IdAndPrestador_Id(tutor.getId(), prestador.getId())).thenReturn(Optional.of(conversa));
 
-        ChatDTO.Conversa resultado = service.iniciar(tutor.getEmail(), prestador.getId());
+        ChatDTO.Conversa resultado = service.iniciar(tutor.getEmail(), prestador.getId(), null);
 
         assertThat(resultado.id()).isEqualTo(10L);
         assertThat(resultado.com().nome()).isEqualTo("Clínica Pet Feliz");

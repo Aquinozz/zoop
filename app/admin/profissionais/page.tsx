@@ -87,6 +87,24 @@ export default function AdminProfissionaisPage() {
 
   const dados = resultado?.chave === chave ? resultado.dados : null;
 
+  /** Rótulo do botão de isenção, ou vazio quando há assinatura em andamento no Stripe (aí a mudança é por lá). */
+  function isencao(profissional: PrestadorResponseDto) {
+    if (profissional.assinaturaStatus === "ISENTO") return "Passar a cobrar";
+    if (profissional.assinaturaStatus === "PENDENTE" || profissional.assinaturaStatus === "CANCELADA") return "Isentar da mensalidade";
+    return "";
+  }
+
+  async function alternarIsencao(profissional: PrestadorResponseDto) {
+    const isentar = profissional.assinaturaStatus !== "ISENTO";
+    try {
+      await adminService.definirIsento(profissional.id, isentar);
+      notice(isentar ? `${profissional.nomePrestador} agora é isento da mensalidade.` : `${profissional.nomePrestador} passa a ser cobrado: sai da busca até assinar.`);
+      setVersao((atual) => atual + 1);
+    } catch (err) {
+      notice(errorMessage(err, "Não foi possível alterar a isenção."));
+    }
+  }
+
   async function verificar(profissional: PrestadorResponseDto) {
     const conceder = profissional.verificado === false;
     try {
@@ -125,6 +143,7 @@ export default function AdminProfissionaisPage() {
                   <small className="zoop-admin-lista__nota"><Star fill="currentColor" aria-hidden="true" /> {formatRating(profissional.avaliacaoMedia)}</small>
                 </div>
                 <div className="zoop-admin-lista__acoes">
+                  {isencao(profissional) && <button className="zoop-text-button" type="button" onClick={() => alternarIsencao(profissional)}>{isencao(profissional)}</button>}
                   <button className="zoop-text-button" type="button" onClick={() => verificar(profissional)}>{profissional.verificado === false ? "Conceder selo de verificado" : "Retirar selo de verificado"}</button>
                   <Link className="zoop-text-button" href={`/profissionais/${profissional.id}`}>Ver perfil</Link>
                 </div>

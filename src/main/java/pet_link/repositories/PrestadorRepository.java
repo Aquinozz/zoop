@@ -35,6 +35,7 @@ public interface PrestadorRepository extends JpaRepository<PrestadorModel, Long>
           and p.longitude between :lngMin and :lngMax
           and (p.assinaturaStatus is null or p.assinaturaStatus in (
                pet_link.enums.AssinaturaStatus.ISENTO, pet_link.enums.AssinaturaStatus.EM_TESTE, pet_link.enums.AssinaturaStatus.ATIVA))
+          and (p.user.ativo is null or p.user.ativo = true)
           """)
     List<PrestadorModel> findByBoundingBox(
             @Param("latMin") double latMin,
@@ -45,8 +46,10 @@ public interface PrestadorRepository extends JpaRepository<PrestadorModel, Long>
 
     @Query(value = """
         select p.* from prestador_model p
+        join users u on u.id = p.user_id
         where p.avaliacao_media is not null and p.avaliacao_media > 0
           and (p.assinatura_status is null or p.assinatura_status in ('ISENTO', 'EM_TESTE', 'ATIVA'))
+          and (u.ativo is null or u.ativo = true)
         order by p.avaliacao_media desc
         limit :limit
         """, nativeQuery = true)

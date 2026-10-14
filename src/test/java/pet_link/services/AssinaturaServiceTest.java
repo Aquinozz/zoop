@@ -36,6 +36,9 @@ class AssinaturaServiceTest {
     @Mock
     private PrestadorRepository prestadorRepository;
 
+    @Mock
+    private NotificacaoService notificacaoService;
+
     @InjectMocks
     private AssinaturaService service;
 
@@ -103,6 +106,8 @@ class AssinaturaServiceTest {
 
         assertThat(prestador.getAssinaturaStatus()).isEqualTo(AssinaturaStatus.ATIVA);
         assertThat(prestador.getAssinaturaValidaAte()).isEqualTo(depoisDoPrimeiro);
+        // Só a primeira vez mudou a situação, então só ela gera aviso.
+        verify(notificacaoService, org.mockito.Mockito.times(1)).notificar(any(), anyString(), anyString());
     }
 
     @Test
@@ -114,6 +119,7 @@ class AssinaturaServiceTest {
         eventoDe("customer.subscription.updated", new StripeGateway.Assinatura("sub_1", "cus_1", "past_due", null, 1_802_000_000L, false, 1L));
         service.processarEvento("corpo", "sig");
         assertThat(AssinaturaStatus.emDia(prestador.getAssinaturaStatus())).isFalse();
+        verify(notificacaoService).notificar(any(), org.mockito.ArgumentMatchers.contains("Não conseguimos cobrar"), org.mockito.ArgumentMatchers.eq("/profissional/assinatura"));
 
         eventoDe("customer.subscription.deleted", new StripeGateway.Assinatura("sub_1", "cus_1", "canceled", null, 1_802_000_000L, false, 1L));
         service.processarEvento("corpo", "sig");
@@ -178,5 +184,17 @@ class AssinaturaServiceTest {
     void comStripeConfigurado_cadastroProprioNasceAguardandoAssinatura() {
         assertThat(service.statusInicial()).isEqualTo(AssinaturaStatus.PENDENTE);
         assertThat(service.situacao(usuario.getEmail()).emDia()).isFalse();
+    }
+
+    @Test
+    void testePertoDoFim_avisaMesmoSemMudarASituacao() throws Exception {
+        prestador.setStripeSubscriptionId("sub_1");
+        prestador.setAssinaturaStatus(AssinaturaStatus.EM_TESTE);
+        when(prestadorRepository.findByStripeSubscriptionId("sub_1")).thenReturn(Optional.of(prestador));
+        eventoDe("customer.subscription.trial_will_end", new StripeGateway.Assinatura("sub_1", "cus_1", "trialing", 1_800_000_000L, 1_802_000_000L, false, 1L));
+
+        service.processarEvento("corpo", "sig");
+
+        verify(notificacaoService).notificar(any(), org.mockito.ArgumentMatchers.contains("período de teste termina em"), org.mockito.ArgumentMatchers.eq("/profissional/assinatura"));
     }
 }
