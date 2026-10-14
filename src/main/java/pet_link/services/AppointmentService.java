@@ -315,6 +315,11 @@ public class AppointmentService {
             throw new BadRequestException("Transição de status inválida de " + atual + " para " + novo + ".");
         }
 
+        // Sem isso o atendimento podia ser concluído (e avaliado pelo tutor) antes de acontecer.
+        if (novo == AppointmentStatus.FINALIZADO && appointment.getDataHora().isAfter(LocalDateTime.now())) {
+            throw new BadRequestException("Só é possível finalizar o atendimento a partir do horário marcado (" + quando(appointment) + ").");
+        }
+
         if (temRole(current, UserRole.ROLE_ADMIN)) {
             return;
         }

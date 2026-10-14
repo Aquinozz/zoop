@@ -314,6 +314,32 @@ class AppointmentServiceTest {
     }
 
     @Test
+    void atualizarStatus_finalizarAntesDoHorario_lancaBadRequest() {
+        AppointmentModel app = agendamento(AppointmentStatus.CONFIRMADO);
+        when(userRepository.findByEmail(prestador.getEmail())).thenReturn(Optional.of(prestador));
+        when(repository.findById(app.getId())).thenReturn(Optional.of(app));
+
+        assertThatThrownBy(() -> service.atualizarStatus(1L, "FINALIZADO", prestador.getEmail()))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("a partir do horário marcado");
+        verify(repository, never()).save(any(AppointmentModel.class));
+    }
+
+    @Test
+    void atualizarStatus_prestadorPodeFinalizarDepoisDoHorario() {
+        AppointmentModel app = agendamento(AppointmentStatus.CONFIRMADO);
+        app.setDataHora(LocalDateTime.now().minusHours(1));
+        when(userRepository.findByEmail(prestador.getEmail())).thenReturn(Optional.of(prestador));
+        when(repository.findById(app.getId())).thenReturn(Optional.of(app));
+        when(repository.save(any(AppointmentModel.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        AppointmentResponseDTO result = service.atualizarStatus(1L, "FINALIZADO", prestador.getEmail());
+
+        assertThat(result.getStatus()).isEqualTo("FINALIZADO");
+        verify(notificacaoService).notificar(eq(tutor), contains("concluiu"), eq("/tutor/historico"));
+    }
+
+    @Test
     void atualizarStatus_transicaoInvalida_lancaBadRequest() {
         AppointmentModel app = agendamento(AppointmentStatus.AGENDADO);
         Users admin = usuario(1L, "ROLE_ADMIN");
