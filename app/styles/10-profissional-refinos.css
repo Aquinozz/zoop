@@ -13,8 +13,9 @@
 .zoop-agenda-toggle { display: flex; align-items: center; gap: 6px; margin-left: auto; color: var(--zoop-muted); font-size: .76rem; cursor: pointer; }
 .zoop-agenda-toggle input { width: 15px; height: 15px; accent-color: var(--zoop-lime); }
 .zoop-split-actions .zoop-primary-button, .zoop-split-actions .zoop-danger-button { justify-content: center; }
+/* No tablet a semana inteira cabe na largura; abaixo de 700px entra a visão de um dia. */
 @media (max-width: 960px) {
-  .zoop-week-calendar__header, .zoop-week-calendar__body { min-width: 760px; }
+  .zoop-week-calendar__header, .zoop-week-calendar__body { min-width: 0; }
 }
 
 /* ===== Clientes do profissional ===== */
