@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowRight, CalendarDays, Check, ChevronLeft, ChevronRight, Clock, Mail, MapPin, MessageCircle, Phone, ShieldCheck, Star } from "lucide-react";
@@ -119,6 +119,17 @@ export default function ProfessionalProfilePage() {
       .catch(() => { if (!cancelled) setBusy([]); });
     return () => { cancelled = true; };
   }, [day, id, busyVersion]);
+
+  // No celular e no tablet o formulário fica no fim da página: o atalho fixo some quando ele aparece na tela.
+  const bookingRef = useRef<HTMLElement>(null);
+  const [bookingVisible, setBookingVisible] = useState(false);
+  useEffect(() => {
+    const card = bookingRef.current;
+    if (!card || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => setBookingVisible(entry.isIntersecting), { threshold: 0.1 });
+    observer.observe(card);
+    return () => observer.disconnect();
+  }, [prestador, loading]);
 
 
   const calendar = useMemo(() => {
@@ -295,7 +306,7 @@ export default function ProfessionalProfilePage() {
             )}
           </section>
 
-          <aside className="zoop-panel zoop-booking-card zoop-reveal">
+          <aside className="zoop-panel zoop-booking-card zoop-reveal" ref={bookingRef}>
             <div className="zoop-panel__heading"><h2>Agendar atendimento</h2><CalendarDays /></div>
             {prestador.disponivel === false ? (
               <p className="zoop-indisponivel">Este profissional não está recebendo agendamentos no momento.</p>
@@ -371,6 +382,17 @@ export default function ProfessionalProfilePage() {
             )}
           </aside>
         </div>
+        {prestador.disponivel !== false && (!isAuthenticated || isTutor) && (
+          <button
+            className={`zoop-primary-button zoop-booking-jump ${bookingVisible ? "is-hidden" : ""}`}
+            type="button"
+            aria-hidden={bookingVisible}
+            tabIndex={bookingVisible ? -1 : 0}
+            onClick={() => bookingRef.current?.scrollIntoView({ block: "start" })}
+          >
+            <CalendarDays /> Agendar atendimento
+          </button>
+        )}
       </div>
 
       {confirmed && (

@@ -46,3 +46,24 @@
 .zoop-info-box p { margin: 0 !important; color: var(--zoop-muted); font-size: .78rem; line-height: 1.55; }
 .zoop-info-box a { color: var(--zoop-lime-ink); font-weight: 700; }
 .zoop-booking-calendar + .zoop-booking-hint { margin-top: -7px; }
+
+/* Atalho fixo para o agendamento no celular e no tablet, onde o formulário fica no fim do perfil. */
+.zoop-booking-jump { display: none; }
+@media (max-width: 960px) {
+  .zoop-booking-jump {
+    position: fixed;
+    z-index: 40;
+    right: 0;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    left: 0;
+    width: min(460px, calc(100% - 32px));
+    min-height: 50px;
+    display: flex;
+    justify-content: center;
+    margin-inline: auto;
+    transition: opacity 200ms ease, transform 200ms ease;
+  }
+  .zoop-booking-jump.is-hidden { opacity: 0; transform: translateY(12px); pointer-events: none; }
+  .zoop-booking-card { scroll-margin-top: 96px; }
+  .zoop-profile-page { padding-bottom: 90px; }
+}
