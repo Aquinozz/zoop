@@ -55,3 +55,12 @@ span.zoop-status--neutral { color: var(--zoop-neutral-ink); }
   .zoop-history-record > .zoop-icon-badge { display: none; }
   .zoop-history-record__body > button { flex-wrap: wrap; }
 }
+
+/* Meus agendamentos no celular: a coluna pode encolher (antes as abas esticavam a página e os cartões ficavam
+   cortados à direita) e as três abas cabem na largura sem precisar arrastar. */
+@media (max-width: 960px) {
+  .zoop-appointments-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 480px) {
+  .zoop-appointments-layout .zoop-tabs button { flex: 1 0 auto; padding-inline: 12px; }
+}
