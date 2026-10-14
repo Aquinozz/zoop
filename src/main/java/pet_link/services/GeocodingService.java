@@ -18,6 +18,11 @@ public class GeocodingService {
 
     public GeocodingService() {
         this.restTemplate = new RestTemplate();
+        // O Nominatim recusa (403) clientes sem identificação, como o User-Agent padrão do Java.
+        this.restTemplate.getInterceptors().add((request, body, execution) -> {
+            request.getHeaders().set("User-Agent", "Zoop/1.0 (+https://github.com/Aquinozz/zoop)");
+            return execution.execute(request, body);
+        });
     }
 
     public Optional<double[]> geocode(String cidade, String bairro) {
@@ -25,7 +30,8 @@ public class GeocodingService {
             String query = (bairro != null ? bairro + ", " : "") + cidade + ", Brasil";
             String url = String.format(NOMINATIM_URL, java.net.URLEncoder.encode(query, "UTF-8"));
 
-            NominatimResponse[] results = restTemplate.getForObject(url, NominatimResponse[].class);
+            // URI pronta: passar a String faria o RestTemplate codificar o endereço uma segunda vez.
+            NominatimResponse[] results = restTemplate.getForObject(java.net.URI.create(url), NominatimResponse[].class);
 
             if (results != null && results.length > 0) {
                 double lat = Double.parseDouble(results[0].lat);
