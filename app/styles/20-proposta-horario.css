@@ -17,3 +17,11 @@
 @media (max-width: 1220px) {
   .zoop-appointment-detail > .zoop-proposta, .zoop-appointment-detail > .zoop-propor { grid-column: 1 / -1; }
 }
+
+/* "Finalizar" antes do horário do atendimento: botão cinza com o aviso de quando libera. */
+.zoop-split-actions .zoop-primary-button:disabled { color: var(--zoop-muted); background: var(--zoop-neutral-bg); border-color: var(--zoop-neutral-border); box-shadow: none; opacity: 1; }
+.zoop-split-actions .zoop-primary-button:disabled::before { display: none; }
+.zoop-appointment-detail > .zoop-finalizar-hint { margin: 8px 0 0; }
+@media (max-width: 1220px) {
+  .zoop-appointment-detail > .zoop-finalizar-hint { grid-column: 1 / -1; }
+}

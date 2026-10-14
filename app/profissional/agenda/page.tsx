@@ -57,6 +57,13 @@ export default function ProfessionalAgenda() {
   const [pending, setPending] = useState<{ item: AgendamentoResponseDto; status: AppointmentStatus; label: string; message: string } | null>(null);
   const [proposing, setProposing] = useState<AgendamentoResponseDto | null>(null);
   const [busy, setBusy] = useState(false);
+  // Relógio da tela (atualiza a cada 30 s): o "Finalizar" só libera quando chega o horário do atendimento, igual ao backend.
+  const [agora, setAgora] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setAgora(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const antesDoHorario = (item: AgendamentoResponseDto) => parseBackendDate(item.dataHora).getTime() > agora;
 
   const load = useCallback(() => {
     // Só a semana exibida é pedida ao servidor.
@@ -260,19 +267,27 @@ export default function ProfessionalAgenda() {
               <button className="zoop-text-button zoop-agenda-conversar" type="button" onClick={() => conversarCom(selected.tutor.id)}><MessageCircle /> Conversar com {selected.tutor.nome}</button>
               {actionsFor[selected.status].length > 0 ? (
                 <div className="zoop-split-actions">
-                  {actionsFor[selected.status].map((action) => (
-                    <button
-                      className={action.status === "CANCELADO" ? "zoop-danger-button" : "zoop-primary-button"}
-                      type="button"
-                      onClick={() => setPending({ item: selected, ...action })}
-                      key={action.status}
-                    >
-                      {action.status === "CANCELADO" ? <X /> : action.status === "FINALIZADO" ? <CheckCheck /> : <Check />} {action.label}
-                    </button>
-                  ))}
+                  {actionsFor[selected.status].map((action) => {
+                    const cedo = action.status === "FINALIZADO" && antesDoHorario(selected);
+                    return (
+                      <button
+                        className={action.status === "CANCELADO" ? "zoop-danger-button" : "zoop-primary-button"}
+                        type="button"
+                        onClick={() => setPending({ item: selected, ...action })}
+                        disabled={cedo}
+                        aria-describedby={cedo ? "finalizar-hint" : undefined}
+                        key={action.status}
+                      >
+                        {action.status === "CANCELADO" ? <X /> : action.status === "FINALIZADO" ? <CheckCheck /> : <Check />} {action.label}
+                      </button>
+                    );
+                  })}
                 </div>
               ) : (
                 <p className="zoop-booking-hint">{selected.status === "FINALIZADO" ? "Atendimento concluído. O tutor já pode avaliá-lo." : "Este atendimento foi cancelado."}</p>
+              )}
+              {selected.status === "CONFIRMADO" && antesDoHorario(selected) && (
+                <p className="zoop-booking-hint zoop-finalizar-hint" id="finalizar-hint">Finalizar fica disponível a partir de {formatDateTime(selected.dataHora)}.</p>
               )}
               {emAberto(selected) && (
                 <button className="zoop-secondary-button zoop-propor" type="button" onClick={() => setProposing(selected)}>
