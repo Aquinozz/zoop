@@ -78,6 +78,11 @@
 .zoop-requests article > div:last-child button:last-child { color: #a73737; background: var(--zoop-danger-bg); }
 .zoop-requests article > div:last-child button:hover { transform: scale(1.08); }
 .zoop-requests article > div:last-child button svg { width: 16px; height: 16px; }
+/* No toque (celular e tablet) os botões de aceitar e recusar ficam com área de 44 px. */
+@media (max-width: 960px) {
+  .zoop-requests article > div:last-child { gap: 8px; }
+  .zoop-requests article > div:last-child button { width: 44px; height: 44px; }
+}
 .zoop-requests__empty { min-height: 120px; display: grid; place-items: center; align-content: center; gap: 8px; color: var(--zoop-muted); text-align: center; }
 .zoop-requests__empty svg { width: 35px; height: 35px; color: var(--zoop-lime); }
 

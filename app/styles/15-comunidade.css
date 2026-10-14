@@ -51,6 +51,10 @@
 .zoop-post__acoes button:hover { background: var(--zoop-surface-tint); }
 .zoop-post__acoes button.is-active { color: var(--zoop-lime-ink); background: var(--zoop-lime-soft); }
 .zoop-post__acoes svg { width: 16px; height: 16px; }
+/* No toque as reações e ações da publicação ficam com 44 px de altura. */
+@media (max-width: 960px) {
+  .zoop-post__acoes button { min-height: 44px; }
+}
 
 .zoop-post__comentarios { display: grid; gap: 12px; padding-top: 12px; border-top: 1px solid var(--zoop-border-soft); }
 .zoop-post__comentarios article { display: grid; gap: 6px; }
