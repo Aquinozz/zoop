@@ -3,10 +3,10 @@
 import { Fragment, Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Ban, ChevronLeft, ImagePlus, MessageCircle, Send, X } from "lucide-react";
+import { Ban, ChevronLeft, Flag, ImagePlus, MessageCircle, Send, X } from "lucide-react";
 
 import { useZoopNotice } from "@/components/zoop/app-shell";
-import { FotoPrivada, papelDe, perfilHref } from "@/components/zoop/comunidade";
+import { DenunciaModal, FotoPrivada, papelDe, perfilHref } from "@/components/zoop/comunidade";
 import { EmptyState, ErrorState, LoadingState, PageIntro, PersonAvatar } from "@/components/zoop/ui";
 import { useAuth } from "@/lib/auth";
 import { reduzirImagem } from "@/lib/imagem";
@@ -32,6 +32,7 @@ function Conversa({ conversa, onAtividade }: { conversa: ChatConversa; onAtivida
   const [texto, setTexto] = useState("");
   const [foto, setFoto] = useState<File | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const [denunciando, setDenunciando] = useState(false);
   const ultimoId = useRef<number | undefined>(undefined);
   const lista = useRef<HTMLDivElement>(null);
 
@@ -116,7 +117,9 @@ function Conversa({ conversa, onAtividade }: { conversa: ChatConversa; onAtivida
         {(!conversa.bloqueada || conversa.bloqueadaPorMim) && (
           <button className="zoop-text-button zoop-chat__bloquear" type="button" onClick={alternarBloqueio}><Ban /> {conversa.bloqueada ? "Desbloquear" : "Bloquear"}</button>
         )}
+        <button className="zoop-text-button zoop-chat__bloquear" type="button" onClick={() => setDenunciando(true)}><Flag /> Denunciar</button>
       </header>
+      {denunciando && <DenunciaModal alvo={{ conversaId: conversa.id }} onClose={() => setDenunciando(false)} />}
 
       <div className="zoop-chat__mensagens" ref={lista} role="log" aria-live="polite">
         {mensagens === null ? (

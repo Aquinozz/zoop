@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import pet_link.dtos.AdminDTO;
 import pet_link.dtos.AtualizarPrestadorDto;
 import pet_link.dtos.LocalDTO;
 import pet_link.dtos.PaginaDTO;
@@ -158,11 +159,34 @@ public class PrestadorService {
         Users usuario = userRepository.findByEmail(email)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado."));
 
-        PrestadorModel prestador = usuario.getPrestador();
-        if (prestador == null) {
+        if (usuario.getPrestador() == null) {
             throw new BadRequestException("Usuário não possui perfil de prestador.");
         }
+        PrestadorResponseDTO resposta = atualizar(usuario, dto);
+        log.info("Perfil do prestador {} atualizado com sucesso", email);
+        return resposta;
+    }
 
+    /** O admin corrige nome, tipo e dados de contato e local; a agenda continua sendo do próprio profissional. */
+    @Transactional
+    public PrestadorResponseDTO atualizarPorAdmin(Long usuarioId, AdminDTO.EditarProfissional dto) {
+        Users usuario = userRepository.findById(usuarioId)
+                .filter(user -> user.getPrestador() != null)
+                .orElseThrow(() -> new ResourceNotFoundException("Profissional não encontrado."));
+        usuario.setNome(dto.nome().trim());
+        usuario.getPrestador().setNome(dto.nome().trim());
+        usuario.getPrestador().setType(dto.type());
+        AtualizarPrestadorDto dados = new AtualizarPrestadorDto();
+        dados.setTelefone(dto.telefone());
+        dados.setDescricao(dto.descricao());
+        dados.setCidade(dto.cidade());
+        dados.setBairro(dto.bairro());
+        dados.setServicos(dto.servicos());
+        return atualizar(usuario, dados);
+    }
+
+    private PrestadorResponseDTO atualizar(Users usuario, AtualizarPrestadorDto dto) {
+        PrestadorModel prestador = usuario.getPrestador();
         if (dto.getTelefone() != null) prestador.setTelefone(dto.getTelefone());
         if (dto.getDescricao() != null) prestador.setDescricao(dto.getDescricao());
         if (dto.getCidade() != null) prestador.setCidade(dto.getCidade());
@@ -187,7 +211,6 @@ public class PrestadorService {
         geocodePrestador(prestador, cidade, bairro, dto.getLatitude(), dto.getLongitude());
 
         prestadorRepository.save(prestador);
-        log.info("Perfil do prestador {} atualizado com sucesso", email);
         return new PrestadorResponseDTO(usuario).comDisponibilidade(prestador);
     }
 

@@ -41,6 +41,7 @@ public class AdminService {
     private final PrestadorRepository prestadorRepository;
     private final PasswordEncoder passwordEncoder;
     private final NotificacaoService notificacaoService;
+    private final PrestadorService prestadorService;
 
     @Transactional(readOnly = true)
     public AdminDTO.Resumo resumo() {
@@ -120,6 +121,14 @@ public class AdminService {
         if (!alvo.getEmail().equals(emailDoAdmin)) {
             notificacaoService.notificar(alvo, "Sua senha foi redefinida pela equipe Zoop. Se não foi você quem pediu, fale com a equipe.", "/comunidade/perfil/me");
         }
+    }
+
+    @Transactional
+    public PrestadorResponseDTO editarProfissional(Long usuarioId, AdminDTO.EditarProfissional dto) {
+        PrestadorResponseDTO atualizado = prestadorService.atualizarPorAdmin(usuarioId, dto);
+        notificacaoService.notificar(userRepository.getReferenceById(usuarioId),
+                "A equipe Zoop atualizou os dados do seu perfil profissional.", "/profissional/servicos");
+        return atualizado;
     }
 
     /** Usuários por nome ou e-mail, em ordem alfabética. */

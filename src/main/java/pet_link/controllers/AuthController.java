@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -24,6 +25,8 @@ import pet_link.services.PrestadorService;
 import pet_link.repositories.UserRepository;
 import pet_link.services.AuthenticationService;
 
+import java.util.Map;
+
 @Slf4j
 @RestController
 @Tag(name = "Authentication", description = "Operações relacionadas a controle de acesso, login e registros de novos usuários")
@@ -34,6 +37,15 @@ public class AuthController {
     private final AuthenticationService authenticationService;
     private final UserRepository userRepository;
     private final PrestadorService prestadorService;
+
+    @Value("${app.contato-email}")
+    private String contatoEmail;
+
+    @GetMapping("/contato")
+    @Operation(summary = "E-mail da equipe, mostrado em \"Esqueceu a senha?\"")
+    public Map<String, String> contato() {
+        return Map.of("email", contatoEmail);
+    }
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)

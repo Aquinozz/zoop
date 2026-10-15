@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Eye, EyeOff, LockKeyhole, Mail, PawPrint, ShieldCheck } from "lucide-react";
@@ -24,6 +24,11 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [contato, setContato] = useState("");
+
+  useEffect(() => {
+    authService.contato().then(setContato).catch(() => undefined);
+  }, []);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -67,7 +72,7 @@ export default function LoginPage() {
           <label className="zoop-auth-field"><span>Senha</span><div><LockKeyhole /><input name="senha" type={showPassword ? "text" : "password"} value={senha} onChange={(event) => setSenha(event.target.value)} autoComplete="current-password" required /><button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}>{showPassword ? <EyeOff /> : <Eye />}</button></div></label>
           {error && <p className="zoop-auth-error" role="alert">{error}</p>}
           <button className={`zoop-primary-button zoop-login-submit ${loading ? "is-loading" : ""}`} type="submit" disabled={loading}><span>{loading ? "Entrando..." : "Entrar"}</span><i /></button>
-          <p className="zoop-auth-nota">Esqueceu a senha? Fale com a equipe Zoop para receber uma nova.</p>
+          <p className="zoop-auth-nota">Esqueceu a senha? Fale com a equipe Zoop{contato && <> pelo e-mail <a href={`mailto:${contato}?subject=${encodeURIComponent("Esqueci minha senha")}`}>{contato}</a></>} para receber uma nova.</p>
           <div className="zoop-login-divider"><span>ou</span></div>
           <p className="zoop-create-account">Ainda não tenho conta <Link href="/cadastro">Criar conta</Link></p>
           <div className="zoop-test-accounts">

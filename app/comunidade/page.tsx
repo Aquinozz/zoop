@@ -1,16 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { Flag, ImagePlus, Search, Send, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Flag, ImagePlus, MessageCircle, Search, Send, X } from "lucide-react";
 
 import { useZoopNotice } from "@/components/zoop/app-shell";
 import { Autor, FotoPrivada, ListaDePosts, MAX_MOTIVO, MAX_TEXTO_POST, tiposDePost } from "@/components/zoop/comunidade";
 import { EmptyState, ErrorState, LoadingState, PageIntro, StatusPill } from "@/components/zoop/ui";
 import { useAuth } from "@/lib/auth";
-import { errorMessage } from "@/lib/format";
+import { errorMessage, formatShortDate, formatTime } from "@/lib/format";
 import { reduzirImagem } from "@/lib/imagem";
 import { comunidadeService, petService } from "@/lib/services";
-import type { ComunidadeDenuncia, DecisaoModeracao, PetResponseDto, PostTipo } from "@/lib/types";
+import type { ComunidadeDenuncia, DecisaoModeracao, MensagemDenunciada, PetResponseDto, PostTipo } from "@/lib/types";
 
 const MAX_FOTOS = 4;
 const MAX_FOTO_BYTES = 5 * 1024 * 1024;
@@ -125,12 +125,39 @@ function Compositor({ onPublicado }: { onPublicado: () => void }) {
   );
 }
 
+/** Mensagens da conversa denunciada; só carregam quando o admin pede, e só enquanto a denúncia está pendente. */
+function ConversaDenunciada({ denunciaId }: { denunciaId: number }) {
+  const [mensagens, setMensagens] = useState<MensagemDenunciada[] | null>(null);
+  const [erro, setErro] = useState(false);
+  const carregarFoto = useCallback((arquivo: string) => comunidadeService.midiaDenunciada(denunciaId, arquivo), [denunciaId]);
+
+  useEffect(() => {
+    comunidadeService.mensagensDenunciadas(denunciaId).then(setMensagens).catch(() => setErro(true));
+  }, [denunciaId]);
+
+  if (erro) return <p className="zoop-auth-error" role="alert">Não foi possível carregar a conversa.</p>;
+  if (!mensagens) return <LoadingState label="Carregando conversa..." />;
+  if (!mensagens.length) return <p className="zoop-booking-hint">A conversa não tem mensagens.</p>;
+  return (
+    <ol className="zoop-denuncia__conversa">
+      {mensagens.map((mensagem) => (
+        <li key={mensagem.id}>
+          <small><strong>{mensagem.autor}</strong> · {formatShortDate(mensagem.criadaEm)} {formatTime(mensagem.criadaEm)}</small>
+          {mensagem.foto && <FotoPrivada arquivo={mensagem.foto} alt={`Foto enviada por ${mensagem.autor}`} carregar={carregarFoto} />}
+          {mensagem.texto && <p>{mensagem.texto}</p>}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 function FilaDeDenuncias() {
   const notice = useZoopNotice();
   const [fila, setFila] = useState<ComunidadeDenuncia[] | null>(null);
   const [erro, setErro] = useState(false);
   const [motivos, setMotivos] = useState<Record<number, string>>({});
   const [versao, setVersao] = useState(0);
+  const [abertas, setAbertas] = useState<number[]>([]);
 
   useEffect(() => {
     let cancelado = false;
@@ -150,7 +177,7 @@ function FilaDeDenuncias() {
     }
     try {
       await comunidadeService.decidir(denuncia.id, decisao, motivo || undefined);
-      notice(decisao === "MANTER" ? "Conteúdo mantido." : decisao === "OCULTAR" ? "Conteúdo ocultado." : "Conteúdo removido.");
+      notice(decisao === "MANTER" ? (denuncia.conversaId ? "Denúncia arquivada." : "Conteúdo mantido.") : denuncia.conversaId ? "Conversa bloqueada." : decisao === "OCULTAR" ? "Conteúdo ocultado." : "Conteúdo removido.");
       setVersao((atual) => atual + 1);
     } catch (err) {
       notice(errorMessage(err, "Não foi possível registrar a decisão."));
@@ -167,9 +194,13 @@ function FilaDeDenuncias() {
         <article className="zoop-panel zoop-post zoop-denuncia" key={denuncia.id}>
           <header>
             <Autor autor={denuncia.autor} quando={denuncia.criadaEm} />
-            <StatusPill tone="warning">{denuncia.comentarioId ? "Comentário" : "Publicação"}</StatusPill>
+            <StatusPill tone="warning">{denuncia.conversaId ? "Conversa" : denuncia.comentarioId ? "Comentário" : "Publicação"}</StatusPill>
           </header>
-          <p className="zoop-post__texto">{denuncia.texto}</p>
+          {denuncia.conversaId ? (
+            abertas.includes(denuncia.id)
+              ? <ConversaDenunciada denunciaId={denuncia.id} />
+              : <button className="zoop-secondary-button zoop-denuncia__ver" type="button" onClick={() => setAbertas([...abertas, denuncia.id])}><MessageCircle /> Ver conversa</button>
+          ) : <p className="zoop-post__texto">{denuncia.texto}</p>}
           {denuncia.fotos.length > 0 && (
             <div className={`zoop-post__fotos zoop-post__fotos--${denuncia.fotos.length}`}>
               {denuncia.fotos.map((arquivo, index) => <FotoPrivada key={arquivo} arquivo={arquivo} alt={`Foto ${index + 1} do conteúdo denunciado`} />)}
@@ -181,9 +212,18 @@ function FilaDeDenuncias() {
             <input value={motivos[denuncia.id] ?? ""} onChange={(event) => setMotivos({ ...motivos, [denuncia.id]: event.target.value })} maxLength={MAX_MOTIVO} placeholder="Obrigatório para ocultar ou remover" />
           </label>
           <div className="zoop-denuncia__acoes">
-            <button className="zoop-secondary-button" type="button" onClick={() => decidir(denuncia, "MANTER")}>Manter</button>
-            <button className="zoop-secondary-button" type="button" onClick={() => decidir(denuncia, "OCULTAR")}>Ocultar</button>
-            <button className="zoop-danger-button" type="button" onClick={() => decidir(denuncia, "REMOVER")}>Remover</button>
+            {denuncia.conversaId ? (
+              <>
+                <button className="zoop-secondary-button" type="button" onClick={() => decidir(denuncia, "MANTER")}>Arquivar denúncia</button>
+                <button className="zoop-danger-button" type="button" onClick={() => decidir(denuncia, "REMOVER")}>Bloquear conversa</button>
+              </>
+            ) : (
+              <>
+                <button className="zoop-secondary-button" type="button" onClick={() => decidir(denuncia, "MANTER")}>Manter</button>
+                <button className="zoop-secondary-button" type="button" onClick={() => decidir(denuncia, "OCULTAR")}>Ocultar</button>
+                <button className="zoop-danger-button" type="button" onClick={() => decidir(denuncia, "REMOVER")}>Remover</button>
+              </>
+            )}
           </div>
         </article>
       ))}

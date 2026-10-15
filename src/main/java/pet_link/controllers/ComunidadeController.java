@@ -162,6 +162,28 @@ public class ComunidadeController {
         service.decidir(principal.getUsername(), id, dto.decisao(), dto.motivo());
     }
 
+    @GetMapping("/pets/{id}/fotos")
+    @Operation(summary = "Fotos das publicações em que o pet foi marcado")
+    public List<String> fotosDoPet(@PathVariable Long id, @AuthenticationPrincipal UserDetails principal) {
+        return service.fotosDoPet(principal.getUsername(), id);
+    }
+
+    @GetMapping("/moderacao/denuncias/{id}/mensagens")
+    @Operation(summary = "Mensagens de uma conversa denunciada (admin)", description = "Só enquanto a denúncia está pendente.")
+    public List<ComunidadeDTO.MensagemDenunciada> mensagensDenunciadas(@PathVariable Long id) {
+        return service.mensagensDenunciadas(id);
+    }
+
+    @GetMapping("/moderacao/denuncias/{id}/midia/{arquivo}")
+    @Operation(summary = "Foto de uma mensagem da conversa denunciada (admin)")
+    public ResponseEntity<byte[]> midiaDenunciada(@PathVariable Long id, @PathVariable String arquivo) {
+        ArquivoModel foto = service.midiaDenunciada(id, arquivo);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(foto.getContentType()))
+                .cacheControl(CacheControl.noStore())
+                .body(foto.getConteudo());
+    }
+
     @GetMapping("/midia/{arquivo}")
     @Operation(summary = "Foto de uma publicação; exige login, ao contrário de /uploads")
     public ResponseEntity<byte[]> midia(@PathVariable String arquivo) {

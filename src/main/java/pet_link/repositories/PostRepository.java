@@ -9,6 +9,8 @@ import pet_link.enums.ConteudoStatus;
 import pet_link.enums.PostTipo;
 import pet_link.models.PostModel;
 
+import java.util.List;
+
 public interface PostRepository extends JpaRepository<PostModel, Long> {
 
     Page<PostModel> findByStatus(ConteudoStatus status, Pageable pageable);
@@ -16,6 +18,8 @@ public interface PostRepository extends JpaRepository<PostModel, Long> {
     long countByStatus(ConteudoStatus status);
 
     Page<PostModel> findByStatusAndTipo(ConteudoStatus status, PostTipo tipo, Pageable pageable);
+
+    List<PostModel> findTop60ByPet_IdAndStatusOrderByCriadoEmDesc(Long petId, ConteudoStatus status);
 
     Page<PostModel> findByAutor_IdAndStatus(Long autorId, ConteudoStatus status, Pageable pageable);
 

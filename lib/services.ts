@@ -24,6 +24,8 @@ import type {
   ChatMensagem,
   ComunidadeComentario,
   ComunidadeDenuncia,
+  EditarProfissionalDto,
+  MensagemDenunciada,
   ComunidadePerfil,
   ComunidadePost,
   DecisaoModeracao,
@@ -41,6 +43,8 @@ export const authService = {
   /** Cadastro feito pelo próprio profissional; com a cobrança ligada, a conta nasce aguardando a assinatura. */
   registerProfissional: (data: NovoPrestadorDto) => api.post("/auth/register-profissional", data).then((r) => r.data),
   me: () => api.get<MeResponse>("/auth/me").then((r) => r.data),
+  /** E-mail da equipe, para quem esqueceu a senha. */
+  contato: () => api.get<{ email: string }>("/auth/contato").then((r) => r.data.email),
 };
 
 export const usuarioService = {
@@ -202,11 +206,18 @@ export const comunidadeService = {
   /** `null` retira a reação. */
   reagir: (postId: number, tipo: ReacaoTipo | null) =>
     (tipo ? api.put(`/comunidade/posts/${postId}/reacao`, { tipo }) : api.delete(`/comunidade/posts/${postId}/reacao`)).then((r) => r.data),
-  denunciar: (alvo: { postId?: number; comentarioId?: number }, motivo: string) =>
+  denunciar: (alvo: { postId?: number; comentarioId?: number; conversaId?: number }, motivo: string) =>
     api.post("/comunidade/denuncias", { ...alvo, motivo }).then((r) => r.data),
   denuncias: () => api.get<ComunidadeDenuncia[]>("/comunidade/moderacao/denuncias").then((r) => r.data),
   decidir: (id: number, decisao: DecisaoModeracao, motivo?: string) =>
     api.post(`/comunidade/moderacao/denuncias/${id}/decisao`, { decisao, motivo }).then((r) => r.data),
+  /** Conversa denunciada: o admin só a lê enquanto a denúncia está pendente. */
+  mensagensDenunciadas: (denunciaId: number) =>
+    api.get<MensagemDenunciada[]>(`/comunidade/moderacao/denuncias/${denunciaId}/mensagens`).then((r) => r.data),
+  midiaDenunciada: (denunciaId: number, arquivo: string) =>
+    api.get<Blob>(`/comunidade/moderacao/denuncias/${denunciaId}/midia/${arquivo}`, { responseType: "blob" }).then((r) => r.data),
+  /** Fotos das publicações em que o pet foi marcado. */
+  fotosDoPet: (petId: number) => api.get<string[]>(`/comunidade/pets/${petId}/fotos`).then((r) => r.data),
   /** As fotos exigem o token, então não podem ser usadas direto em `<img src>`. */
   midia: (arquivo: string) =>
     api.get<Blob>(`/comunidade/midia/${arquivo}`, { responseType: "blob" }).then((r) => r.data),
@@ -246,6 +257,8 @@ export const adminService = {
   /** Todos os profissionais, inclusive os que não estão com a mensalidade em dia. */
   profissionais: (params: { q?: string; page?: number }) =>
     api.get<Pagina<PrestadorResponseDto>>("/admin/profissionais", { params }).then((r) => r.data),
+  editarProfissional: (id: number, data: EditarProfissionalDto) =>
+    api.put<PrestadorResponseDto>(`/admin/profissionais/${id}`, data).then((r) => r.data),
   definirVerificado: (id: number, valor: boolean) =>
     api.put(`/admin/profissionais/${id}/verificado`, null, { params: { valor } }).then((r) => r.data),
   /** O profissional entra com o e-mail e a senha definidos aqui. */

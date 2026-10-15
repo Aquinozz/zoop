@@ -107,3 +107,17 @@
 .zoop-post__edicao > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .zoop-post__edicao small { flex: 1 1 auto; color: var(--zoop-muted); font-size: var(--zoop-text-xs); }
 .zoop-post__edicao button { min-height: 38px; }
+
+/* Conversa denunciada, como o moderador a lê */
+.zoop-denuncia__ver { justify-self: start; }
+.zoop-denuncia__conversa { display: grid; gap: 10px; max-height: 360px; margin: 0; padding: 12px; overflow-y: auto; list-style: none; background: var(--zoop-surface-tint); border-radius: var(--zoop-radius-md); }
+.zoop-denuncia__conversa li { display: grid; gap: 4px; }
+.zoop-denuncia__conversa small { color: var(--zoop-muted); font-size: var(--zoop-text-xs); }
+.zoop-denuncia__conversa p { margin: 0; color: var(--zoop-ink); font-size: .88rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.zoop-denuncia__conversa img { display: block; max-width: 220px; border-radius: var(--zoop-radius-md); }
+
+/* Galeria de fotos de um pet */
+.zoop-perfil-pets li > button { display: grid; justify-items: center; gap: 4px; padding: 6px; color: inherit; font: inherit; background: none; border: 0; border-radius: var(--zoop-radius-md); cursor: pointer; }
+.zoop-perfil-pets li > button:hover { background: var(--zoop-surface-tint); }
+.zoop-galeria { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin: 0 0 18px; padding: 0; list-style: none; }
+.zoop-galeria img, .zoop-galeria .zoop-post__foto-vazia { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: var(--zoop-surface-tint); border-radius: var(--zoop-radius-md); }

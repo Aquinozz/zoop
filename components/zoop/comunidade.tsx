@@ -22,7 +22,7 @@ const reacoes: { tipo: ReacaoTipo; label: string; icon: typeof ThumbsUp }[] = [
   { tipo: "PARABENS", label: "Parabéns", icon: PartyPopper },
 ];
 
-type Alvo = { postId?: number; comentarioId?: number };
+type Alvo = { postId?: number; comentarioId?: number; conversaId?: number };
 
 /** Profissionais abrem o perfil público de atendimento; os demais, o perfil da comunidade. */
 export function perfilHref(autor: ComunidadeAutor) {
@@ -240,7 +240,7 @@ function PostCard({ post, isAdmin, onChange, onRemovido, onDenunciar }: { post: 
   );
 }
 
-function DenunciaModal({ alvo, onClose }: { alvo: Alvo; onClose: () => void }) {
+export function DenunciaModal({ alvo, onClose }: { alvo: Alvo; onClose: () => void }) {
   const notice = useZoopNotice();
   const [motivo, setMotivo] = useState("");
 
@@ -259,13 +259,13 @@ function DenunciaModal({ alvo, onClose }: { alvo: Alvo; onClose: () => void }) {
   return (
     <Modal onClose={onClose} labelledBy="denuncia-title">
       <span className="zoop-eyebrow">Denunciar</span>
-      <h2 id="denuncia-title">O que há de errado com {alvo.comentarioId ? "este comentário" : "esta publicação"}?</h2>
+      <h2 id="denuncia-title">O que há de errado com {alvo.conversaId ? "esta conversa" : alvo.comentarioId ? "este comentário" : "esta publicação"}?</h2>
       <form className="zoop-form-grid" onSubmit={enviar}>
         <label className="is-wide">
           <span>Motivo ({motivo.length}/{MAX_MOTIVO} caracteres)</span>
           <textarea value={motivo} onChange={(event) => setMotivo(event.target.value)} maxLength={MAX_MOTIVO} rows={3} placeholder="Ex.: propaganda, ofensa, dados pessoais de alguém" required />
         </label>
-        <p className="zoop-booking-hint is-wide">O autor não fica sabendo quem denunciou.</p>
+        <p className="zoop-booking-hint is-wide">{alvo.conversaId ? "Para analisar, a equipe Zoop vai ler as mensagens desta conversa. A outra pessoa não é avisada da denúncia." : "O autor não fica sabendo quem denunciou."}</p>
         <div className="zoop-modal-actions is-wide">
           <button className="zoop-secondary-button" type="button" onClick={onClose}>Voltar</button>
           <button className="zoop-primary-button" type="submit" disabled={!motivo.trim()}>Enviar denúncia</button>

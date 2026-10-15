@@ -68,13 +68,20 @@ public final class ComunidadeDTO {
     public record Reacao(@NotNull ReacaoTipo tipo) {
     }
 
-    /** Informe `postId` ou `comentarioId`. */
-    public record NovaDenuncia(Long postId, Long comentarioId, @NotBlank @Size(max = 500) String motivo) {
+    /** Informe só um: `postId`, `comentarioId` ou `conversaId`. */
+    public record NovaDenuncia(Long postId, Long comentarioId, Long conversaId, @NotBlank @Size(max = 500) String motivo) {
     }
 
-    /** Item da fila de moderação: o conteúdo denunciado e quem o escreveu. */
+    /**
+     * Item da fila de moderação: o conteúdo denunciado e quem o escreveu.
+     * Numa conversa, `autor` é a pessoa denunciada e `texto` a prévia; as mensagens vêm de /moderacao/denuncias/{id}/mensagens.
+     */
     public record Denuncia(Long id, String motivo, LocalDateTime criadaEm, String denunciante,
-                           Long postId, Long comentarioId, String texto, List<String> fotos, Autor autor) {
+                           Long postId, Long comentarioId, Long conversaId, String texto, List<String> fotos, Autor autor) {
+    }
+
+    /** Mensagem de uma conversa denunciada, como o moderador a vê. */
+    public record MensagemDenunciada(Long id, String autor, String texto, String foto, LocalDateTime criadaEm) {
     }
 
     public record Decisao(@NotNull DecisaoModeracao decisao, @Size(max = 500) String motivo) {

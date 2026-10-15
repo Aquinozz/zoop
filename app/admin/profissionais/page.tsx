@@ -8,7 +8,7 @@ import { useZoopNotice } from "@/components/zoop/app-shell";
 import { EmptyState, ErrorState, LoadingState, Modal, PageIntro, PersonAvatar, StatusPill } from "@/components/zoop/ui";
 import { errorMessage, formatPrestadorType, formatRating, initialsOf, placeOf, prestadorTypeLabels } from "@/lib/format";
 import { adminService } from "@/lib/services";
-import type { AssinaturaStatus, NovoPrestadorDto, Pagina, PrestadorResponseDto, TipoPrestador } from "@/lib/types";
+import type { AssinaturaStatus, EditarProfissionalDto, NovoPrestadorDto, Pagina, PrestadorResponseDto, TipoPrestador } from "@/lib/types";
 
 const assinaturas: Record<AssinaturaStatus, { rotulo: string; tom: "success" | "warning" | "info" | "neutral" }> = {
   ISENTO: { rotulo: "Isento", tom: "neutral" },
@@ -64,6 +64,50 @@ function NovoProfissional({ onClose, onCriado }: { onClose: () => void; onCriado
   );
 }
 
+function EditarProfissional({ profissional, onClose, onSalvo }: { profissional: PrestadorResponseDto; onClose: () => void; onSalvo: (profissional: PrestadorResponseDto) => void }) {
+  const [form, setForm] = useState<EditarProfissionalDto>({
+    nome: profissional.nomePrestador, type: profissional.type, telefone: profissional.telefone ?? "", descricao: profissional.descricao ?? "",
+    cidade: profissional.cidade ?? "", bairro: profissional.bairro ?? "", servicos: profissional.servicos ?? "",
+  });
+  const [salvando, setSalvando] = useState(false);
+  const [erro, setErro] = useState("");
+  const mudar = (campo: keyof EditarProfissionalDto, valor: string) => setForm((atual) => ({ ...atual, [campo]: valor }));
+
+  async function salvar(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setErro("");
+    setSalvando(true);
+    try {
+      onSalvo(await adminService.editarProfissional(profissional.id, { ...form, nome: form.nome.trim() }));
+    } catch (err) {
+      setErro(errorMessage(err, "Não foi possível salvar os dados."));
+      setSalvando(false);
+    }
+  }
+
+  return (
+    <Modal onClose={onClose} labelledBy="editar-profissional-title">
+      <span className="zoop-eyebrow">Editar dados</span>
+      <h2 id="editar-profissional-title">{profissional.nomePrestador}</h2>
+      <form className="zoop-form-grid" onSubmit={salvar}>
+        <label className="is-wide"><span>Nome do profissional ou do estabelecimento</span><input value={form.nome} onChange={(event) => mudar("nome", event.target.value)} maxLength={120} required /></label>
+        <label><span>Tipo</span><select value={form.type} onChange={(event) => mudar("type", event.target.value)}>{(Object.keys(prestadorTypeLabels) as TipoPrestador[]).map((tipo) => <option key={tipo} value={tipo}>{prestadorTypeLabels[tipo]}</option>)}</select></label>
+        <label><span>Telefone</span><input value={form.telefone} onChange={(event) => mudar("telefone", event.target.value)} inputMode="tel" maxLength={30} /></label>
+        <label><span>Cidade</span><input value={form.cidade} onChange={(event) => mudar("cidade", event.target.value)} maxLength={120} required /></label>
+        <label><span>Bairro</span><input value={form.bairro} onChange={(event) => mudar("bairro", event.target.value)} maxLength={120} /></label>
+        <label className="is-wide"><span>Serviços, separados por vírgula</span><input value={form.servicos} onChange={(event) => mudar("servicos", event.target.value)} maxLength={500} /></label>
+        <label className="is-wide"><span>Apresentação</span><textarea value={form.descricao} onChange={(event) => mudar("descricao", event.target.value)} maxLength={1000} rows={3} /></label>
+        <p className="zoop-booking-hint is-wide">O profissional recebe um aviso de que os dados foram alterados. Horários, foto e banner continuam com ele.</p>
+        {erro && <p className="zoop-auth-error is-wide" role="alert">{erro}</p>}
+        <div className="zoop-modal-actions is-wide">
+          <button className="zoop-secondary-button" type="button" onClick={onClose}>Voltar</button>
+          <button className="zoop-primary-button" type="submit" disabled={salvando}>{salvando ? "Salvando..." : "Salvar dados"}</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
 export default function AdminProfissionaisPage() {
   const notice = useZoopNotice();
   const [texto, setTexto] = useState("");
@@ -73,6 +117,7 @@ export default function AdminProfissionaisPage() {
   const [resultado, setResultado] = useState<{ chave: string; dados: Pagina<PrestadorResponseDto> } | null>(null);
   const [erroChave, setErroChave] = useState("");
   const [criando, setCriando] = useState(false);
+  const [editando, setEditando] = useState<PrestadorResponseDto | null>(null);
   const chave = `${busca}:${pagina}:${versao}`;
 
   useEffect(() => {
@@ -143,6 +188,7 @@ export default function AdminProfissionaisPage() {
                   <small className="zoop-admin-lista__nota"><Star fill="currentColor" aria-hidden="true" /> {formatRating(profissional.avaliacaoMedia)}</small>
                 </div>
                 <div className="zoop-admin-lista__acoes">
+                  <button className="zoop-text-button" type="button" onClick={() => setEditando(profissional)}>Editar dados</button>
                   {isencao(profissional) && <button className="zoop-text-button" type="button" onClick={() => alternarIsencao(profissional)}>{isencao(profissional)}</button>}
                   <button className="zoop-text-button" type="button" onClick={() => verificar(profissional)}>{profissional.verificado === false ? "Conceder selo de verificado" : "Retirar selo de verificado"}</button>
                   <Link className="zoop-text-button" href={`/profissionais/${profissional.id}`}>Ver perfil</Link>
@@ -158,6 +204,18 @@ export default function AdminProfissionaisPage() {
             </nav>
           )}
         </>
+      )}
+
+      {editando && (
+        <EditarProfissional
+          profissional={editando}
+          onClose={() => setEditando(null)}
+          onSalvo={(profissional) => {
+            setEditando(null);
+            setVersao((atual) => atual + 1);
+            notice(`Dados de ${profissional.nomePrestador} salvos.`);
+          }}
+        />
       )}
 
       {criando && (

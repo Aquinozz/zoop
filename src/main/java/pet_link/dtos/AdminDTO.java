@@ -1,7 +1,9 @@
 package pet_link.dtos;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import pet_link.enums.PrestadorType;
 
 /** Saídas do painel do administrador. */
 public final class AdminDTO {
@@ -14,6 +16,13 @@ public final class AdminDTO {
     }
 
     public record NovaSenha(@NotBlank @Size(min = 6, max = 72, message = "deve ter entre 6 e 72 caracteres") String senha) {
+    }
+
+    /** Dados do profissional que o admin pode corrigir; local muda as coordenadas pela geocodificação. */
+    public record EditarProfissional(@NotBlank @Size(max = 120) String nome, @NotNull PrestadorType type,
+                                     @Size(max = 30) String telefone, @Size(max = 1000) String descricao,
+                                     @NotBlank @Size(max = 120) String cidade, @Size(max = 120) String bairro,
+                                     @Size(max = 500) String servicos) {
     }
 
     /** `papel` é TUTOR, PROFISSIONAL ou ADMIN. */

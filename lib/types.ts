@@ -292,11 +292,22 @@ export interface ComunidadeDenuncia {
   motivo: string;
   criadaEm: string;
   denunciante: string;
-  postId: number;
+  /** Vazio quando a denúncia é de uma conversa. */
+  postId?: number | null;
   comentarioId?: number | null;
+  /** Denúncia de conversa: `autor` é a pessoa denunciada e `texto` a última mensagem. */
+  conversaId?: number | null;
   texto: string;
   fotos: string[];
   autor: ComunidadeAutor;
+}
+
+export interface MensagemDenunciada {
+  id: number;
+  autor: string;
+  texto?: string | null;
+  foto?: string | null;
+  criadaEm: string;
 }
 
 export interface ChatConversa {
@@ -337,6 +348,17 @@ export interface AdminUsuario {
   papel: "TUTOR" | "PROFISSIONAL" | "ADMIN";
   /** Falso quando o admin desativou a conta. */
   ativo: boolean;
+}
+
+/** O que o admin corrige no cadastro de um profissional. */
+export interface EditarProfissionalDto {
+  nome: string;
+  type: TipoPrestador;
+  telefone?: string;
+  descricao?: string;
+  cidade: string;
+  bairro?: string;
+  servicos?: string;
 }
 
 export interface NovoPrestadorDto {

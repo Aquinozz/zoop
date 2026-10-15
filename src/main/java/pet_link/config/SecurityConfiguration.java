@@ -64,6 +64,7 @@ public class SecurityConfiguration {
 
                         .requestMatchers(HttpMethod.POST, "/auth/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/auth/me").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/auth/contato").permitAll()
 
                         .requestMatchers(HttpMethod.POST, "/users").permitAll()
 

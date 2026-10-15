@@ -37,12 +37,12 @@ Plataforma web que conecta tutores de pets a profissionais e serviços para anim
 
 **Administrador**
 - Painel próprio com os números da plataforma (tutores, profissionais, pets, agendamentos e denúncias pendentes)
-- Cadastro de profissionais, definindo o e-mail e a senha de acesso, e consulta da rede
+- Cadastro de profissionais, definindo o e-mail e a senha de acesso, consulta da rede e correção dos dados (nome, tipo, contato, local, serviços e apresentação); o profissional é avisado
 - Lista de usuários com busca por nome ou e-mail
-- Recuperação de senha: o admin define uma senha nova para o usuário, que é avisado dentro do site
+- Recuperação de senha: o admin define uma senha nova para o usuário, que é avisado dentro do site; o "Esqueceu a senha?" do login mostra o e-mail da equipe (`CONTATO_EMAIL`)
 - Desativar e reativar contas (a conta desativada não entra no site e, se for de profissional, sai da busca)
 - Isentar um profissional da mensalidade ou passar a cobrá-lo, e conceder o selo de verificado
-- Moderação das denúncias da comunidade
+- Moderação das denúncias da comunidade e do chat; o admin só lê uma conversa enquanto há denúncia pendente sobre ela
 
 **Comunidade** (qualquer usuário logado)
 - Feed com publicações de texto e até 4 fotos, marcadas como relato, conquista ou dúvida, com vínculo opcional a um pet do autor
@@ -51,10 +51,12 @@ Plataforma web que conecta tutores de pets a profissionais e serviços para anim
 - Denúncia de publicações e comentários; o admin mantém, oculta ou remove pela fila de moderação, e o autor vê o motivo
 - As fotos só são entregues a usuários logados
 - Perfil de cada membro, aberto pelo nome nas publicações: foto, apresentação, cidade, pets (o tutor pode ocultá-los) e publicações; "Meu perfil" no menu da conta leva à edição
+- Galeria de cada pet, com as fotos das publicações em que ele foi marcado
 
 **Chat** (tutor e profissional)
 - O tutor abre a conversa por "Enviar mensagem" no perfil do profissional; o profissional também pode iniciar, pela agenda, com tutores que têm agendamento com ele
 - Qualquer dos dois pode bloquear a conversa; só quem bloqueou desbloqueia
+- Qualquer dos dois pode denunciar a conversa; a moderação lê as mensagens e pode bloqueá-la de vez
 - Texto e uma foto por mensagem; as fotos só são entregues aos dois participantes
 - As mensagens novas chegam por consulta periódica (a cada 4 s com a conversa aberta), e o menu mostra o total de não lidas
 
@@ -191,6 +193,7 @@ Os caminhos abaixo são os do backend; pelo Nginx ou pelo Vite eles ficam sob `/
 | POST | `/auth/login` | Login (retorna JWT) | Público |
 | POST | `/auth/register-profissional` | Cadastro feito pelo próprio profissional | Público |
 | GET | `/auth/me` | Dados do usuário atual | Autenticado |
+| GET | `/auth/contato` | E-mail da equipe para quem esqueceu a senha | Público |
 | POST | `/usuarios/me/renovar-token` | Troca o token atual por um novo | Autenticado |
 | POST | `/usuarios/me/foto` | Foto de perfil do tutor | Autenticado |
 | GET | `/prestadores/busca` | Busca paginada (texto, tipos, local, bairros, nota, ordem) | Público |
@@ -215,6 +218,7 @@ Os caminhos abaixo são os do backend; pelo Nginx ou pelo Vite eles ficam sob `/
 | POST | `/assinatura/checkout`, `/assinatura/portal` | Endereço da página de pagamento ou do portal do Stripe | Profissional |
 | POST | `/stripe/webhook` | Eventos do Stripe, validados pela assinatura do cabeçalho | Stripe |
 | GET | `/admin/profissionais` | Profissionais com a situação da mensalidade | Admin |
+| PUT | `/admin/profissionais/{id}` | Corrige nome, tipo, contato, local, serviços e apresentação | Admin |
 | PUT | `/admin/profissionais/{id}/verificado` | Concede ou retira o selo de verificado | Admin |
 | GET / POST | `/pets` | Lista e cadastra pets | Tutor / Admin |
 | PUT / DELETE | `/pets/{id}` | Edita e remove um pet | Tutor / Admin |
@@ -236,9 +240,11 @@ Os caminhos abaixo são os do backend; pelo Nginx ou pelo Vite eles ficam sob `/
 | GET / POST | `/comunidade/posts/{id}/comentarios` | Lista e cria comentários | Autenticado |
 | DELETE | `/comunidade/comentarios/{id}` | Exclui o comentário | Autor / Admin |
 | PUT / DELETE | `/comunidade/posts/{id}/reacao` | Reage ou retira a reação | Autenticado |
-| POST | `/comunidade/denuncias` | Denuncia publicação ou comentário | Autenticado |
+| POST | `/comunidade/denuncias` | Denuncia publicação, comentário ou conversa do chat (`conversaId`, só participante) | Autenticado |
 | GET | `/comunidade/moderacao/denuncias` | Fila de denúncias pendentes | Admin |
-| POST | `/comunidade/moderacao/denuncias/{id}/decisao` | Mantém, oculta ou remove o conteúdo | Admin |
+| POST | `/comunidade/moderacao/denuncias/{id}/decisao` | Mantém, oculta ou remove o conteúdo; numa conversa, ocultar ou remover a bloqueia | Admin |
+| GET | `/comunidade/moderacao/denuncias/{id}/mensagens`, `.../midia/{arquivo}` | Mensagens e fotos da conversa denunciada, só com a denúncia pendente | Admin |
+| GET | `/comunidade/pets/{id}/fotos` | Fotos das publicações em que o pet foi marcado | Autenticado |
 | GET | `/comunidade/midia/{arquivo}` | Foto de uma publicação | Autenticado |
 | GET | `/chat/conversas` | Conversas do usuário, com prévia e não lidas | Tutor / Profissional |
 | POST | `/chat/conversas` | Abre a conversa: tutor com um profissional, ou profissional com um tutor que tem agendamento com ele | Tutor / Profissional |
@@ -265,6 +271,7 @@ O `.env` (ignorado pelo Git) é lido pelo Docker Compose e pelo Spring Boot. As 
 | `UPLOAD_DIR` | Pasta de imagens da versão antiga; o que ainda estiver nela é importado para o banco na primeira leitura (padrão `./uploads`) |
 | `ADMIN_EMAIL` | E-mail do admin inicial |
 | `ADMIN_PASSWORD` | Senha do admin inicial |
+| `CONTATO_EMAIL` | E-mail mostrado em "Esqueceu a senha?" no login (padrão: `ADMIN_EMAIL`) |
 | `API_TARGET` | (frontend, dev) endereço do backend para o proxy do Vite |
 | `STRIPE_SECRET_KEY` | Chave secreta do Stripe (`sk_test_...` em modo de teste). Sem ela e sem o preço, a cobrança fica desligada |
 | `STRIPE_PRICE_ID` | ID do preço recorrente mensal criado no Stripe (`price_...`) |

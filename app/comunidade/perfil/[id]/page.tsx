@@ -6,13 +6,15 @@ import { useParams } from "next/navigation";
 import { Camera, ChevronLeft, MapPin, PawPrint, Pencil, UserCheck, UserPlus } from "lucide-react";
 
 import { useZoopNotice } from "@/components/zoop/app-shell";
-import { ListaDePosts, papelDe } from "@/components/zoop/comunidade";
+import { FotoPrivada, ListaDePosts, papelDe } from "@/components/zoop/comunidade";
 import { PhotoEditor } from "@/components/zoop/photo-editor";
 import { ErrorState, LoadingState, Modal, PersonAvatar, PetAvatar } from "@/components/zoop/ui";
 import { useAuth } from "@/lib/auth";
 import { errorMessage, initialsOf } from "@/lib/format";
 import { comunidadeService, usuarioService } from "@/lib/services";
 import type { ComunidadePerfil } from "@/lib/types";
+
+type ComunidadePet = ComunidadePerfil["pets"][number];
 
 const MAX_BIO = 500;
 const MAX_CIDADE = 120;
@@ -62,12 +64,44 @@ function EditarPerfil({ perfil, onClose, onSalvo }: { perfil: ComunidadePerfil; 
   );
 }
 
+/** Fotos das publicações em que o pet foi marcado. */
+function GaleriaDoPet({ pet, meu, onClose }: { pet: ComunidadePet; meu: boolean; onClose: () => void }) {
+  const [fotos, setFotos] = useState<string[] | null>(null);
+  const [erro, setErro] = useState(false);
+
+  useEffect(() => {
+    comunidadeService.fotosDoPet(pet.id).then(setFotos).catch(() => setErro(true));
+  }, [pet.id]);
+
+  return (
+    <Modal onClose={onClose} labelledBy="galeria-pet-title">
+      <span className="zoop-eyebrow">{pet.especie}</span>
+      <h2 id="galeria-pet-title">Fotos de {pet.nome}</h2>
+      {erro ? (
+        <ErrorState message="Não foi possível carregar as fotos." />
+      ) : !fotos ? (
+        <LoadingState label="Carregando fotos..." />
+      ) : fotos.length === 0 ? (
+        <p className="zoop-booking-hint">{meu ? `Publique na comunidade marcando ${pet.nome} para as fotos aparecerem aqui.` : `${pet.nome} ainda não apareceu em nenhuma publicação com foto.`}</p>
+      ) : (
+        <ul className="zoop-galeria">
+          {fotos.map((arquivo, index) => <li key={arquivo}><FotoPrivada arquivo={arquivo} alt={`Foto ${index + 1} de ${pet.nome}`} /></li>)}
+        </ul>
+      )}
+      <div className="zoop-modal-actions">
+        <button className="zoop-secondary-button" type="button" onClick={onClose}>Fechar</button>
+      </div>
+    </Modal>
+  );
+}
+
 export default function PerfilDaComunidade() {
   const notice = useZoopNotice();
   const { setFotoUrl } = useAuth();
   const { id } = useParams<{ id: string }>();
   const [resultado, setResultado] = useState<{ id: string; perfil: ComunidadePerfil | null } | null>(null);
   const [editando, setEditando] = useState(false);
+  const [galeria, setGaleria] = useState<ComunidadePet | null>(null);
   const [fotoNova, setFotoNova] = useState<File | null>(null);
   const fotoInput = useRef<HTMLInputElement>(null);
 
@@ -161,9 +195,11 @@ export default function PerfilDaComunidade() {
             <ul>
               {perfil.pets.map((pet) => (
                 <li key={pet.id}>
-                  <PetAvatar size="lg" name={pet.nome} photoUrl={pet.fotoUrl} />
-                  <strong>{pet.nome}</strong>
-                  <small>{pet.especie}</small>
+                  <button type="button" onClick={() => setGaleria(pet)} aria-label={`Ver fotos de ${pet.nome}`}>
+                    <PetAvatar size="lg" name={pet.nome} photoUrl={pet.fotoUrl} />
+                    <strong>{pet.nome}</strong>
+                    <small>{pet.especie} · ver fotos</small>
+                  </button>
                 </li>
               ))}
             </ul>
@@ -180,6 +216,7 @@ export default function PerfilDaComunidade() {
         vazio={{ title: perfil.meu ? "Você ainda não publicou" : "Nenhuma publicação ainda", description: perfil.meu ? "Publique na comunidade e marque um pet para as fotos dele aparecerem aqui." : undefined }}
       />
 
+      {galeria && <GaleriaDoPet pet={galeria} meu={perfil.meu} onClose={() => setGaleria(null)} />}
       {editando && <EditarPerfil perfil={perfil} onClose={() => setEditando(false)} onSalvo={(novo) => { atualizar(novo); setEditando(false); }} />}
       <input ref={fotoInput} className="sr-only" type="file" accept="image/*" onChange={escolherFoto} tabIndex={-1} aria-hidden="true" />
       {fotoNova && <PhotoEditor source={fotoNova} format="quadrado" eyebrow="Meu perfil" title="Foto de perfil" onCancel={() => setFotoNova(null)} onSave={salvarFoto} />}

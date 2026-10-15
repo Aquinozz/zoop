@@ -62,6 +62,10 @@ class ComunidadeServiceTest {
 
     @Mock
     private NotificacaoService notificacaoService;
+    @Mock
+    private pet_link.repositories.ConversaRepository conversaRepository;
+    @Mock
+    private pet_link.repositories.MensagemRepository mensagemRepository;
 
     @InjectMocks
     private ComunidadeService service;
@@ -160,6 +164,33 @@ class ComunidadeServiceTest {
     }
 
     @Test
+    void conversaDenunciada_soParticipanteDenuncia_eRemoverBloqueiaParaOsDois() {
+        pet_link.models.ConversaModel conversa = new pet_link.models.ConversaModel();
+        conversa.setId(20L);
+        conversa.setTutor(autor);
+        conversa.setPrestador(outro);
+        when(conversaRepository.findById(20L)).thenReturn(Optional.of(conversa));
+
+        assertThatThrownBy(() -> service.denunciar(admin.getEmail(), new ComunidadeDTO.NovaDenuncia(null, null, 20L, "spam")))
+                .isInstanceOf(pet_link.exceptions.ResourceNotFoundException.class);
+        service.denunciar(autor.getEmail(), new ComunidadeDTO.NovaDenuncia(null, null, 20L, "ofensa"));
+        verify(denunciaRepository).save(org.mockito.ArgumentMatchers.argThat(item -> item.getConversa() == conversa));
+
+        DenunciaModel denuncia = new DenunciaModel();
+        denuncia.setConversa(conversa);
+        denuncia.setDenunciante(autor);
+        when(denunciaRepository.findById(5L)).thenReturn(Optional.of(denuncia));
+        when(denunciaRepository.findByConversa_IdAndResolvidaEmIsNull(20L)).thenReturn(List.of(denuncia));
+
+        service.decidir(admin.getEmail(), 5L, DecisaoModeracao.REMOVER, "Ofensa");
+
+        assertThat(conversa.getBloqueadaPor()).isEqualTo(admin);
+        verify(notificacaoService).notificar(org.mockito.ArgumentMatchers.eq(outro), any(), any());
+        // Resolvida, a conversa volta a ser privada.
+        assertThatThrownBy(() -> service.mensagensDenunciadas(5L)).isInstanceOf(pet_link.exceptions.ResourceNotFoundException.class);
+    }
+
+    @Test
     void perfil_escondeOsPetsDeQuemPediu_masODonoContinuaVendo() {
         autor.setMostrarPets(false);
         PetModel rex = new PetModel();
@@ -180,9 +211,9 @@ class ComunidadeServiceTest {
 
     @Test
     void denunciar_semAlvoOuComDoisAlvos_lancaBadRequest() {
-        assertThatThrownBy(() -> service.denunciar(outro.getEmail(), new ComunidadeDTO.NovaDenuncia(null, null, "spam")))
+        assertThatThrownBy(() -> service.denunciar(outro.getEmail(), new ComunidadeDTO.NovaDenuncia(null, null, null, "spam")))
                 .isInstanceOf(BadRequestException.class);
-        assertThatThrownBy(() -> service.denunciar(outro.getEmail(), new ComunidadeDTO.NovaDenuncia(1L, 2L, "spam")))
+        assertThatThrownBy(() -> service.denunciar(outro.getEmail(), new ComunidadeDTO.NovaDenuncia(1L, 2L, null, "spam")))
                 .isInstanceOf(BadRequestException.class);
     }
 

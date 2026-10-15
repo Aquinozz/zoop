@@ -20,6 +20,8 @@ import pet_link.exceptions.ForbiddenException;
 import pet_link.exceptions.ResourceNotFoundException;
 import pet_link.models.ArquivoModel;
 import pet_link.models.ComentarioModel;
+import pet_link.models.ConversaModel;
+import pet_link.models.MensagemModel;
 import pet_link.models.DenunciaModel;
 import pet_link.models.PostModel;
 import pet_link.models.ReacaoModel;
@@ -27,7 +29,9 @@ import pet_link.models.SalvoModel;
 import pet_link.models.SeguidorModel;
 import pet_link.models.Users;
 import pet_link.repositories.ComentarioRepository;
+import pet_link.repositories.ConversaRepository;
 import pet_link.repositories.DenunciaRepository;
+import pet_link.repositories.MensagemRepository;
 import pet_link.repositories.PetRepository;
 import pet_link.repositories.PostRepository;
 import pet_link.repositories.ReacaoRepository;
@@ -43,9 +47,11 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 @Slf4j
 @Service
@@ -70,6 +76,8 @@ public class ComunidadeService {
     private final NotificacaoService notificacaoService;
     private final SalvoRepository salvoRepository;
     private final SeguidorRepository seguidorRepository;
+    private final ConversaRepository conversaRepository;
+    private final MensagemRepository mensagemRepository;
 
 
     @Transactional(readOnly = true)
@@ -269,11 +277,16 @@ public class ComunidadeService {
     @Transactional
     public void denunciar(String email, ComunidadeDTO.NovaDenuncia dto) {
         Users eu = usuario(email);
-        if ((dto.postId() == null) == (dto.comentarioId() == null)) {
-            throw new BadRequestException("Informe a publicação ou o comentário denunciado.");
-        }
+        long alvos = Stream.of(dto.postId(), dto.comentarioId(), dto.conversaId()).filter(Objects::nonNull).count();
+        if (alvos != 1) throw new BadRequestException("Informe a publicação, o comentário ou a conversa denunciada.");
         DenunciaModel denuncia = new DenunciaModel();
-        if (dto.postId() != null) {
+        if (dto.conversaId() != null) {
+            if (denunciaRepository.existsByDenunciante_IdAndConversa_IdAndResolvidaEmIsNull(eu.getId(), dto.conversaId())) return;
+            ConversaModel conversa = conversaRepository.findById(dto.conversaId())
+                    .filter(item -> item.getTutor().getId().equals(eu.getId()) || item.getPrestador().getId().equals(eu.getId()))
+                    .orElseThrow(() -> new ResourceNotFoundException("Conversa não encontrada."));
+            denuncia.setConversa(conversa);
+        } else if (dto.postId() != null) {
             if (denunciaRepository.existsByDenunciante_IdAndPost_IdAndResolvidaEmIsNull(eu.getId(), dto.postId())) return;
             denuncia.setPost(postPublicado(dto.postId()));
         } else {
@@ -293,10 +306,17 @@ public class ComunidadeService {
         return denunciaRepository.findByResolvidaEmIsNullOrderByCriadaEmAsc().stream().map(denuncia -> {
             PostModel post = denuncia.getPost();
             ComentarioModel comentario = denuncia.getComentario();
+            ConversaModel conversa = denuncia.getConversa();
+            if (conversa != null) {
+                return new ComunidadeDTO.Denuncia(denuncia.getId(), denuncia.getMotivo(), denuncia.getCriadaEm(),
+                        denuncia.getDenunciante().getNome(), null, null, conversa.getId(), conversa.getPrevia(), List.of(),
+                        ComunidadeDTO.Autor.de(outroLado(conversa, denuncia.getDenunciante())));
+            }
             return new ComunidadeDTO.Denuncia(denuncia.getId(), denuncia.getMotivo(), denuncia.getCriadaEm(),
                     denuncia.getDenunciante().getNome(),
                     post != null ? post.getId() : comentario.getPost().getId(),
                     comentario != null ? comentario.getId() : null,
+                    null,
                     post != null ? post.getTexto() : comentario.getTexto(),
                     post != null ? List.copyOf(post.getFotos()) : List.of(),
                     ComunidadeDTO.Autor.de(post != null ? post.getAutor() : comentario.getAutor()));
@@ -316,7 +336,16 @@ public class ComunidadeService {
         ConteudoStatus novoStatus = decisao == DecisaoModeracao.OCULTAR ? ConteudoStatus.OCULTO : ConteudoStatus.REMOVIDO;
 
         List<DenunciaModel> pendentes;
-        if (denuncia.getPost() != null) {
+        if (denuncia.getConversa() != null) {
+            // Ocultar ou remover uma conversa a bloqueia; como foi a moderação que bloqueou, nenhum dos dois desbloqueia.
+            ConversaModel conversa = denuncia.getConversa();
+            if (decisao != DecisaoModeracao.MANTER) {
+                conversa.setBloqueadaPor(moderador);
+                notificacaoService.notificar(outroLado(conversa, denuncia.getDenunciante()),
+                        "Sua conversa com " + denuncia.getDenunciante().getNome() + " foi bloqueada pela moderação: " + motivo.trim(), "/mensagens");
+            }
+            pendentes = denunciaRepository.findByConversa_IdAndResolvidaEmIsNull(conversa.getId());
+        } else if (denuncia.getPost() != null) {
             if (decisao != DecisaoModeracao.MANTER) {
                 denuncia.getPost().setStatus(novoStatus);
                 denuncia.getPost().setMotivoModeracao(motivo.trim());
@@ -336,6 +365,49 @@ public class ComunidadeService {
             pendente.setResolvidaEm(agora);
         }
         log.info("Moderação: {} decidiu {} na denúncia {}", email, decisao, denunciaId);
+    }
+
+    /** Mensagens de uma conversa denunciada; o moderador só lê conversas com denúncia pendente. */
+    @Transactional(readOnly = true)
+    public List<ComunidadeDTO.MensagemDenunciada> mensagensDenunciadas(Long denunciaId) {
+        ConversaModel conversa = conversaDenunciada(denunciaId);
+        // ponytail: as 100 últimas mensagens bastam para decidir; paginar se alguma denúncia precisar de mais.
+        return mensagemRepository.findTop100ByConversa_IdOrderByIdDesc(conversa.getId()).reversed().stream()
+                .map(mensagem -> new ComunidadeDTO.MensagemDenunciada(mensagem.getId(), mensagem.getAutor().getNome(),
+                        mensagem.getTexto(), mensagem.getFoto(), mensagem.getCriadaEm()))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public ArquivoModel midiaDenunciada(Long denunciaId, String arquivo) {
+        ConversaModel conversa = conversaDenunciada(denunciaId);
+        MensagemModel mensagem = mensagemRepository.findByFoto(arquivo)
+                .filter(item -> item.getConversa().getId().equals(conversa.getId()))
+                .orElseThrow(() -> new ResourceNotFoundException("Arquivo não encontrado."));
+        return arquivoService.ler("chat/" + mensagem.getFoto()).orElseThrow(() -> new ResourceNotFoundException("Arquivo não encontrado."));
+    }
+
+    private ConversaModel conversaDenunciada(Long denunciaId) {
+        return denunciaRepository.findById(denunciaId)
+                .filter(denuncia -> denuncia.getResolvidaEm() == null && denuncia.getConversa() != null)
+                .map(DenunciaModel::getConversa)
+                .orElseThrow(() -> new ResourceNotFoundException("Denúncia de conversa não encontrada ou já resolvida."));
+    }
+
+    private static Users outroLado(ConversaModel conversa, Users eu) {
+        return conversa.getTutor().getId().equals(eu.getId()) ? conversa.getPrestador() : conversa.getTutor();
+    }
+
+    /** Fotos das publicações marcadas com o pet, da mais nova para a mais antiga; segue a opção "mostrar meus pets". */
+    @Transactional(readOnly = true)
+    public List<String> fotosDoPet(String email, Long petId) {
+        Users eu = usuario(email);
+        petRepository.findById(petId).map(pet -> pet.getTutor())
+                .filter(tutor -> tutor.getId().equals(eu.getId()) || !Boolean.FALSE.equals(tutor.getMostrarPets()))
+                .orElseThrow(() -> new ResourceNotFoundException("Pet não encontrado."));
+        return postRepository.findTop60ByPet_IdAndStatusOrderByCriadoEmDesc(petId, ConteudoStatus.PUBLICADO).stream()
+                .flatMap(post -> post.getFotos().stream())
+                .toList();
     }
 
     public ArquivoModel midia(String arquivo) {

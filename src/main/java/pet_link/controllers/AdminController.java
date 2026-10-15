@@ -43,6 +43,12 @@ public class AdminController {
         return service.profissionais(q, page, size);
     }
 
+    @PutMapping("/profissionais/{id}")
+    @Operation(summary = "Corrige nome, tipo, contato, local e serviços de um profissional")
+    public PrestadorResponseDTO editarProfissional(@PathVariable Long id, @Valid @RequestBody AdminDTO.EditarProfissional dto) {
+        return service.editarProfissional(id, dto);
+    }
+
     @PutMapping("/profissionais/{id}/verificado")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Concede ou retira o selo de profissional verificado")

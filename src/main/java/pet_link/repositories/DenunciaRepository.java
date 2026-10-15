@@ -18,4 +18,8 @@ public interface DenunciaRepository extends JpaRepository<DenunciaModel, Long> {
     boolean existsByDenunciante_IdAndPost_IdAndResolvidaEmIsNull(Long denuncianteId, Long postId);
 
     boolean existsByDenunciante_IdAndComentario_IdAndResolvidaEmIsNull(Long denuncianteId, Long comentarioId);
+
+    List<DenunciaModel> findByConversa_IdAndResolvidaEmIsNull(Long conversaId);
+
+    boolean existsByDenunciante_IdAndConversa_IdAndResolvidaEmIsNull(Long denuncianteId, Long conversaId);
 }
