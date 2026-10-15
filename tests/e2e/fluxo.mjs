@@ -1,5 +1,6 @@
 // Teste de ponta a ponta do fluxo principal, pela interface:
-//   tutor agenda → horário fica bloqueado → profissional confirma e finaliza → tutor avalia → avaliação aparece no perfil público.
+//   tutor agenda → horário fica bloqueado → profissional confirma (e não consegue finalizar antes do horário)
+//   → finaliza o atendimento de demonstração de ontem → tutor avalia → avaliação aparece no perfil público.
 //
 // Pré-requisitos: backend e frontend rodando com os dados de demonstração (DataInitializer).
 // Uso: npm run test:e2e            (BASE_URL padrão: http://localhost:5173)
@@ -62,7 +63,7 @@ try {
   await page.click(".zoop-booking-calendar > div:last-child button", dia);
   await page.waitFor(`[...document.querySelectorAll('.zoop-time-grid button')].some((el) => el.innerText.trim() === ${JSON.stringify(horario)} && el.disabled)`, `horário ${horario} bloqueado`);
 
-  passo("Profissional confirma e finaliza o atendimento na agenda");
+  passo("Profissional confirma o atendimento na agenda");
   await entrarComo("Profissional", "/profissional");
   await page.goto(`${BASE}/profissional/agenda`);
   for (let semana = 0; semana < 10; semana++) {
@@ -74,7 +75,27 @@ try {
   await page.click(".zoop-split-actions button", "Confirmar");
   await page.click(".zoop-modal-actions .zoop-primary-button", "Confirmar");
   await page.waitFor("document.querySelector('.zoop-appointment-detail .zoop-status')?.innerText.includes('Confirmado')", "status Confirmado");
-  await page.click(".zoop-split-actions button", "Finalizar");
+  // O atendimento recém-marcado ainda não aconteceu, então "Finalizar" fica desabilitado até o horário.
+  assert.ok(await page.evaluate(`[...document.querySelectorAll(".zoop-split-actions button")].find((el) => el.innerText.includes("Finalizar"))?.disabled`), "Finalizar deveria estar desabilitado antes do horário");
+
+  passo("Profissional finaliza o atendimento de demonstração que já aconteceu (ontem)");
+  // Os dados de demonstração sempre têm um atendimento confirmado no passado (DataInitializer).
+  const finalizavel = `[...document.querySelectorAll(".zoop-split-actions button")].find((el) => el.innerText.includes("Finalizar") && !el.disabled)`;
+  // Ontem está na semana atual, ou na anterior quando hoje é segunda-feira.
+  await page.click(".zoop-page button", "Hoje").catch(() => undefined);
+  let achou = false;
+  for (let semana = 0; semana < 2 && !achou; semana++) {
+    await sleep(1500);
+    const eventos = await page.evaluate("document.querySelectorAll('.zoop-agenda-event--green').length");
+    for (let i = 0; i < eventos && !achou; i++) {
+      await page.evaluate(`document.querySelectorAll('.zoop-agenda-event--green')[${i}].click()`);
+      await sleep(400);
+      achou = await page.evaluate(`!!(${finalizavel})`);
+    }
+    if (!achou) await page.click('[aria-label="Semana anterior"]');
+  }
+  assert.ok(achou, "nenhum atendimento passado para finalizar: reinicie o backend para recriar o de demonstração");
+  await page.evaluate(`${finalizavel}.click()`);
   await page.click(".zoop-modal-actions .zoop-primary-button", "Finalizar");
   await page.waitFor("document.querySelector('.zoop-appointment-detail .zoop-status')?.innerText.includes('Concluído')", "status Concluído");
 
@@ -93,7 +114,7 @@ try {
   await page.goto(`${BASE}/profissionais/${profissional.id}`);
   await page.waitFor(`document.querySelector('.zoop-public-reviews')?.innerText.includes(${JSON.stringify(comentario)})`, "comentário no perfil público");
 
-  console.log("\n✔ Fluxo completo: agendar → bloquear horário → confirmar → finalizar → avaliar → publicar");
+  console.log("\n✔ Fluxo completo: agendar → bloquear horário → confirmar → finalizar (só depois do horário) → avaliar → publicar");
 } catch (error) {
   await page.screenshot("e2e-falha.png").catch(() => undefined);
   console.error(`\n✖ ${error.message}\n  (tela salva em e2e-falha.png)`);

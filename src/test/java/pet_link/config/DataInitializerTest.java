@@ -9,7 +9,11 @@ import org.springframework.context.annotation.Import;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import pet_link.models.Users;
+import pet_link.enums.AppointmentStatus;
+import pet_link.repositories.AppointmentRepository;
 import pet_link.repositories.UserRepository;
+
+import java.time.LocalDateTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -24,6 +28,9 @@ class DataInitializerTest {
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private AppointmentRepository appointmentRepository;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -46,5 +53,19 @@ class DataInitializerTest {
                 .hasSize(1)
                 .anyMatch(r -> r.getAuthority().equals("ROLE_ADMIN"));
         assertThat(passwordEncoder.matches("admin123", admin.getSenha())).isTrue();
+    }
+
+    @Test
+    void run_criaUmAtendimentoPassadoConfirmado_semDuplicarAoReiniciar() throws Exception {
+        dataInitializer.run();
+        dataInitializer.run();
+
+        Users bianca = userRepository.findByEmail("bianca@email.com").orElseThrow();
+        var passados = appointmentRepository.findAll().stream()
+                .filter(a -> a.getTutor().getId().equals(bianca.getId()))
+                .filter(a -> a.getStatus() == AppointmentStatus.CONFIRMADO && a.getDataHora().isBefore(LocalDateTime.now()))
+                .toList();
+        assertThat(passados).hasSize(1);
+        assertThat(passados.get(0).getPrestador().getEmail()).isEqualTo("clinica@petfeliz.com");
     }
 }

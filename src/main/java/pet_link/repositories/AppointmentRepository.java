@@ -19,6 +19,8 @@ public interface AppointmentRepository extends JpaRepository<AppointmentModel, L
 
     boolean existsByTutor_IdAndPrestador_Id(Long tutorId, Long prestadorId);
 
+    boolean existsByTutor_IdAndPrestador_IdAndStatusAndDataHoraBefore(Long tutorId, Long prestadorId, AppointmentStatus status, LocalDateTime antes);
+
     @EntityGraph(attributePaths = {"tutor", "pet", "pet.tutor", "prestador"})
     List<AppointmentModel> findByTutor_Id(Long tutorId);
 

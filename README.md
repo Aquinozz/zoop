@@ -13,13 +13,15 @@ Plataforma web que conecta tutores de pets a profissionais e serviços para anim
 - Cadastro e login com JWT; sessão renovada automaticamente enquanto o app está em uso
 - Gestão de pets: cadastrar, editar, remover e foto com editor (enquadrar, zoom e girar)
 - Agendamento com calendário, horários ocupados bloqueados e opção de atendimento domiciliar
-- Remarcar, cancelar e excluir agendamentos
+- Remarcar, cancelar e excluir agendamentos, mostrando só os horários livres do profissional
+- Aceitar o novo horário proposto pelo profissional ou escolher outro
 - Histórico de atendimentos e avaliação do profissional (1–5 estrelas + comentário)
 - Foto de perfil
 
 **Profissional**
 - Painel com solicitações pendentes e agenda do dia
 - Agenda semanal com confirmação, finalização e cancelamento de atendimentos
+- Propor outro horário para um atendimento; o tutor aceita ou escolhe outro
 - Lista de clientes e pets atendidos, com histórico
 - Edição do perfil: contato, descrição, local, serviços, foto e banner
 - Horário de atendimento por dia da semana, com até dois períodos por dia (intervalo de almoço), e bloqueio de datas (folgas, feriados, férias)
@@ -64,6 +66,9 @@ Plataforma web que conecta tutores de pets a profissionais e serviços para anim
 - Máquina de estados do agendamento: Agendado → Confirmado → Finalizado, com cancelamento a partir de Agendado ou Confirmado
 - Um profissional não pode ter dois atendimentos ativos começando a menos de 30 minutos um do outro
 - Agendamentos finalizados ou cancelados não podem ser editados
+- Um atendimento só pode ser finalizado a partir do horário marcado
+- O horário proposto pelo profissional fica reservado até o tutor responder
+- O backend trabalha no horário de Brasília (`America/Sao_Paulo`), mesmo em servidores configurados em UTC
 - O atendimento precisa caber no período do dia definido pelo profissional e não pode cair em data bloqueada; quem ainda não definiu a semana aceita qualquer horário
 - Só é possível avaliar atendimentos finalizados, uma vez por atendimento
 
@@ -170,7 +175,9 @@ npm test
 npm run test:e2e
 ```
 
-O `test:e2e` abre o Chrome/Chromium instalado na máquina e percorre o fluxo principal pela interface: o tutor agenda, o horário fica bloqueado, o profissional confirma e finaliza, o tutor avalia e a avaliação aparece no perfil público. Ele grava dados, então só roda contra `localhost`.
+O `test:e2e` abre o Chrome/Chromium instalado na máquina e percorre o fluxo principal pela interface: o tutor agenda, o horário fica bloqueado, o profissional confirma (e o botão de finalizar fica desabilitado antes do horário), finaliza o atendimento de demonstração do dia anterior, o tutor avalia e a avaliação aparece no perfil público. Ele grava dados, então só roda contra `localhost`.
+
+Os dados de demonstração incluem um atendimento confirmado da tutora Bianca com a Clínica Pet Feliz no dia anterior, para mostrar o fluxo de finalizar e avaliar (só é possível finalizar depois do horário marcado). Ele é recriado a cada inicialização do backend quando não houver outro assim.
 
 > **Atenção:** o teste `PetLinkApplicationTests` sobe o contexto completo usando o banco configurado no `.env`. Não rode `./mvnw test` com o `.env` apontando para o banco de produção. Para rodar só os demais: `./mvnw test -Dtest='!PetLinkApplicationTests'`.
 
@@ -214,7 +221,9 @@ Os caminhos abaixo são os do backend; pelo Nginx ou pelo Vite eles ficam sob `/
 | POST / DELETE | `/pets/{id}/upload-foto`, `/pets/{id}/foto` | Envia e remove a foto do pet | Tutor / Admin |
 | GET / POST | `/appointment` | Lista e cria agendamentos | Autenticado |
 | PUT / DELETE | `/appointment/{id}` | Remarca e exclui um agendamento | Tutor dono / Admin |
-| PATCH | `/appointment/{id}/status` | Confirma, finaliza ou cancela | Tutor / Profissional |
+| PATCH | `/appointment/{id}/status` | Confirma, finaliza (a partir do horário marcado) ou cancela | Tutor / Profissional |
+| PATCH | `/appointment/{id}/proposta` | Propõe outro horário, com motivo opcional | Profissional do atendimento |
+| PATCH | `/appointment/{id}/proposta/aceitar` | Aceita o horário proposto; o atendimento fica confirmado | Tutor dono / Admin |
 | GET | `/relatorios/profissional` | Relatório consolidado do período (`de`, `ate`) | Profissional |
 | GET | `/relatorios/profissional/atendimentos.csv` | Atendimentos do período em CSV | Profissional |
 | GET / POST | `/comunidade/posts` | Feed paginado (`tipo`, `meus`, `q`, `salvos`, `seguindo`, `autorId`) e nova publicação com fotos | Autenticado |

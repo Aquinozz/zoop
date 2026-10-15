@@ -461,6 +461,26 @@ class AppointmentServiceTest {
     }
 
     @Test
+    void atualizar_tutorEscolheExatamenteOHorarioProposto_ficaConfirmadoComoNoAceite() {
+        AppointmentModel app = agendamento(AppointmentStatus.CONFIRMADO);
+        app.setDataHoraProposta(app.getDataHora().plusHours(2));
+        AppointmentRequestDTO dto = dto(pet.getId(), prestador.getId(), tutor.getId());
+        dto.setDataHora(app.getDataHoraProposta());
+
+        when(userRepository.findByEmail(tutor.getEmail())).thenReturn(Optional.of(tutor));
+        when(repository.findByIdAndTutor_Id(app.getId(), tutor.getId())).thenReturn(Optional.of(app));
+        when(userRepository.findById(prestador.getId())).thenReturn(Optional.of(prestador));
+        when(petRepository.findById(pet.getId())).thenReturn(Optional.of(pet));
+        when(repository.save(any(AppointmentModel.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        AppointmentResponseDTO result = service.atualizar(app.getId(), dto, tutor.getEmail());
+
+        assertThat(result.getDataHora()).isEqualTo(dto.getDataHora());
+        assertThat(result.getStatus()).isEqualTo("CONFIRMADO");
+        assertThat(result.getDataHoraProposta()).isNull();
+    }
+
+    @Test
     void horariosOcupados_incluiOsHorariosPropostos() {
         java.time.LocalDate dia = java.time.LocalDate.of(2026, 11, 10);
         when(repository.horariosOcupados(eq(prestador.getId()), any(), any(), any())).thenReturn(List.of(dia.atTime(10, 0)));

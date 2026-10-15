@@ -207,8 +207,10 @@ public class AppointmentService {
             }
             // O tutor respondeu à proposta do profissional escolhendo outro horário: o profissional precisa aceitar de novo.
             if (appointment.getDataHoraProposta() != null && !dto.getDataHora().equals(appointment.getDataHora())) {
+                // Escolher exatamente o horário proposto equivale a aceitar a proposta: já fica confirmado.
+                boolean escolheuOProposto = dto.getDataHora().equals(appointment.getDataHoraProposta());
                 limparProposta(appointment);
-                appointment.setStatus(AppointmentStatus.AGENDADO);
+                appointment.setStatus(escolheuOProposto ? AppointmentStatus.CONFIRMADO : AppointmentStatus.AGENDADO);
             }
             appointment.setDataHora(dto.getDataHora());
         }

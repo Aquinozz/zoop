@@ -365,7 +365,13 @@ function RescheduleModal({
   const [ano, mes, dia] = date.split("-").map(Number);
   const slots = date ? slotsFor(new Date(ano, mes - 1, dia), agenda) : [];
   // O horário atual deste agendamento não conta como ocupado: manter o mesmo horário é permitido.
-  const outros = (ocupados.dia === date ? ocupados.lista : []).filter((hora) => !(date === dataOriginal && hora === horaOriginal));
+  // O horário atual deste agendamento e o que o profissional propôs para ele são reservas dele mesmo:
+  // não contam como ocupados, então o tutor pode manter o atual ou escolher o proposto.
+  const proposta = appointment.dataHoraProposta ? parseBackendDate(appointment.dataHoraProposta) : null;
+  const dataProposta = proposta ? `${proposta.getFullYear()}-${pad(proposta.getMonth() + 1)}-${pad(proposta.getDate())}` : "";
+  const horaProposta = proposta ? `${pad(proposta.getHours())}:${pad(proposta.getMinutes())}` : "";
+  const outros = (ocupados.dia === date ? ocupados.lista : []).filter((hora) =>
+    !(date === dataOriginal && hora === horaOriginal) && !(date === dataProposta && hora === horaProposta));
   const horaValida = slots.includes(time) && !isTaken(time, outros);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {

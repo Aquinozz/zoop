@@ -5,15 +5,18 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
+import pet_link.enums.AppointmentStatus;
 import pet_link.enums.PostTipo;
 import pet_link.enums.PrestadorType;
 import pet_link.enums.UserRole;
+import pet_link.models.AppointmentModel;
 import pet_link.models.HorarioDia;
 import pet_link.models.PetModel;
 import pet_link.models.PostModel;
 import pet_link.models.PrestadorModel;
 import pet_link.models.RolesEntity;
 import pet_link.models.Users;
+import pet_link.repositories.AppointmentRepository;
 import pet_link.repositories.PetRepository;
 import pet_link.repositories.PostRepository;
 import pet_link.repositories.PrestadorRepository;
@@ -22,6 +25,8 @@ import pet_link.repositories.UserRepository;
 import pet_link.utils.Disponibilidade;
 
 import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 @RequiredArgsConstructor
@@ -35,6 +40,7 @@ public class DataInitializer implements CommandLineRunner {
     private final org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
     private final PrestadorRepository prestadorRepository;
     private final PostRepository postRepository;
+    private final AppointmentRepository appointmentRepository;
 
     @Value("${ADMIN_EMAIL:admin@petlink.com}")
     private String adminEmail;
@@ -403,6 +409,26 @@ public class DataInitializer implements CommandLineRunner {
             banho2.setLatitude(-12.9500);
             banho2.setLongitude(-38.4500);
             prestadorRepository.save(banho2);
+        }
+
+        // Atendimento de demonstração que já aconteceu e está confirmado, para mostrar o fluxo de finalizar e avaliar:
+        // só dá para finalizar a partir do horário marcado, e um agendamento novo é sempre no futuro.
+        // Recriado a cada inicialização enquanto não houver outro assim (o anterior foi finalizado ou cancelado).
+        Users tutorDemo = userRepository.findByEmail("bianca@email.com").orElse(null);
+        Users clinicaDemo = userRepository.findByEmail("clinica@petfeliz.com").orElse(null);
+        if (tutorDemo != null && clinicaDemo != null && !appointmentRepository.existsByTutor_IdAndPrestador_IdAndStatusAndDataHoraBefore(
+                tutorDemo.getId(), clinicaDemo.getId(), AppointmentStatus.CONFIRMADO, LocalDateTime.now())) {
+            petRepository.findByTutor_Id(tutorDemo.getId()).stream().findFirst().ifPresent(pet -> {
+                AppointmentModel passado = new AppointmentModel();
+                passado.setTutor(tutorDemo);
+                passado.setPrestador(clinicaDemo);
+                passado.setPet(pet);
+                passado.setServico("Consulta");
+                passado.setDataHora(LocalDate.now().minusDays(1).atTime(10, 0));
+                passado.setStatus(AppointmentStatus.CONFIRMADO);
+                passado.setAtendimentoDomiciliar(false);
+                appointmentRepository.save(passado);
+            });
         }
 
         // Publicação inicial da comunidade, assinada pela equipe (sem membros ou interações de exemplo).
