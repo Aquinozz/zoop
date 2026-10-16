@@ -181,7 +181,7 @@ O `test:e2e` abre o Chrome/Chromium instalado na máquina e percorre o fluxo pri
 
 Os dados de demonstração incluem um atendimento confirmado da tutora Bianca com a Clínica Pet Feliz no dia anterior, para mostrar o fluxo de finalizar e avaliar (só é possível finalizar depois do horário marcado). Ele é recriado a cada inicialização do backend quando não houver outro assim.
 
-> **Atenção:** o teste `PetLinkApplicationTests` sobe o contexto completo usando o banco configurado no `.env`. Não rode `./mvnw test` com o `.env` apontando para o banco de produção. Para rodar só os demais: `./mvnw test -Dtest='!PetLinkApplicationTests'`.
+O `PetLinkApplicationTests` sobe o contexto completo num H2 em memória e nunca usa o banco do `.env`.
 
 ## Endpoints Principais
 
