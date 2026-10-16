@@ -13,7 +13,10 @@ import pet_link.models.Users;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest(properties = {
-        "spring.jpa.database-platform=org.hibernate.dialect.H2Dialect"
+        "spring.jpa.database-platform=org.hibernate.dialect.H2Dialect",
+        // No H2 o esquema sai das entidades; as migrações são do Postgres e rodam no teste de contexto do CI.
+        "spring.flyway.enabled=false",
+        "spring.jpa.hibernate.ddl-auto=create-drop"
 })
 class PrestadorRepositoryTest {
 

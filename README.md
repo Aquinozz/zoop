@@ -141,7 +141,7 @@ zoop/
 - API: `http://localhost:8080`
 - Swagger (apenas admin): `http://localhost:8080/swagger-ui/index.html`
 
-O schema é criado e atualizado pelo Hibernate (`ddl-auto=update`). Na primeira subida, o `DataInitializer` cria um admin, um tutor de exemplo e profissionais de demonstração.
+O esquema do banco vem das migrações do Flyway em `src/main/resources/db/migration`; o Hibernate só confere se ele bate com as entidades (`ddl-auto=validate`). Banco que já existia sem migrações recebe a V1 como linha de base, sem executá-la. Ao mudar uma entidade, crie a próxima migração (`V2__descricao.sql`, `V3__...`); o CI falha se o esquema e as entidades divergirem. Na primeira subida, o `DataInitializer` cria um admin, um tutor de exemplo e profissionais de demonstração.
 
 ### Frontend
 
@@ -181,7 +181,7 @@ O `test:e2e` abre o Chrome/Chromium instalado na máquina e percorre o fluxo pri
 
 Os dados de demonstração incluem um atendimento confirmado da tutora Bianca com a Clínica Pet Feliz no dia anterior, para mostrar o fluxo de finalizar e avaliar (só é possível finalizar depois do horário marcado). Ele é recriado a cada inicialização do backend quando não houver outro assim.
 
-O `PetLinkApplicationTests` sobe o contexto completo num H2 em memória e nunca usa o banco do `.env`.
+O `PetLinkApplicationTests` sobe o contexto completo num H2 em memória e nunca usa o banco do `.env`. No CI ele roda num Postgres vazio, com as migrações e o `validate` (variáveis `TEST_DATASOURCE_URL`, `TEST_DATASOURCE_USERNAME`, `TEST_DATASOURCE_PASSWORD`, `TEST_FLYWAY_ENABLED=true` e `TEST_DDL_AUTO=validate`).
 
 ## Endpoints Principais
 

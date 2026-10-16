@@ -10,7 +10,6 @@ env:
   SPRING_APPLICATION_NAME: pet_link
   SERVER_PORT: 8080
   SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
-  SPRING_JPA_HIBERNATE_DDL_AUTO: update
   SPRING_JPA_DATABASE_PLATFORM: org.hibernate.dialect.PostgreSQLDialect
   SPRING_JPA_SHOW_SQL: 'false'
   SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE: 10MB
@@ -37,10 +36,13 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
+    # O teste de contexto roda as migrações no Postgres vazio e confere o esquema com as entidades.
     env:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/petlink_test
-      SPRING_DATASOURCE_USERNAME: petlink
-      SPRING_DATASOURCE_PASSWORD: petlink
+      TEST_DATASOURCE_URL: jdbc:postgresql://localhost:5432/petlink_test
+      TEST_DATASOURCE_USERNAME: petlink
+      TEST_DATASOURCE_PASSWORD: petlink
+      TEST_FLYWAY_ENABLED: 'true'
+      TEST_DDL_AUTO: validate
     steps:
       - name: Checkout
         uses: actions/checkout@v4
