@@ -65,22 +65,6 @@ public class TokenProvider {
         return Keys.hmacShaKeyFor(key.getBytes());
     }
 
-    //validar token
-    public Boolean isTokenValid(String token){
-        try{
-            getClaims(token);
-
-            log.debug("Token válido");
-
-            return true;
-        } catch (Exception e){
-
-            log.warn("Token inválido: {}", e.getMessage());
-
-            return false;
-        }
-    }
-
     private Claims getClaims(String token){
         //validar assinatura
         //validar expiracao
