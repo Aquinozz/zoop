@@ -15,8 +15,6 @@ services:
         sync: false
       - key: SPRING_DATASOURCE_DRIVER_CLASS_NAME
         value: org.postgresql.Driver
-      - key: SPRING_JPA_HIBERNATE_DDL_AUTO
-        value: update
       - key: SPRING_JPA_SHOW_SQL
         value: "false"
       - key: JWT_EXPIRATION
