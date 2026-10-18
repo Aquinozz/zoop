@@ -68,6 +68,7 @@ Plataforma web que conecta tutores de pets a profissionais e serviços para anim
 - Máquina de estados do agendamento: Agendado → Confirmado → Finalizado, com cancelamento a partir de Agendado ou Confirmado
 - Um profissional não pode ter dois atendimentos ativos começando a menos de 30 minutos um do outro
 - Agendamentos finalizados ou cancelados não podem ser editados
+- Remarcar um atendimento confirmado o devolve para Agendado, até o profissional confirmar o novo horário; agendamentos só podem ser excluídos depois de cancelados
 - Um atendimento só pode ser finalizado a partir do horário marcado
 - O horário proposto pelo profissional fica reservado até o tutor responder
 - O backend trabalha no horário de Brasília (`America/Sao_Paulo`), mesmo em servidores configurados em UTC

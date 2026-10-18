@@ -461,6 +461,24 @@ class AppointmentServiceTest {
     }
 
     @Test
+    void atualizar_tutorRemarcaAtendimentoConfirmado_voltaParaOProfissionalConfirmar() {
+        AppointmentModel app = agendamento(AppointmentStatus.CONFIRMADO);
+        AppointmentRequestDTO dto = dto(pet.getId(), prestador.getId(), tutor.getId());
+        dto.setDataHora(app.getDataHora().plusDays(1));
+
+        when(userRepository.findByEmail(tutor.getEmail())).thenReturn(Optional.of(tutor));
+        when(repository.findByIdAndTutor_Id(app.getId(), tutor.getId())).thenReturn(Optional.of(app));
+        when(userRepository.findById(prestador.getId())).thenReturn(Optional.of(prestador));
+        when(petRepository.findById(pet.getId())).thenReturn(Optional.of(pet));
+        when(repository.save(any(AppointmentModel.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        AppointmentResponseDTO result = service.atualizar(app.getId(), dto, tutor.getEmail());
+
+        assertThat(result.getDataHora()).isEqualTo(dto.getDataHora());
+        assertThat(result.getStatus()).isEqualTo("AGENDADO");
+    }
+
+    @Test
     void atualizar_tutorEscolheExatamenteOHorarioProposto_ficaConfirmadoComoNoAceite() {
         AppointmentModel app = agendamento(AppointmentStatus.CONFIRMADO);
         app.setDataHoraProposta(app.getDataHora().plusHours(2));

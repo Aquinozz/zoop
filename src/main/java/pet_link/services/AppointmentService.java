@@ -209,8 +209,8 @@ public class AppointmentService {
             if (!dto.getDataHora().isAfter(LocalDateTime.now())) {
                 throw new BadRequestException("A nova data do agendamento deve ser uma data futura.");
             }
-            // O tutor respondeu à proposta do profissional escolhendo outro horário: o profissional precisa aceitar de novo.
-            if (appointment.getDataHoraProposta() != null && !dto.getDataHora().equals(appointment.getDataHora())) {
+            // Horário novo escolhido pelo tutor, com ou sem proposta pendente: o profissional precisa confirmar de novo.
+            if (!dto.getDataHora().equals(appointment.getDataHora())) {
                 // Escolher exatamente o horário proposto equivale a aceitar a proposta: já fica confirmado.
                 boolean escolheuOProposto = dto.getDataHora().equals(appointment.getDataHoraProposta());
                 limparProposta(appointment);
