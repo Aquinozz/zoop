@@ -118,7 +118,6 @@ public class ChatService {
     public List<ChatDTO.Mensagem> mensagens(String email, Long conversaId, Long depoisDe) {
         Users eu = usuario(email);
         ConversaModel conversa = conversaDe(conversaId, eu);
-        // ponytail: a primeira carga traz só as 100 últimas; paginar para trás quando alguma conversa passar disso.
         List<MensagemModel> lista = depoisDe != null
                 ? mensagemRepository.findByConversa_IdAndIdGreaterThanOrderByIdAsc(conversaId, depoisDe)
                 : mensagemRepository.findTop100ByConversa_IdOrderByIdDesc(conversaId).reversed();

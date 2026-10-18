@@ -186,6 +186,10 @@ public class AppointmentService {
     public void deletar(Long id, String email) {
         Users current = usuarioAtual(email);
         AppointmentModel appointment = appointmentDoTutorOuAdmin(id, current);
+        // Ativo se cancela (avisando o profissional); finalizado fica no histórico, nos relatórios e na avaliação.
+        if (appointment.getStatus() != AppointmentStatus.CANCELADO) {
+            throw new BadRequestException("Só é possível excluir agendamentos cancelados.");
+        }
         repository.delete(appointment);
         log.info("Agendamento ID {} deletado com sucesso.", id);
     }

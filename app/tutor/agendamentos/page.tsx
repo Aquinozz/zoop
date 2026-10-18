@@ -271,7 +271,7 @@ export default function AppointmentsPage() {
             {propostaDe(details) && <button className="zoop-primary-button" type="button" onClick={() => aceitarProposta(details)} disabled={busy}><Check /> Aceitar novo horário</button>}
             {isOpen(details) && <button className="zoop-secondary-button" type="button" onClick={() => { setEditing(details); setDetails(null); }}><Pencil /> {propostaDe(details) ? "Escolher outro horário" : "Remarcar"}</button>}
             {isOpen(details) && <button className="zoop-secondary-button" type="button" onClick={() => setConfirming({ type: "cancelar", item: details })}>Cancelar</button>}
-            <button className="zoop-danger-button" type="button" onClick={() => setConfirming({ type: "excluir", item: details })}><Trash2 /> Excluir</button>
+            {details.status === "CANCELADO" && <button className="zoop-danger-button" type="button" onClick={() => setConfirming({ type: "excluir", item: details })}><Trash2 /> Excluir</button>}
           </div>
         </Modal>
       )}

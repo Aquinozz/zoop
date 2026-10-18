@@ -371,7 +371,6 @@ public class ComunidadeService {
     @Transactional(readOnly = true)
     public List<ComunidadeDTO.MensagemDenunciada> mensagensDenunciadas(Long denunciaId) {
         ConversaModel conversa = conversaDenunciada(denunciaId);
-        // ponytail: as 100 últimas mensagens bastam para decidir; paginar se alguma denúncia precisar de mais.
         return mensagemRepository.findTop100ByConversa_IdOrderByIdDesc(conversa.getId()).reversed().stream()
                 .map(mensagem -> new ComunidadeDTO.MensagemDenunciada(mensagem.getId(), mensagem.getAutor().getNome(),
                         mensagem.getTexto(), mensagem.getFoto(), mensagem.getCriadaEm()))

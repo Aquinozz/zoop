@@ -582,13 +582,24 @@ class AppointmentServiceTest {
     @Test
     void deletar_adminPodeDeletarQualquer() {
         Users admin = usuario(1L, "ROLE_ADMIN");
-        AppointmentModel app = agendamento(AppointmentStatus.AGENDADO);
+        AppointmentModel app = agendamento(AppointmentStatus.CANCELADO);
         when(userRepository.findByEmail(admin.getEmail())).thenReturn(Optional.of(admin));
         when(repository.findById(app.getId())).thenReturn(Optional.of(app));
 
         service.deletar(app.getId(), admin.getEmail());
 
         verify(repository).delete(app);
+    }
+
+    @Test
+    void deletar_quandoNaoCancelado_lancaBadRequest() {
+        AppointmentModel app = agendamento(AppointmentStatus.FINALIZADO);
+        when(userRepository.findByEmail(tutor.getEmail())).thenReturn(Optional.of(tutor));
+        when(repository.findByIdAndTutor_Id(app.getId(), tutor.getId())).thenReturn(Optional.of(app));
+
+        assertThatThrownBy(() -> service.deletar(app.getId(), tutor.getEmail()))
+                .isInstanceOf(BadRequestException.class);
+        verify(repository, never()).delete(any(AppointmentModel.class));
     }
 
     @Test
