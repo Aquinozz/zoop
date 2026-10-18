@@ -141,9 +141,21 @@ zoop/
 - API: `http://localhost:8080`
 - Swagger (apenas admin): `http://localhost:8080/swagger-ui/index.html`
 
-O esquema do banco vem das migrações do Flyway em `src/main/resources/db/migration`; o Hibernate só confere se ele bate com as entidades (`ddl-auto=validate`). Banco que já existia sem migrações recebe a V1 como linha de base, sem executá-la. Ao mudar uma entidade, crie a próxima migração (`V2__descricao.sql`, `V3__...`); o CI falha se o esquema e as entidades divergirem. Na primeira subida, o `DataInitializer` cria um admin, um tutor de exemplo e profissionais de demonstração.
+Na primeira subida, o `DataInitializer` cria um admin, um tutor de exemplo e profissionais de demonstração.
 
 O login e o cadastro têm limite de tentativas: 30 logins a cada 5 minutos e 10 contas por hora por IP, e cinco senhas erradas seguidas bloqueiam a conta por 15 minutos. A contagem fica em memória e zera a cada deploy.
+
+### Banco de dados e migrações
+
+O esquema do banco vem das migrações do Flyway em `src/main/resources/db/migration`, registradas na tabela `zoop_migracoes`. O Hibernate não altera o banco: só confere, ao subir, se o esquema bate com as entidades (`ddl-auto=validate`). Banco que já existia sem migrações recebe a V1 como linha de base, sem executá-la.
+
+Regras ao mexer no banco:
+
+- **Mudou uma entidade, crie uma migração.** Campo, tabela, coluna ou tipo novo pede o próximo arquivo `V<n>__descricao.sql` (a última é a `V2__indices_das_consultas.sql`, então a próxima é a `V3`). Sem ela, a aplicação não sobe em produção, porque o `validate` recusa o esquema, e o CI falha antes.
+- **Nunca edite uma migração que já foi para a `main`.** O Flyway guarda o checksum de cada uma e recusa subir se uma já aplicada mudar. Para corrigir, crie outra migração.
+- **Índices só na migração.** O `validate` não confere índices, então um `@Index` na entidade sem a migração correspondente não chega ao banco.
+- **Pense nos dados que já existem.** Coluna `not null` nova precisa de `default` (ou de um `update` antes); restrição única nova falha se já houver linhas repetidas.
+- **Teste num Postgres vazio** com as variáveis `TEST_*` (seção Testes) antes de enviar, como o CI faz.
 
 ### Frontend
 
