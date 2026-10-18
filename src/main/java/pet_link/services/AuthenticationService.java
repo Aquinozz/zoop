@@ -1,5 +1,7 @@
 package pet_link.services;
 
+import java.time.Duration;
+import java.util.Locale;
 import java.util.Set;
 
 import pet_link.config.TokenProvider;
@@ -24,6 +26,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pet_link.exceptions.BadRequestException;
+import pet_link.exceptions.TooManyRequestsException;
+import pet_link.utils.LimiteDeTentativas;
 
 @Slf4j
 @Service
@@ -35,6 +39,9 @@ public class AuthenticationService {
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final TokenProvider tokenProvider;
+
+    /** Cinco senhas erradas seguidas na mesma conta bloqueiam o login dela por 15 minutos. */
+    private final LimiteDeTentativas senhasErradas = new LimiteDeTentativas(5, Duration.ofMinutes(15));
 
     /** Mesma validade usada pelo TokenProvider ao assinar o JWT. */
     @Value("${jwt.expiration}")
@@ -85,18 +92,27 @@ public class AuthenticationService {
 
         log.info("Tentativa de login para email: {}", dto.getEmail());
 
+        // Por e-mail, e não só por IP: quem troca de IP a cada tentativa continua barrado na mesma conta.
+        String conta = dto.getEmail().trim().toLowerCase(Locale.ROOT);
+        if (senhasErradas.esgotado(conta)) {
+            log.warn("Login bloqueado por excesso de senhas erradas para: {}", dto.getEmail());
+            throw new TooManyRequestsException("Muitas tentativas com senha errada. Aguarde 15 minutos e tente de novo.");
+        }
+
         try {
             Authentication authentication = authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(dto.getEmail(), dto.getSenha())
             );
 
             String token = tokenProvider.gerarToken(authentication);
+            senhasErradas.limpar(conta);
 
             log.info("Login realizado com sucesso para: {}", dto.getEmail());
 
             return new TokenResponseDto(token, expiration);
 
         } catch (BadCredentialsException e) {
+            senhasErradas.registrar(conta);
             log.warn("Falha no login (credenciais inválidas) para: {}", dto.getEmail());
             throw e;
         } catch (Exception e) {

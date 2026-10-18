@@ -143,6 +143,8 @@ zoop/
 
 O esquema do banco vem das migrações do Flyway em `src/main/resources/db/migration`; o Hibernate só confere se ele bate com as entidades (`ddl-auto=validate`). Banco que já existia sem migrações recebe a V1 como linha de base, sem executá-la. Ao mudar uma entidade, crie a próxima migração (`V2__descricao.sql`, `V3__...`); o CI falha se o esquema e as entidades divergirem. Na primeira subida, o `DataInitializer` cria um admin, um tutor de exemplo e profissionais de demonstração.
 
+O login e o cadastro têm limite de tentativas: 30 logins a cada 5 minutos e 10 contas por hora por IP, e cinco senhas erradas seguidas bloqueiam a conta por 15 minutos. A contagem fica em memória e zera a cada deploy.
+
 ### Frontend
 
 ```bash
@@ -271,6 +273,7 @@ O `.env` (ignorado pelo Git) é lido pelo Docker Compose e pelo Spring Boot. As 
 | `UPLOAD_DIR` | Pasta de imagens da versão antiga; o que ainda estiver nela é importado para o banco na primeira leitura (padrão `./uploads`) |
 | `ADMIN_EMAIL` | E-mail do admin inicial |
 | `ADMIN_PASSWORD` | Senha do admin inicial |
+| `APP_PROXIES_CONFIAVEIS` | Quantos proxies próprios acrescentam IP ao `X-Forwarded-For` antes do backend, para achar o IP real no limite de tentativas (padrão 1: o nginx do container) |
 | `CONTATO_EMAIL` | E-mail mostrado em "Esqueceu a senha?" no login (padrão: `ADMIN_EMAIL`) |
 | `API_TARGET` | (frontend, dev) endereço do backend para o proxy do Vite |
 | `STRIPE_SECRET_KEY` | Chave secreta do Stripe (`sk_test_...` em modo de teste). Sem ela e sem o preço, a cobrança fica desligada |
