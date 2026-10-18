@@ -58,6 +58,8 @@ public class DataInitializer implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
+        // O login compara o e-mail em minúsculas.
+        String adminEmail = this.adminEmail.trim().toLowerCase(java.util.Locale.ROOT);
 
         for (UserRole roleEnum : UserRole.values()) {
             if (rolesRepository.findByNome(roleEnum.name()).isEmpty()) {

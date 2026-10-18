@@ -10,12 +10,20 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import pet_link.config.TokenProvider;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import pet_link.dtos.LoginRequestDto;
+import pet_link.dtos.RegisterRequestDto;
 import pet_link.exceptions.TooManyRequestsException;
+import pet_link.models.RolesEntity;
+import pet_link.repositories.RolesRepository;
+import pet_link.repositories.UserRepository;
+
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -30,8 +38,30 @@ class AuthenticationServiceTest {
     @Mock
     private TokenProvider tokenProvider;
 
+    @Mock
+    private UserRepository userRepository;
+
+    @Mock
+    private RolesRepository rolesRepository;
+
+    @Mock
+    private PasswordEncoder passwordEncoder;
+
     @InjectMocks
     private AuthenticationService service;
+
+    @Test
+    void cadastroELoginUsamOEmailEmMinusculas() throws Exception {
+        when(rolesRepository.findByNome("ROLE_TUTOR")).thenReturn(Optional.of(RolesEntity.builder().nome("ROLE_TUTOR").build()));
+
+        service.register(new RegisterRequestDto("Ana", " Ana@Email.com ", "123456"));
+        verify(userRepository).existsByEmail("ana@email.com");
+        verify(userRepository).save(argThat(user -> user.getEmail().equals("ana@email.com")));
+
+        when(authenticationManager.authenticate(any())).thenThrow(new BadCredentialsException("x"));
+        assertThatThrownBy(() -> service.login(login("Ana@Email.com"))).isInstanceOf(BadCredentialsException.class);
+        verify(authenticationManager).authenticate(argThat(token -> "ana@email.com".equals(token.getPrincipal())));
+    }
 
     private static LoginRequestDto login(String email) {
         return new LoginRequestDto(email, "errada");

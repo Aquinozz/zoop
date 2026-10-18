@@ -61,7 +61,9 @@ public class AuthenticationService {
 
         log.info("Tentando registrar usuário com email: {}", registerRequestDto.getEmail());
 
-        if (userRepository.existsByEmail(registerRequestDto.getEmail())) {
+        // Sempre minúsculo, como no login e no cadastro de profissional: o teclado do celular costuma pôr a inicial maiúscula.
+        String email = registerRequestDto.getEmail().trim().toLowerCase(Locale.ROOT);
+        if (userRepository.existsByEmail(email)) {
             log.warn("Tentativa de registro com email já existente: {}", registerRequestDto.getEmail());
             throw new BadRequestException("Usuário já cadastrado");
         }
@@ -78,7 +80,7 @@ public class AuthenticationService {
 
         Users user = Users.builder()
                 .nome(registerRequestDto.getNome())
-                .email(registerRequestDto.getEmail())
+                .email(email)
                 .senha(passwordEncoder.encode(registerRequestDto.getSenha()))
                 .roles(Set.of(role))
                 .build();
@@ -101,7 +103,7 @@ public class AuthenticationService {
 
         try {
             Authentication authentication = authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(dto.getEmail(), dto.getSenha())
+                    new UsernamePasswordAuthenticationToken(conta, dto.getSenha())
             );
 
             String token = tokenProvider.gerarToken(authentication);
