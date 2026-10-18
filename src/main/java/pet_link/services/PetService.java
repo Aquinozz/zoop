@@ -9,6 +9,7 @@ import pet_link.dtos.PetRequestDTO;
 import pet_link.dtos.PetResponseDTO;
 import pet_link.dtos.TutorResponseDTO;
 import pet_link.enums.UserRole;
+import pet_link.exceptions.BadRequestException;
 import pet_link.exceptions.ForbiddenException;
 import pet_link.exceptions.ResourceNotFoundException;
 import pet_link.models.PetModel;
@@ -188,6 +189,9 @@ public class PetService {
     public void deletar(Long id, String email) {
         log.info("Deletando pet ID {} pelo usuário {}", id, email);
         petDoAutenticadoOu404(id, email);
+        if (repository.temVinculos(id)) {
+            throw new BadRequestException("Este pet tem agendamentos ou publicações na comunidade e não pode ser excluído.");
+        }
         repository.deleteById(id);
         log.info("Pet ID {} deletado com sucesso pelo usuário {}", id, email);
     }

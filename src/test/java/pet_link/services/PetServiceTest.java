@@ -8,6 +8,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import pet_link.dtos.PetRequestDTO;
 import pet_link.dtos.PetResponseDTO;
+import pet_link.exceptions.BadRequestException;
 import pet_link.exceptions.ForbiddenException;
 import pet_link.exceptions.ResourceNotFoundException;
 import pet_link.models.PetModel;
@@ -23,6 +24,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -160,6 +162,17 @@ class PetServiceTest {
         service.deletar(5L, admin.getEmail());
 
         verify(repository).deleteById(5L);
+    }
+
+    @Test
+    void deletar_quandoTemAgendamentoOuPublicacao_lancaBadRequest() {
+        when(userRepository.findByEmail(tutor.getEmail())).thenReturn(Optional.of(tutor));
+        when(repository.findByIdAndTutor_Id(5L, tutor.getId())).thenReturn(Optional.of(pet));
+        when(repository.temVinculos(5L)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.deletar(5L, tutor.getEmail()))
+                .isInstanceOf(BadRequestException.class);
+        verify(repository, never()).deleteById(any());
     }
 
     @Test
