@@ -59,6 +59,17 @@ class DataInitializerTest {
     }
 
     @Test
+    void run_criaOsDozeProfissionaisDeDemonstracao_semDuplicarAoReiniciar() throws Exception {
+        dataInitializer.run();
+        dataInitializer.run();
+
+        var profissionais = userRepository.findAll().stream().filter(u -> u.getPrestador() != null).toList();
+        assertThat(profissionais).hasSize(12);
+        Users clinica = userRepository.findByEmail("clinica@petfeliz.com").orElseThrow();
+        assertThat(clinica.getPrestador().getHorarioFuncionamento()).isEqualTo("Seg a Sex: 08h às 18h | Sáb: 08h às 13h");
+    }
+
+    @Test
     void run_criaUmAtendimentoPassadoConfirmado_semDuplicarAoReiniciar() throws Exception {
         dataInitializer.run();
         dataInitializer.run();
