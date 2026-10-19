@@ -152,7 +152,7 @@ O esquema do banco vem das migrações do Flyway em `src/main/resources/db/migra
 
 Regras ao mexer no banco:
 
-- **Mudou uma entidade, crie uma migração.** Campo, tabela, coluna ou tipo novo pede o próximo arquivo `V<n>__descricao.sql` (a última é a `V3__emails_em_minusculas.sql`, então a próxima é a `V4`). Sem ela, a aplicação não sobe em produção, porque o `validate` recusa o esquema, e o CI falha antes.
+- **Mudou uma entidade, crie uma migração.** Campo, tabela, coluna ou tipo novo pede o próximo arquivo `V<n>__descricao.sql` (a última é a `V4__avaliacao_unica_por_atendimento.sql`, então a próxima é a `V5`). Sem ela, a aplicação não sobe em produção, porque o `validate` recusa o esquema, e o CI falha antes.
 - **Nunca edite uma migração que já foi para a `main`.** O Flyway guarda o checksum de cada uma e recusa subir se uma já aplicada mudar. Para corrigir, crie outra migração.
 - **Índices só na migração.** O `validate` não confere índices, então um `@Index` na entidade sem a migração correspondente não chega ao banco.
 - **Pense nos dados que já existem.** Coluna `not null` nova precisa de `default` (ou de um `update` antes); restrição única nova falha se já houver linhas repetidas.
