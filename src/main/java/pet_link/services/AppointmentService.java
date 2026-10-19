@@ -228,16 +228,8 @@ public class AppointmentService {
             appointment.setPet(pet);
         }
 
-        if (dto.getPrestadorId() != null) {
-            Users prestador = userRepository.findById(dto.getPrestadorId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Profissional com ID " + dto.getPrestadorId() + " não encontrado."));
-            if (!temRole(prestador, UserRole.ROLE_PROFISSIONAL) || prestador.getPrestador() == null) {
-                throw new BadRequestException("O usuário informado não é um profissional cadastrado.");
-            }
-            appointment.setPrestador(prestador);
-        }
-
-        if ((dto.getDataHora() != null || dto.getPrestadorId() != null) && appointment.getPrestador() != null) {
+        // O profissional não muda na remarcação: um prestadorId no corpo é ignorado.
+        if (dto.getDataHora() != null && appointment.getPrestador() != null) {
             if (appointment.getPrestador().getPrestador() != null) {
                 Disponibilidade.exigirAtendimento(appointment.getPrestador().getPrestador(), appointment.getDataHora(), DURACAO_ATENDIMENTO_MINUTOS);
             }

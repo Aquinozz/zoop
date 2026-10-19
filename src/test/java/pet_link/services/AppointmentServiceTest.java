@@ -251,7 +251,6 @@ class AppointmentServiceTest {
 
         when(userRepository.findByEmail(tutor.getEmail())).thenReturn(Optional.of(tutor));
         when(repository.findByIdAndTutor_Id(app.getId(), tutor.getId())).thenReturn(Optional.of(app));
-        when(userRepository.findById(prestador.getId())).thenReturn(Optional.of(prestador));
         when(petRepository.findById(pet.getId())).thenReturn(Optional.of(pet));
         when(repository.save(any(AppointmentModel.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -449,7 +448,6 @@ class AppointmentServiceTest {
 
         when(userRepository.findByEmail(tutor.getEmail())).thenReturn(Optional.of(tutor));
         when(repository.findByIdAndTutor_Id(app.getId(), tutor.getId())).thenReturn(Optional.of(app));
-        when(userRepository.findById(prestador.getId())).thenReturn(Optional.of(prestador));
         when(petRepository.findById(pet.getId())).thenReturn(Optional.of(pet));
         when(repository.save(any(AppointmentModel.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -468,7 +466,6 @@ class AppointmentServiceTest {
 
         when(userRepository.findByEmail(tutor.getEmail())).thenReturn(Optional.of(tutor));
         when(repository.findByIdAndTutor_Id(app.getId(), tutor.getId())).thenReturn(Optional.of(app));
-        when(userRepository.findById(prestador.getId())).thenReturn(Optional.of(prestador));
         when(petRepository.findById(pet.getId())).thenReturn(Optional.of(pet));
         when(repository.save(any(AppointmentModel.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -487,7 +484,6 @@ class AppointmentServiceTest {
 
         when(userRepository.findByEmail(tutor.getEmail())).thenReturn(Optional.of(tutor));
         when(repository.findByIdAndTutor_Id(app.getId(), tutor.getId())).thenReturn(Optional.of(app));
-        when(userRepository.findById(prestador.getId())).thenReturn(Optional.of(prestador));
         when(petRepository.findById(pet.getId())).thenReturn(Optional.of(pet));
         when(repository.save(any(AppointmentModel.class))).thenAnswer(inv -> inv.getArgument(0));
 
