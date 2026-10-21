@@ -13,7 +13,7 @@ import pet_link.enums.AppointmentStatus;
 import pet_link.repositories.AppointmentRepository;
 import pet_link.repositories.UserRepository;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -77,9 +77,23 @@ class DataInitializerTest {
         Users bianca = userRepository.findByEmail("bianca@email.com").orElseThrow();
         var passados = appointmentRepository.findAll().stream()
                 .filter(a -> a.getTutor().getId().equals(bianca.getId()))
-                .filter(a -> a.getStatus() == AppointmentStatus.CONFIRMADO && a.getDataHora().isBefore(LocalDateTime.now()))
+                // Antes de hoje: o de hoje às 17h também fica no passado quando o teste roda à noite.
+                .filter(a -> a.getStatus() == AppointmentStatus.CONFIRMADO && a.getDataHora().isBefore(LocalDate.now().atStartOfDay()))
                 .toList();
         assertThat(passados).hasSize(1);
         assertThat(passados.get(0).getPrestador().getEmail()).isEqualTo("clinica@petfeliz.com");
+    }
+
+    @Test
+    void run_criaUmAtendimentoConfirmadoParaHoje_semDuplicarAoReiniciar() throws Exception {
+        dataInitializer.run();
+        dataInitializer.run();
+
+        var deHoje = appointmentRepository.findAll().stream()
+                .filter(a -> a.getDataHora().toLocalDate().equals(LocalDate.now()))
+                .toList();
+        assertThat(deHoje).hasSize(1);
+        assertThat(deHoje.get(0).getStatus()).isEqualTo(AppointmentStatus.CONFIRMADO);
+        assertThat(deHoje.get(0).getPrestador().getEmail()).isEqualTo("clinica@petfeliz.com");
     }
 }
