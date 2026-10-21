@@ -9,14 +9,13 @@ import { MapaLocal } from "@/components/zoop/map";
 import { EmptyState, ErrorState, LoadingState, Modal, PageIntro, PersonAvatar, PetAvatar, StatusPill } from "@/components/zoop/ui";
 import { isTaken, isoDay, slotsFor } from "@/lib/agenda";
 import { agendamentoService, chatService, prestadorService } from "@/lib/services";
-import { anos, errorMessage, formatDateTime, formatTime, initialsOf, parseBackendDate, sameDay, statusLabel, statusTone, toBackendDateTime } from "@/lib/format";
+import { anos, errorMessage, formatDateTime, formatTime, initialsOf, parseBackendDate, sameDay, statusLabel, statusTone, toBackendDateTime, tomDoAgendamento } from "@/lib/format";
 import type { AgendamentoResponseDto, AppointmentStatus, PrestadorResponseDto } from "@/lib/types";
 
 const FIRST_HOUR = 7;
 const LAST_HOUR = 20;
 const hours = Array.from({ length: LAST_HOUR - FIRST_HOUR + 1 }, (_, index) => `${String(FIRST_HOUR + index).padStart(2, "0")}:00`);
 const dayNames = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"];
-const tones: Record<AppointmentStatus, string> = { AGENDADO: "gold", CONFIRMADO: "green", FINALIZADO: "purple", CANCELADO: "gold" };
 
 /** Transições permitidas ao profissional (espelha a máquina de estados do backend). */
 const actionsFor: Record<AppointmentStatus, { status: AppointmentStatus; label: string; message: string }[]> = {
@@ -234,8 +233,9 @@ export default function ProfessionalAgenda() {
                     {group.map(({ item }) => (
                       <button
                         type="button"
-                        className={`zoop-agenda-event zoop-agenda-event--${tones[item.status]} ${item.status === "CANCELADO" ? "is-cancelled" : ""} ${selected?.id === item.id ? "is-selected" : ""} ${emAberto(item) && item.dataHoraProposta ? "has-proposta" : ""}`}
+                        className={`zoop-agenda-event zoop-agenda-event--${tomDoAgendamento(item)} ${item.status === "CANCELADO" ? "is-cancelled" : ""} ${selected?.id === item.id ? "is-selected" : ""} ${emAberto(item) && item.dataHoraProposta ? "has-proposta" : ""}`}
                         onClick={() => setSelectedId(item.id)}
+                        data-status={item.status}
                         key={item.id}
                         title={`${formatTime(item.dataHora)} · ${item.servico || "Atendimento"} · ${item.pet.nome} (tutor(a): ${item.tutor.nome})${emAberto(item) && item.dataHoraProposta ? " · novo horário proposto" : ""}`}
                       >

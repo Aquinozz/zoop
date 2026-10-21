@@ -4,6 +4,8 @@ import type { CSSProperties, HTMLAttributes, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { AlertCircle, Check, PawPrint, X } from "lucide-react";
 
+import type { StatusTone } from "@/lib/format";
+
 export function PageIntro({
   eyebrow,
   title,
@@ -36,7 +38,7 @@ export function StatusPill({
   tone = "success",
 }: {
   children: ReactNode;
-  tone?: "success" | "warning" | "info" | "neutral";
+  tone?: StatusTone;
 }) {
   return <span className={`zoop-status zoop-status--${tone}`}>{children}</span>;
 }

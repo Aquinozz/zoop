@@ -18,8 +18,9 @@ import {
   placeOf,
   sameDay,
   statusLabel,
-  statusTone,
+  temPropostaAberta,
   toBackendDateTime,
+  tomDoAgendamento,
 } from "@/lib/format";
 import type { AgendamentoResponseDto, PetResponseDto, PrestadorResponseDto } from "@/lib/types";
 
@@ -37,18 +38,18 @@ function propostaDe(item: AgendamentoResponseDto) {
   return isOpen(item) ? item.dataHoraProposta ?? null : null;
 }
 
-/** Sinal do dia no calendário, do mais urgente para o mais tranquilo: o tutor responde, espera o profissional ou só aguarda o dia. */
-type SinalDoDia = "responder" | "aguardando" | "confirmado";
+/** Sinal do dia no calendário (mesmas cores dos cartões), do mais urgente para o mais tranquilo. */
+type SinalDoDia = "pendente" | "confirmado" | "concluido";
 const SINAIS: { id: SinalDoDia; rotulo: string }[] = [
-  { id: "responder", rotulo: "Responder novo horário" },
-  { id: "aguardando", rotulo: "Aguardando o profissional" },
+  { id: "pendente", rotulo: "Aguardando confirmação ou novo horário" },
   { id: "confirmado", rotulo: "Confirmado" },
+  { id: "concluido", rotulo: "Concluído" },
 ];
 
 function sinalDe(item: AgendamentoResponseDto): SinalDoDia | null {
+  if (item.status === "FINALIZADO") return "concluido";
   if (!isOpen(item)) return null;
-  if (propostaDe(item)) return "responder";
-  return item.status === "AGENDADO" ? "aguardando" : "confirmado";
+  return item.status === "AGENDADO" || propostaDe(item) ? "pendente" : "confirmado";
 }
 
 export default function AppointmentsPage() {
@@ -99,7 +100,7 @@ export default function AppointmentsPage() {
     [month, sorted],
   );
 
-  // Sinal de cada dia do mês: o mais urgente entre os atendimentos em aberto daquele dia.
+  // Sinal de cada dia do mês: o mais urgente entre os atendimentos daquele dia (aguardando, confirmado, concluído).
   const sinaisDoMes = useMemo(() => {
     const ordem = SINAIS.map((sinal) => sinal.id);
     const porDia = new Map<number, SinalDoDia>();
@@ -203,7 +204,7 @@ export default function AppointmentsPage() {
               const date = parseBackendDate(appointment.dataHora);
               const proposta = propostaDe(appointment);
               return (
-                <article className="zoop-panel zoop-appointment-card" key={appointment.id}>
+                <article className={`zoop-panel zoop-appointment-card zoop-appointment-card--${tomDoAgendamento(appointment)}`} key={appointment.id}>
                   <time><span>{date.toLocaleDateString("pt-BR", { month: "short" }).toUpperCase().replace(".", "")}</span><strong>{pad(date.getDate())}</strong><small>{date.toLocaleDateString("pt-BR", { weekday: "short" }).toUpperCase().replace(".", "")}</small></time>
                   <PetAvatar size="md" name={appointment.pet?.nome} photoUrl={appointment.pet?.fotoUrl} />
                   <div className="zoop-appointment-card__copy">
@@ -214,7 +215,7 @@ export default function AppointmentsPage() {
                     <small>{appointment.atendimentoDomiciliar ? <><Home /> {appointment.enderecoAtendimento || "Atendimento domiciliar"}</> : <><MapPin /> {placeOf(appointment.prestador)}</>}</small>
                   </div>
                   <div className="zoop-appointment-card__actions">
-                    <StatusPill tone={statusTone(appointment.status)}>{statusLabel(appointment.status)}</StatusPill>
+                    <StatusPill tone={tomDoAgendamento(appointment)}>{temPropostaAberta(appointment) ? "Novo horário proposto" : statusLabel(appointment.status)}</StatusPill>
                     <button className="zoop-primary-button" type="button" onClick={() => setDetails(appointment)}>Ver detalhes</button>
                     {isOpen(appointment) && (
                       <button className="zoop-secondary-button" type="button" onClick={() => setConfirming({ type: "cancelar", item: appointment })}>Cancelar</button>
@@ -296,7 +297,7 @@ export default function AppointmentsPage() {
         <Modal onClose={() => setDetails(null)} labelledBy="appointment-details-title">
           <span className="zoop-eyebrow">Agendamento #{details.id}</span>
           <h2 id="appointment-details-title">{details.servico || "Atendimento"}</h2>
-          <StatusPill tone={statusTone(details.status)}>{statusLabel(details.status)}</StatusPill>
+          <StatusPill tone={tomDoAgendamento(details)}>{temPropostaAberta(details) ? "Novo horário proposto" : statusLabel(details.status)}</StatusPill>
           <dl className="zoop-detail-grid zoop-detail-grid--spaced">
             <div><dt>Data e horário</dt><dd>{formatDateTime(details.dataHora)}</dd></div>
             {propostaDe(details) && <div><dt>Novo horário proposto</dt><dd>{formatDateTime(propostaDe(details) ?? "")}{details.motivoProposta && ` — “${details.motivoProposta}”`}</dd></div>}

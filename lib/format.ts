@@ -26,13 +26,14 @@ export function initialsOf(name?: string | null): string {
     .toUpperCase() || "?";
 }
 
-export type StatusTone = "success" | "warning" | "info" | "neutral";
+export type StatusTone = "success" | "warning" | "info" | "neutral" | "gold" | "danger";
 
+/** Mesmas cores no tutor e no prestador: amarelo aguardando, verde confirmado, dourado concluído, vermelho cancelado. */
 export const statusMeta: Record<AppointmentStatus, { label: string; tone: StatusTone }> = {
   AGENDADO: { label: "Aguardando confirmação", tone: "warning" },
-  CONFIRMADO: { label: "Confirmado", tone: "info" },
-  FINALIZADO: { label: "Concluído", tone: "success" },
-  CANCELADO: { label: "Cancelado", tone: "neutral" },
+  CONFIRMADO: { label: "Confirmado", tone: "success" },
+  FINALIZADO: { label: "Concluído", tone: "gold" },
+  CANCELADO: { label: "Cancelado", tone: "danger" },
 };
 
 export function statusLabel(status: string): string {
@@ -41,6 +42,16 @@ export function statusLabel(status: string): string {
 
 export function statusTone(status: string): StatusTone {
   return statusMeta[status as AppointmentStatus]?.tone ?? "neutral";
+}
+
+/** Atendimento em aberto com novo horário proposto pelo profissional, esperando a resposta do tutor. */
+export function temPropostaAberta(item: { status: string; dataHoraProposta?: string | null }): boolean {
+  return (item.status === "AGENDADO" || item.status === "CONFIRMADO") && !!item.dataHoraProposta;
+}
+
+/** Cor da caixa do atendimento: a do status, mas amarela enquanto um novo horário proposto espera resposta. */
+export function tomDoAgendamento(item: { status: string; dataHoraProposta?: string | null }): StatusTone {
+  return temPropostaAberta(item) ? "warning" : statusTone(item.status);
 }
 
 const pad = (value: number) => String(value).padStart(2, "0");

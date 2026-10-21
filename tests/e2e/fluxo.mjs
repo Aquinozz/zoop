@@ -68,10 +68,10 @@ try {
   await page.goto(`${BASE}/profissional/agenda`);
   for (let semana = 0; semana < 10; semana++) {
     await sleep(1200);
-    if (await page.evaluate("!!document.querySelector('.zoop-agenda-event--gold')")) break;
+    if (await page.evaluate("!!document.querySelector('.zoop-agenda-event[data-status=AGENDADO]')")) break;
     await page.click('[aria-label="Próxima semana"]');
   }
-  await page.click(".zoop-agenda-event--gold");
+  await page.click(".zoop-agenda-event[data-status=AGENDADO]");
   await page.click(".zoop-split-actions button", "Confirmar");
   await page.click(".zoop-modal-actions .zoop-primary-button", "Confirmar");
   await page.waitFor("document.querySelector('.zoop-appointment-detail .zoop-status')?.innerText.includes('Confirmado')", "status Confirmado");
@@ -86,9 +86,9 @@ try {
   let achou = false;
   for (let semana = 0; semana < 2 && !achou; semana++) {
     await sleep(1500);
-    const eventos = await page.evaluate("document.querySelectorAll('.zoop-agenda-event--green').length");
+    const eventos = await page.evaluate("document.querySelectorAll('.zoop-agenda-event[data-status=CONFIRMADO]').length");
     for (let i = 0; i < eventos && !achou; i++) {
-      await page.evaluate(`document.querySelectorAll('.zoop-agenda-event--green')[${i}].click()`);
+      await page.evaluate(`document.querySelectorAll('.zoop-agenda-event[data-status=CONFIRMADO]')[${i}].click()`);
       await sleep(400);
       achou = await page.evaluate(`!!(${finalizavel})`);
     }

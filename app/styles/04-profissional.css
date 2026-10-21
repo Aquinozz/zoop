@@ -204,8 +204,12 @@
 
 .zoop-agenda-event:hover { z-index: 4; transform: translateY(-2px) scale(1.02); box-shadow: 0 10px 20px rgba(0,63,56,.12); }
 .zoop-agenda-event.is-selected { border-color: var(--zoop-lime); box-shadow: 0 0 0 3px rgba(93,170,42,.17), 0 10px 20px rgba(0,63,56,.1); }
-.zoop-agenda-event--gold { color: #6f4a00; background: var(--zoop-warning-bg); border-color: #f0d58d; }
-.zoop-agenda-event--purple { color: #553d86; background: var(--zoop-info-bg); border-color: #d8c8ec; }
+/* Cor da caixa pelo status: fundo clarinho e borda no mesmo tom; o texto fica sempre escuro para ler bem.
+   Verde confirmado é a base; amarelo aguardando ou novo horário; dourado concluído; vermelho cancelado. */
+.zoop-agenda-event { color: var(--zoop-ink); }
+.zoop-agenda-event--warning { background: var(--zoop-warning-bg); border-color: #f0d58d; }
+.zoop-agenda-event--gold { background: var(--zoop-gold-bg) var(--zoop-gold-shine); border-color: var(--zoop-gold-border); }
+.zoop-agenda-event--danger { background: var(--zoop-danger-bg); border-color: var(--zoop-danger-border); }
 .zoop-agenda-event span, .zoop-agenda-event small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--zoop-text-2xs); }
 .zoop-agenda-event strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--zoop-text-2xs); }
 

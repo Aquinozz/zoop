@@ -551,6 +551,18 @@
   border-color: var(--zoop-neutral-border);
 }
 
+.zoop-status--gold {
+  color: var(--zoop-gold-ink);
+  background: var(--zoop-gold-bg) var(--zoop-gold-shine);
+  border-color: var(--zoop-gold-border);
+}
+
+.zoop-status--danger {
+  color: var(--zoop-danger-ink);
+  background: var(--zoop-danger-bg);
+  border-color: var(--zoop-danger-border);
+}
+
 .zoop-avatar {
   display: grid;
   place-items: center;

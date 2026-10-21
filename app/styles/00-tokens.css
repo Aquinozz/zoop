@@ -46,6 +46,12 @@
   --zoop-danger-ink: #b3261e;
   --zoop-danger-bg: #fdebeb;
   --zoop-danger-border: #f5c6c2;
+  /* Dourado: atendimento concluído. Um tom de medalha (com leve degradê), da família das estrelas da avaliação
+     e mais encorpado que o amarelo-creme de "aguardando" (warning). */
+  --zoop-gold-ink: #6b4d0c;
+  --zoop-gold-bg: #f6ebcd;
+  --zoop-gold-border: #d8b25a;
+  --zoop-gold-shine: linear-gradient(135deg, #fbf3dc 0%, #efdba4 100%);
 
   /* Raios */
   --zoop-radius-sm: 8px;

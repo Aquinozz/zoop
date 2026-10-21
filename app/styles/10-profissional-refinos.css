@@ -7,7 +7,7 @@
 .zoop-agenda-event { margin: 2px 3px; padding: 4px 6px; overflow: hidden; }
 .zoop-agenda-event span, .zoop-agenda-event small { font-size: var(--zoop-text-2xs); }
 .zoop-agenda-event strong { overflow: hidden; font-size: var(--zoop-text-2xs); text-overflow: ellipsis; white-space: nowrap; }
-.zoop-agenda-event.is-cancelled { opacity: .55; text-decoration: line-through; }
+.zoop-agenda-event.is-cancelled { text-decoration: line-through; }
 .zoop-agenda-toolbar { flex-wrap: wrap; }
 .zoop-agenda-toolbar .zoop-secondary-button:disabled { opacity: .5; cursor: default; }
 .zoop-agenda-toggle { display: flex; align-items: center; gap: 6px; margin-left: auto; color: var(--zoop-muted); font-size: .76rem; cursor: pointer; }
