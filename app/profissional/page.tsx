@@ -1,16 +1,25 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
-import { CalendarDays, Check, ChevronRight, Clock, Star, TrendingUp, UserRoundCheck, Users, X } from "lucide-react";
+import { CalendarCheck, CalendarDays, Check, ChevronRight, Clock, Star, UserRoundCheck, X } from "lucide-react";
 
 import { useZoopNotice } from "@/components/zoop/app-shell";
 import { useAuth } from "@/lib/auth";
 import { AnimatedNumber, EmptyState, ErrorState, IconBadge, LoadingState, PageIntro, PetAvatar, StarRating, StatusPill, TiltCard } from "@/components/zoop/ui";
 import { isoDay } from "@/lib/agenda";
+import { descreverPeriodo, periodoDoResumo, periodosResumo, type PeriodoResumo } from "@/lib/periodo";
 import { agendamentoService, authService, prestadorService } from "@/lib/services";
 import { errorMessage, formatRating, formatShortDate, formatTime, parseBackendDate, sameDay, statusLabel, statusTone } from "@/lib/format";
 import type { AgendamentoResponseDto, PrestadorResponseDto } from "@/lib/types";
+
+/** Textos do resumo para cada período escolhido no topo do painel. */
+const RESUMO: Record<PeriodoResumo, { de: string; quando: string }> = {
+  hoje: { de: "do seu dia", quando: "hoje" },
+  semana: { de: "da sua semana", quando: "nesta semana" },
+  quinzena: { de: "da sua quinzena", quando: "nesta quinzena" },
+  mes: { de: "do seu mês", quando: "neste mês" },
+};
 
 export default function ProfessionalDashboard() {
   const notice = useZoopNotice();
@@ -20,6 +29,22 @@ export default function ProfessionalDashboard() {
   const [error, setError] = useState(false);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [now] = useState(() => new Date());
+  const [periodo, setPeriodo] = useState<PeriodoResumo>("hoje");
+  const [resumo, setResumo] = useState<AgendamentoResponseDto[] | null>(null);
+  const [resumoErro, setResumoErro] = useState(false);
+  const pedidoResumo = useRef(0);
+  const intervalo = useMemo(() => periodoDoResumo(periodo, now), [periodo, now]);
+
+  // Os cartões do topo contam só o período escolhido. Trocando rápido de período, vale a última resposta pedida.
+  const loadResumo = useCallback(() => {
+    const pedido = ++pedidoResumo.current;
+    agendamentoService
+      .listar(intervalo)
+      .then((data) => { if (pedido === pedidoResumo.current) { setResumo(data); setResumoErro(false); } })
+      .catch(() => { if (pedido === pedidoResumo.current) setResumoErro(true); });
+  }, [intervalo]);
+
+  useEffect(loadResumo, [loadResumo]);
 
   const load = useCallback(() => {
     // O painel só usa hoje em diante (agenda do dia, pendentes e próximos 7 dias).
@@ -41,13 +66,17 @@ export default function ProfessionalDashboard() {
   );
   const today = useMemo(() => byDate.filter((item) => sameDay(parseBackendDate(item.dataHora), now) && item.status !== "CANCELADO"), [byDate, now]);
   const requests = useMemo(() => byDate.filter((item) => item.status === "AGENDADO"), [byDate]);
-  const nextWeek = useMemo(() => {
-    const limit = now.getTime() + 7 * 86400000;
-    return byDate.filter((item) => {
-      const time = parseBackendDate(item.dataHora).getTime();
-      return item.status === "CONFIRMADO" && time >= now.getTime() && time <= limit;
-    }).length;
-  }, [byDate, now]);
+  const metricas = useMemo(() => {
+    const itens = resumo ?? [];
+    const concluidos = itens.filter((item) => item.status === "FINALIZADO");
+    return {
+      atendimentos: itens.filter((item) => item.status !== "CANCELADO").length,
+      aguardando: itens.filter((item) => item.status === "AGENDADO").length,
+      confirmados: itens.filter((item) => item.status === "CONFIRMADO").length,
+      concluidos: concluidos.length,
+      pessoas: new Set(concluidos.map((item) => item.tutor?.id)).size,
+    };
+  }, [resumo]);
 
   async function resolveRequest(id: number, accepted: boolean) {
     setBusyId(id);
@@ -55,6 +84,7 @@ export default function ProfessionalDashboard() {
       await agendamentoService.atualizarStatus(id, accepted ? "CONFIRMADO" : "CANCELADO");
       notice(accepted ? "Solicitação aceita e adicionada à agenda." : "Solicitação recusada.");
       load();
+      loadResumo();
     } catch (err) {
       notice(errorMessage(err, "Não foi possível atualizar a solicitação."));
     } finally {
@@ -69,14 +99,31 @@ export default function ProfessionalDashboard() {
     <div className="zoop-page zoop-stagger">
       <PageIntro
         title={firstName ? `Olá, ${firstName}!` : "Olá!"}
-        description="Aqui está o resumo do seu dia."
+        description={`Aqui está o resumo ${RESUMO[periodo].de}.`}
         action={<Link className="zoop-primary-button" href="/profissional/agenda"><CalendarDays /> Ver agenda</Link>}
       />
 
-      <section className="zoop-metric-grid zoop-metric-grid--four zoop-reveal">
-        <TiltCard className="zoop-panel zoop-metric-card"><IconBadge><CalendarDays /></IconBadge><div><span>Atendimentos hoje</span><strong><AnimatedNumber value={today.length} /></strong><small><TrendingUp /> agenda do dia</small></div></TiltCard>
-        <TiltCard className="zoop-panel zoop-metric-card"><IconBadge><Clock /></IconBadge><div><span>Aguardando confirmação</span><strong><AnimatedNumber value={requests.length} /></strong><small>{requests.length ? "Requer atenção" : "Nada pendente"}</small></div></TiltCard>
-        <TiltCard className="zoop-panel zoop-metric-card"><IconBadge><Users /></IconBadge><div><span>Confirmados (7 dias)</span><strong><AnimatedNumber value={nextWeek} /></strong><small><TrendingUp /> próximos atendimentos</small></div></TiltCard>
+      <div className="zoop-resumo-periodo zoop-reveal">
+        <div
+          className="zoop-resumo-periodo__opcoes"
+          role="group"
+          aria-label="Período do resumo"
+          style={{ "--indice": periodosResumo.findIndex((item) => item.id === periodo) } as CSSProperties}
+        >
+          {periodosResumo.map((item) => (
+            <button type="button" aria-pressed={periodo === item.id} className={periodo === item.id ? "is-active" : ""} onClick={() => setPeriodo(item.id)} key={item.id}>
+              {item.label}
+            </button>
+          ))}
+        </div>
+        <span className="zoop-resumo-periodo__datas">{descreverPeriodo(intervalo)}</span>
+        {resumoErro && <button className="zoop-text-button" type="button" onClick={loadResumo}>Não foi possível atualizar. Tentar de novo</button>}
+      </div>
+
+      <section className="zoop-metric-grid zoop-metric-grid--four zoop-resumo-cartoes zoop-reveal" aria-busy={resumo === null}>
+        <TiltCard className="zoop-panel zoop-metric-card"><IconBadge><CalendarDays /></IconBadge><div><span>Atendimentos</span><strong><AnimatedNumber value={metricas.atendimentos} /></strong><small className={metricas.aguardando ? "is-alerta" : ""}>{metricas.aguardando ? `${metricas.aguardando} para confirmar` : RESUMO[periodo].quando}</small></div></TiltCard>
+        <TiltCard className="zoop-panel zoop-metric-card"><IconBadge><CalendarCheck /></IconBadge><div><span>Confirmados</span><strong><AnimatedNumber value={metricas.confirmados} /></strong><small>prontos para atender</small></div></TiltCard>
+        <TiltCard className="zoop-panel zoop-metric-card"><IconBadge><UserRoundCheck /></IconBadge><div><span>Pessoas atendidas</span><strong><AnimatedNumber value={metricas.pessoas} /></strong><small>{metricas.concluidos} {metricas.concluidos === 1 ? "atendimento concluído" : "atendimentos concluídos"}</small></div></TiltCard>
         <TiltCard className="zoop-panel zoop-metric-card"><IconBadge><Star /></IconBadge><div><span>Avaliação média</span><strong>{formatRating(rating)}</strong>{rating > 0 ? <StarRating value={rating} /> : <small>Sem avaliações ainda</small>}</div></TiltCard>
       </section>
 

@@ -42,3 +42,50 @@ export function formatarPeriodo({ de, ate }: Periodo): string {
   const br = (iso: string) => iso.split("-").reverse().join("/");
   return `${br(de)} a ${br(ate)}`;
 }
+
+/** Períodos do resumo no painel do profissional. */
+export type PeriodoResumo = "hoje" | "semana" | "quinzena" | "mes";
+
+export const periodosResumo: { id: PeriodoResumo; label: string }[] = [
+  { id: "hoje", label: "Hoje" },
+  { id: "semana", label: "Semana" },
+  { id: "quinzena", label: "Quinzena" },
+  { id: "mes", label: "Mês" },
+];
+
+/** Semana de segunda a domingo (como a agenda); quinzena do dia 1 ao 15 ou do 16 ao fim do mês. */
+export function periodoDoResumo(periodo: PeriodoResumo, hoje: Date = new Date()): Periodo {
+  const ano = hoje.getFullYear();
+  const mes = hoje.getMonth();
+  const dia = hoje.getDate();
+  switch (periodo) {
+    case "hoje":
+      return { de: isoDay(hoje), ate: isoDay(hoje) };
+    case "semana": {
+      const segunda = dia - ((hoje.getDay() + 6) % 7);
+      return { de: isoDay(new Date(ano, mes, segunda)), ate: isoDay(new Date(ano, mes, segunda + 6)) };
+    }
+    case "quinzena":
+      return dia <= 15
+        ? { de: isoDay(new Date(ano, mes, 1)), ate: isoDay(new Date(ano, mes, 15)) }
+        : { de: isoDay(new Date(ano, mes, 16)), ate: isoDay(new Date(ano, mes + 1, 0)) };
+    case "mes":
+      return { de: isoDay(new Date(ano, mes, 1)), ate: isoDay(new Date(ano, mes + 1, 0)) };
+  }
+}
+
+/** "21 de outubro", "19 a 25 de outubro" ou "26 de outubro a 1 de novembro". */
+export function descreverPeriodo({ de, ate }: Periodo): string {
+  const data = (iso: string) => {
+    const [a, m, d] = iso.split("-").map(Number);
+    return new Date(a, m - 1, d);
+  };
+  const inicio = data(de);
+  const fim = data(ate);
+  const mes = (date: Date) => date.toLocaleDateString("pt-BR", { month: "long" });
+  if (de === ate) return `${inicio.getDate()} de ${mes(inicio)}`;
+  if (inicio.getMonth() === fim.getMonth() && inicio.getFullYear() === fim.getFullYear()) {
+    return `${inicio.getDate()} a ${fim.getDate()} de ${mes(fim)}`;
+  }
+  return `${inicio.getDate()} de ${mes(inicio)} a ${fim.getDate()} de ${mes(fim)}`;
+}

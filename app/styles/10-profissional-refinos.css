@@ -86,3 +86,29 @@
 .zoop-semana span, .zoop-semana small { color: var(--zoop-muted); font-size: .82rem; }
 .zoop-semana__titulo { margin: 0 0 6px; color: var(--zoop-ink); font-size: .95rem; }
 .zoop-semana .zoop-text-button { min-height: 30px; padding: 0; font-size: var(--zoop-text-xs); }
+
+/* Painel do profissional: escolha discreta do período do resumo (hoje, semana, quinzena ou mês). */
+.zoop-resumo-periodo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: -12px 0 16px; }
+.zoop-resumo-periodo__opcoes { --indice: 0; position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 3px; background: var(--zoop-surface-tint); border: 1px solid var(--zoop-border-soft); border-radius: var(--zoop-radius-pill); }
+.zoop-resumo-periodo__opcoes::before { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / 4); content: ""; background: var(--zoop-surface); border-radius: var(--zoop-radius-pill); box-shadow: 0 2px 8px rgba(0, 48, 43, .1); transform: translateX(calc(var(--indice) * 100%)); transition: transform 280ms cubic-bezier(.16, 1, .3, 1); }
+.zoop-resumo-periodo__opcoes button { position: relative; min-height: 32px; padding: 0 16px; color: var(--zoop-muted); font: inherit; font-size: var(--zoop-text-sm); font-weight: 600; background: transparent; border: 0; border-radius: var(--zoop-radius-pill); cursor: pointer; transition: color 200ms ease; }
+.zoop-resumo-periodo__opcoes button:hover, .zoop-resumo-periodo__opcoes button.is-active { color: var(--zoop-forest); }
+.zoop-resumo-periodo__opcoes button:focus-visible { outline: 2px solid var(--zoop-lime); outline-offset: 1px; }
+.zoop-resumo-periodo__datas { color: var(--zoop-muted); font-size: var(--zoop-text-xs); }
+.zoop-metric-card small.is-alerta { color: var(--zoop-warning-ink); }
+/* No celular e no tablet os quatro números do resumo ficam em 2×2, para ler tudo de uma vez sem rolar. */
+@media (max-width: 960px) {
+  .zoop-resumo-cartoes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .zoop-resumo-periodo { margin-top: -8px; }
+  .zoop-resumo-cartoes { gap: 10px; }
+  .zoop-resumo-cartoes .zoop-metric-card { min-height: 0; align-items: flex-start; padding: 14px 15px; }
+  .zoop-resumo-cartoes .zoop-metric-card > .zoop-icon-badge { display: none; }
+  .zoop-resumo-cartoes .zoop-metric-card strong { font-size: 1.75rem; }
+  .zoop-resumo-periodo__opcoes { width: 100%; }
+  .zoop-resumo-periodo__opcoes button { min-height: 40px; padding-inline: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .zoop-resumo-periodo__opcoes::before { transition: none; }
+}
