@@ -28,6 +28,8 @@
 .zoop-client-history > div > span:first-child { display: grid; gap: 2px; min-width: 0; }
 .zoop-client-history b { font-size: .8rem; }
 .zoop-client-history small { color: var(--zoop-muted); font-size: var(--zoop-text-xs); }
+/* Em telas estreitas a etiqueta de status desce para a linha de baixo em vez de estourar o painel. */
+.zoop-client-history > div { flex-wrap: wrap; }
 .zoop-segmented-control { flex-wrap: wrap; }
 
 /* ===== Perfil e serviços do profissional ===== */
