@@ -8,15 +8,14 @@
 # =====================================================================
 
 # --- Estagio 1: build do backend (jar) ---------------------------------
-FROM eclipse-temurin:21-jdk-jammy AS backend-build
+# Imagem com o Maven ja instalado: o build nao depende do download do mvnw.
+FROM maven:3.9-eclipse-temurin-21 AS backend-build
 WORKDIR /app
 
-COPY .mvn/ .mvn/
-COPY mvnw pom.xml ./
+COPY pom.xml ./
 COPY src ./src
 
-RUN chmod +x ./mvnw
-RUN ./mvnw -B -DskipTests \
+RUN mvn -B -DskipTests \
     -Daether.connector.http.retryHandler.count=3 \
     -Daether.connector.http.retryHandler.requestTimeout=30000 \
     package
