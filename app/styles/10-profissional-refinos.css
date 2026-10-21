@@ -109,7 +109,7 @@
   .zoop-resumo-cartoes .zoop-metric-card > .zoop-icon-badge { display: none; }
   .zoop-resumo-cartoes .zoop-metric-card strong { font-size: 1.75rem; }
   .zoop-resumo-periodo__opcoes { width: 100%; }
-  .zoop-resumo-periodo__opcoes button { min-height: 40px; padding-inline: 6px; }
+  .zoop-resumo-periodo__opcoes button { padding-inline: 6px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .zoop-resumo-periodo__opcoes::before { transition: none; }
@@ -129,6 +129,3 @@
 .zoop-week-calendar__header > div.sem-atendimento strong { font-weight: 500; }
 .zoop-week-calendar__contagem { min-width: 18px; padding: 0 6px; color: var(--zoop-lime-ink); font-size: var(--zoop-text-2xs); font-weight: 700; line-height: 18px; text-align: center; background: var(--zoop-lime-soft); border-radius: var(--zoop-radius-pill); }
 .zoop-agenda-toggle + .zoop-agenda-toggle { margin-left: 6px; }
-@media (max-width: 700px) {
-  .zoop-agenda-toggle { min-height: 40px; }
-}
