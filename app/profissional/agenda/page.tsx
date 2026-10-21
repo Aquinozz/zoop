@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarClock, CalendarDays, Check, CheckCheck, ChevronLeft, ChevronRight, Home, MapPin, MessageCircle, Stethoscope, X } from "lucide-react";
 
@@ -16,6 +16,20 @@ const FIRST_HOUR = 7;
 const LAST_HOUR = 20;
 const hours = Array.from({ length: LAST_HOUR - FIRST_HOUR + 1 }, (_, index) => `${String(FIRST_HOUR + index).padStart(2, "0")}:00`);
 const dayNames = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"];
+
+/** No celular a agenda mostra um dia por vez (mesmo ponto de quebra do CSS). */
+const CELULAR = "(max-width: 700px)";
+function useCelular() {
+  return useSyncExternalStore(
+    (avisar) => {
+      const consulta = window.matchMedia(CELULAR);
+      consulta.addEventListener("change", avisar);
+      return () => consulta.removeEventListener("change", avisar);
+    },
+    () => window.matchMedia(CELULAR).matches,
+    () => false,
+  );
+}
 
 /** Transições permitidas ao profissional (espelha a máquina de estados do backend). */
 const actionsFor: Record<AppointmentStatus, { status: AppointmentStatus; label: string; message: string }[]> = {
@@ -112,12 +126,14 @@ export default function ProfessionalAgenda() {
     return [...groups.values()];
   }, [events]);
 
-  // Agenda compacta: a grade mostra só as horas que têm atendimento na semana e, no computador, elas crescem para
-  // ocupar o painel ao lado dos detalhes. "Mostrar horários vazios" volta para o dia inteiro (7h às 20h).
-  const compacta = !mostrarVazios && events.length > 0;
+  // Agenda compacta, só no celular: a grade mostra apenas as horas com atendimento no dia aberto. "Mostrar horários
+  // vazios" volta para o dia inteiro (7h às 20h). No computador a grade é sempre a do dia inteiro.
+  const celular = useCelular();
+  const eventosDoDia = useMemo(() => events.filter((event) => event.column === mobileDay), [events, mobileDay]);
+  const compacta = celular && !mostrarVazios && eventosDoDia.length > 0;
   const linhas = useMemo(
-    () => (compacta ? [...new Set(events.map((event) => event.row))].sort((a, b) => a - b) : hours.map((_, linha) => linha)),
-    [compacta, events],
+    () => (compacta ? [...new Set(eventosDoDia.map((event) => event.row))].sort((a, b) => a - b) : hours.map((_, linha) => linha)),
+    [compacta, eventosDoDia],
   );
   const atendimentosPorDia = useMemo(
     () => weekDays.map((_, indice) => events.filter((event) => event.column === indice).length),
@@ -177,7 +193,7 @@ export default function ProfessionalAgenda() {
         <button type="button" aria-label="Próxima semana" onClick={() => shiftWeek(1)}><ChevronRight /></button>
         <button className="zoop-secondary-button" type="button" onClick={() => { setWeekStart(mondayOf(new Date())); setSelectedId(null); setAppointments(null); }} disabled={isCurrentWeek}>Hoje</button>
         <label className="zoop-agenda-toggle"><input type="checkbox" checked={showCancelled} onChange={(event) => setShowCancelled(event.target.checked)} /> Mostrar cancelados</label>
-        <label className="zoop-agenda-toggle"><input type="checkbox" checked={mostrarVazios} onChange={(event) => setMostrarVazios(event.target.checked)} /> Mostrar horários vazios</label>
+        {celular && <label className="zoop-agenda-toggle"><input type="checkbox" checked={mostrarVazios} onChange={(event) => setMostrarVazios(event.target.checked)} /> Mostrar horários vazios</label>}
       </div>
 
       <div className="zoop-agenda-days zoop-reveal" role="tablist" aria-label="Dia da semana">
@@ -198,7 +214,7 @@ export default function ProfessionalAgenda() {
       </div>
 
       <div className="zoop-agenda-layout">
-        <section className={`zoop-panel zoop-week-calendar ${compacta ? "zoop-week-calendar--compacta" : ""} zoop-reveal`} data-day={mobileDay}>
+        <section className="zoop-panel zoop-week-calendar zoop-reveal" data-day={mobileDay}>
           {error ? (
             <ErrorState message="Não foi possível carregar a agenda." onRetry={load} />
           ) : appointments === null ? (

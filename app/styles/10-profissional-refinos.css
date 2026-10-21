@@ -115,16 +115,10 @@
   .zoop-resumo-periodo__opcoes::before { transition: none; }
 }
 
-/* Agenda compacta: a grade tem só as linhas das horas com atendimento (--linhas vem da página). Cada hora tem no
-   mínimo 56px; "Mostrar horários vazios" volta às 14 linhas. */
+/* Agenda compacta no celular: a grade tem só as linhas das horas com atendimento (--linhas vem da página). Cada hora
+   tem no mínimo 56px; "Mostrar horários vazios" e o computador usam as 14 linhas. */
 .zoop-week-calendar__body { grid-template-rows: repeat(var(--linhas, 14), minmax(56px, 1fr)); height: auto; max-height: 560px; }
 .zoop-week-calendar__times, .zoop-week-calendar__grid { grid-template-rows: repeat(var(--linhas, 14), minmax(0, 1fr)); }
-/* No computador, com a agenda ao lado dos detalhes, a versão compacta ocupa o painel inteiro (sem sobrar espaço vazio). */
-@media (min-width: 1221px) {
-  .zoop-week-calendar--compacta { display: flex; flex-direction: column; }
-  .zoop-week-calendar--compacta .zoop-week-calendar__scroll { display: flex; flex: 1; flex-direction: column; }
-  .zoop-week-calendar--compacta .zoop-week-calendar__body { flex: 1; max-height: none; }
-}
 .zoop-week-calendar__header > div.sem-atendimento:not(.is-today) { color: var(--zoop-muted); }
 .zoop-week-calendar__header > div.sem-atendimento strong { font-weight: 500; }
 .zoop-week-calendar__contagem { min-width: 18px; padding: 0 6px; color: var(--zoop-lime-ink); font-size: var(--zoop-text-2xs); font-weight: 700; line-height: 18px; text-align: center; background: var(--zoop-lime-soft); border-radius: var(--zoop-radius-pill); }
