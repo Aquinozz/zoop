@@ -37,6 +37,20 @@ function propostaDe(item: AgendamentoResponseDto) {
   return isOpen(item) ? item.dataHoraProposta ?? null : null;
 }
 
+/** Sinal do dia no calendário, do mais urgente para o mais tranquilo: o tutor responde, espera o profissional ou só aguarda o dia. */
+type SinalDoDia = "responder" | "aguardando" | "confirmado";
+const SINAIS: { id: SinalDoDia; rotulo: string }[] = [
+  { id: "responder", rotulo: "Responder novo horário" },
+  { id: "aguardando", rotulo: "Aguardando o profissional" },
+  { id: "confirmado", rotulo: "Confirmado" },
+];
+
+function sinalDe(item: AgendamentoResponseDto): SinalDoDia | null {
+  if (!isOpen(item)) return null;
+  if (propostaDe(item)) return "responder";
+  return item.status === "AGENDADO" ? "aguardando" : "confirmado";
+}
+
 export default function AppointmentsPage() {
   const notice = useZoopNotice();
   const [tab, setTab] = useState<Tab>("Próximos");
@@ -84,6 +98,20 @@ export default function AppointmentsPage() {
     }),
     [month, sorted],
   );
+
+  // Sinal de cada dia do mês: o mais urgente entre os atendimentos em aberto daquele dia.
+  const sinaisDoMes = useMemo(() => {
+    const ordem = SINAIS.map((sinal) => sinal.id);
+    const porDia = new Map<number, SinalDoDia>();
+    for (const item of monthAppointments) {
+      const sinal = sinalDe(item);
+      if (!sinal) continue;
+      const dia = parseBackendDate(item.dataHora).getDate();
+      const atual = porDia.get(dia);
+      if (!atual || ordem.indexOf(sinal) < ordem.indexOf(atual)) porDia.set(dia, sinal);
+    }
+    return porDia;
+  }, [monthAppointments]);
 
   const calendar = useMemo(() => {
     const total = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
@@ -227,21 +255,33 @@ export default function AppointmentsPage() {
           </div>
           <div className="zoop-calendar__week">{WEEKDAYS.map((label) => <span key={label}>{label}</span>)}</div>
           <div className="zoop-calendar__days">
-            {calendar.map((date, index) => date ? (
-              <button
-                type="button"
-                className={[
-                  monthAppointments.some((item) => sameDay(parseBackendDate(item.dataHora), date)) ? "has-event" : "",
-                  dayFilter && sameDay(dayFilter, date) ? "is-selected" : "",
-                ].join(" ").trim()}
-                onClick={() => selectDay(date)}
-                key={date.toISOString()}
-              >
-                {date.getDate()}
-              </button>
-            ) : <span key={`empty-${index}`} />)}
+            {calendar.map((date, index) => {
+              if (!date) return <span key={`empty-${index}`} />;
+              const sinal = SINAIS.find((item) => item.id === sinaisDoMes.get(date.getDate()));
+              return (
+                <button
+                  type="button"
+                  className={[
+                    monthAppointments.some((item) => sameDay(parseBackendDate(item.dataHora), date)) ? "has-event" : "",
+                    sinal ? `sinal-${sinal.id}` : "",
+                    dayFilter && sameDay(dayFilter, date) ? "is-selected" : "",
+                  ].join(" ").trim()}
+                  onClick={() => selectDay(date)}
+                  aria-label={sinal ? `${date.getDate()}: ${sinal.rotulo}` : undefined}
+                  title={sinal?.rotulo}
+                  key={date.toISOString()}
+                >
+                  {date.getDate()}
+                </button>
+              );
+            })}
           </div>
-          <div className="zoop-calendar__legend"><span><i /> {monthAppointments.length} {monthAppointments.length === 1 ? "agendamento" : "agendamentos"} no mês</span></div>
+          <div className="zoop-calendar__legend">
+            <span><i /> {monthAppointments.length} {monthAppointments.length === 1 ? "agendamento" : "agendamentos"} no mês</span>
+            {SINAIS.filter((sinal) => [...sinaisDoMes.values()].includes(sinal.id)).map((sinal) => (
+              <span className={`sinal-${sinal.id}`} key={sinal.id}><i /> {sinal.rotulo}</span>
+            ))}
+          </div>
           <div className="zoop-calendar__next">
             <CalendarDays />
             <div>

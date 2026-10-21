@@ -64,3 +64,20 @@ span.zoop-status--neutral { color: var(--zoop-neutral-ink); }
 @media (max-width: 480px) {
   .zoop-appointments-layout .zoop-tabs button { flex: 1 0 auto; padding-inline: 12px; }
 }
+
+/* Calendário de "Meus agendamentos": o ponto do dia mostra o que o atendimento em aberto pede, com um pulso suave.
+   Verde = confirmado; cinza = aguardando o profissional; amarelo = responder o novo horário proposto. */
+.zoop-calendar__days .sinal-confirmado, .zoop-calendar__legend span.sinal-confirmado { --sinal: var(--zoop-lime); }
+.zoop-calendar__days .sinal-aguardando, .zoop-calendar__legend span.sinal-aguardando { --sinal: var(--zoop-muted); }
+.zoop-calendar__days .sinal-responder, .zoop-calendar__legend span.sinal-responder { --sinal: var(--zoop-gold); }
+.zoop-calendar__days [class*="sinal-"]::after { background: var(--sinal); }
+.zoop-calendar__days [class*="sinal-"]::before { position: absolute; bottom: 2px; width: 5px; height: 5px; content: ""; background: var(--sinal); border-radius: 50%; animation: zoop-sinal-pulso 2.4s ease-out infinite; }
+.zoop-calendar__days .is-selected[class*="sinal-"]::before { background: var(--zoop-surface); }
+.zoop-calendar__legend span[class*="sinal-"] i { background: var(--sinal); }
+@keyframes zoop-sinal-pulso {
+  from { opacity: .5; transform: scale(1); }
+  to { opacity: 0; transform: scale(3.2); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .zoop-calendar__days [class*="sinal-"]::before { display: none; }
+}
