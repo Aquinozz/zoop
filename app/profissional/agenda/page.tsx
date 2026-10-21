@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarClock, CalendarDays, Check, CheckCheck, ChevronLeft, ChevronRight, Home, MapPin, MessageCircle, Stethoscope, X } from "lucide-react";
 
@@ -53,6 +53,7 @@ export default function ProfessionalAgenda() {
   const [today] = useState(() => new Date());
   const [weekStart, setWeekStart] = useState(() => mondayOf(new Date()));
   const [showCancelled, setShowCancelled] = useState(false);
+  const [mostrarVazios, setMostrarVazios] = useState(false);
   const [mobileDay, setMobileDay] = useState(() => (new Date().getDay() + 6) % 7);
   const [pending, setPending] = useState<{ item: AgendamentoResponseDto; status: AppointmentStatus; label: string; message: string } | null>(null);
   const [proposing, setProposing] = useState<AgendamentoResponseDto | null>(null);
@@ -112,6 +113,18 @@ export default function ProfessionalAgenda() {
     return [...groups.values()];
   }, [events]);
 
+  // Agenda compacta: a grade mostra só as horas que têm atendimento na semana e, no computador, elas crescem para
+  // ocupar o painel ao lado dos detalhes. "Mostrar horários vazios" volta para o dia inteiro (7h às 20h).
+  const compacta = !mostrarVazios && events.length > 0;
+  const linhas = useMemo(
+    () => (compacta ? [...new Set(events.map((event) => event.row))].sort((a, b) => a - b) : hours.map((_, linha) => linha)),
+    [compacta, events],
+  );
+  const atendimentosPorDia = useMemo(
+    () => weekDays.map((_, indice) => events.filter((event) => event.column === indice).length),
+    [events, weekDays],
+  );
+
   const selected = useMemo(
     () => weekAppointments.find((item) => item.id === selectedId) ?? weekAppointments[0] ?? null,
     [selectedId, weekAppointments],
@@ -165,6 +178,7 @@ export default function ProfessionalAgenda() {
         <button type="button" aria-label="Próxima semana" onClick={() => shiftWeek(1)}><ChevronRight /></button>
         <button className="zoop-secondary-button" type="button" onClick={() => { setWeekStart(mondayOf(new Date())); setSelectedId(null); setAppointments(null); }} disabled={isCurrentWeek}>Hoje</button>
         <label className="zoop-agenda-toggle"><input type="checkbox" checked={showCancelled} onChange={(event) => setShowCancelled(event.target.checked)} /> Mostrar cancelados</label>
+        <label className="zoop-agenda-toggle"><input type="checkbox" checked={mostrarVazios} onChange={(event) => setMostrarVazios(event.target.checked)} /> Mostrar horários vazios</label>
       </div>
 
       <div className="zoop-agenda-days zoop-reveal" role="tablist" aria-label="Dia da semana">
@@ -185,7 +199,7 @@ export default function ProfessionalAgenda() {
       </div>
 
       <div className="zoop-agenda-layout">
-        <section className="zoop-panel zoop-week-calendar zoop-reveal" data-day={mobileDay}>
+        <section className={`zoop-panel zoop-week-calendar ${compacta ? "zoop-week-calendar--compacta" : ""} zoop-reveal`} data-day={mobileDay}>
           {error ? (
             <ErrorState message="Não foi possível carregar a agenda." onRetry={load} />
           ) : appointments === null ? (
@@ -195,21 +209,26 @@ export default function ProfessionalAgenda() {
               <div className="zoop-week-calendar__header">
                 <span />
                 {weekDays.map(({ name, date }, index) => (
-                  <div className={sameDay(date, today) ? "is-today" : ""} data-col={index} key={name}>
+                  <div className={`${sameDay(date, today) ? "is-today" : ""} ${atendimentosPorDia[index] ? "tem-atendimento" : "sem-atendimento"}`.trim()} data-col={index} key={name}>
                     <strong>{name}</strong>
                     <small>{date.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}</small>
+                    {atendimentosPorDia[index] > 0 && (
+                      <span className="zoop-week-calendar__contagem" aria-label={`${atendimentosPorDia[index]} ${atendimentosPorDia[index] === 1 ? "atendimento" : "atendimentos"}`}>{atendimentosPorDia[index]}</span>
+                    )}
                   </div>
                 ))}
               </div>
-              <div className="zoop-week-calendar__body">
-                <div className="zoop-week-calendar__times">{hours.map((hour) => <span key={hour}>{hour}</span>)}</div>
-                <div className="zoop-week-calendar__grid">{weekDays.flatMap(({ name }, index) => hours.map((hour) => <span data-col={index} key={`${name}-${hour}`} />))}</div>
+              <div className="zoop-week-calendar__body" style={{ "--linhas": linhas.length } as CSSProperties}>
+                <div className="zoop-week-calendar__times">{linhas.map((linha) => <span key={linha}>{hours[linha]}</span>)}</div>
+                <div className="zoop-week-calendar__grid">
+                  {linhas.flatMap((linha) => weekDays.map(({ name }, index) => <span data-col={index} key={`${name}-${linha}`} />))}
+                </div>
                 {slots.map((group) => (
                   <div
                     className="zoop-agenda-slot"
                     data-col={group[0].column}
                     data-count={group.length}
-                    style={{ gridColumn: group[0].column + 2, gridRow: `${group[0].row + 1} / span 1` }}
+                    style={{ gridColumn: group[0].column + 2, gridRow: `${linhas.indexOf(group[0].row) + 1} / span 1` }}
                     key={`${group[0].column}-${group[0].row}`}
                   >
                     {group.map(({ item }) => (
