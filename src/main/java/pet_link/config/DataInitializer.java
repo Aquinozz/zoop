@@ -217,6 +217,25 @@ public class DataInitializer implements CommandLineRunner {
             });
         }
 
+        // Atendimento confirmado para hoje, para o resumo "Hoje" do painel do profissional não abrir zerado.
+        // Recriado a cada inicialização enquanto a clínica não tiver nenhum atendimento no dia.
+        LocalDateTime inicioDeHoje = LocalDate.now().atStartOfDay();
+        if (tutorDemo != null && clinicaDemo != null && appointmentRepository
+                .findByPrestador_IdAndDataHoraGreaterThanEqualAndDataHoraLessThan(clinicaDemo.getId(), inicioDeHoje, inicioDeHoje.plusDays(1))
+                .isEmpty()) {
+            petRepository.findByTutor_Id(tutorDemo.getId()).stream().findFirst().ifPresent(pet -> {
+                AppointmentModel hoje = new AppointmentModel();
+                hoje.setTutor(tutorDemo);
+                hoje.setPrestador(clinicaDemo);
+                hoje.setPet(pet);
+                hoje.setServico("Vacinação");
+                hoje.setDataHora(inicioDeHoje.withHour(17));
+                hoje.setStatus(AppointmentStatus.CONFIRMADO);
+                hoje.setAtendimentoDomiciliar(false);
+                appointmentRepository.save(hoje);
+            });
+        }
+
         // Publicação inicial da comunidade, assinada pela equipe (sem membros ou interações de exemplo).
         if (postRepository.count() == 0) {
             PostModel boasVindas = new PostModel();
