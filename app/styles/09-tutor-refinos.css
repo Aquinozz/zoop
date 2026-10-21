@@ -21,7 +21,7 @@ span.zoop-status--neutral { color: var(--zoop-neutral-ink); }
 }
 
 /* ===== Agendamentos do tutor ===== */
-.zoop-filter-chip { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 12px; padding: 5px 6px 5px 12px; color: var(--zoop-success-ink); background: var(--zoop-success-bg); border: 1px solid var(--zoop-success-border); border-radius: var(--zoop-radius-pill); font-size: var(--zoop-text-xs); font-weight: 700; }
+.zoop-filter-chip { display: inline-flex; align-items: center; gap: 6px; margin: 14px 0 0; padding: 5px 6px 5px 12px; color: var(--zoop-success-ink); background: var(--zoop-success-bg); border: 1px solid var(--zoop-success-border); border-radius: var(--zoop-radius-pill); font-size: var(--zoop-text-xs); font-weight: 700; }
 .zoop-filter-chip button { width: 22px; height: 22px; display: grid; place-items: center; color: inherit; background: transparent; border: 0; border-radius: 50%; cursor: pointer; }
 .zoop-filter-chip button:hover { background: rgba(0,0,0,.06); }
 .zoop-filter-chip svg { width: 14px; height: 14px; }
