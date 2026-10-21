@@ -3,7 +3,10 @@ package pet_link.services;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import pet_link.dtos.NotificacaoDTO;
+import pet_link.dtos.PaginaDTO;
 import pet_link.exceptions.ResourceNotFoundException;
 import pet_link.models.NotificacaoModel;
 import pet_link.models.Users;
@@ -19,6 +22,7 @@ import java.util.List;
 public class NotificacaoService {
 
     private static final int MAX_TEXTO = 300;
+    private static final int MAX_PAGINA = 50;
 
     private final NotificacaoRepository repository;
     private final UserRepository userRepository;
@@ -38,6 +42,26 @@ public class NotificacaoService {
     @Transactional(readOnly = true)
     public List<NotificacaoDTO> listar(String email) {
         return repository.findTop30ByDestinatario_IdOrderByCriadaEmDesc(usuario(email).getId()).stream().map(NotificacaoDTO::new).toList();
+    }
+
+    /** Histórico completo, da mais nova para a mais antiga. */
+    @Transactional(readOnly = true)
+    public PaginaDTO<NotificacaoDTO> todas(String email, int page, int size) {
+        return PaginaDTO.de(repository.findByDestinatario_Id(usuario(email).getId(),
+                PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, MAX_PAGINA), Sort.by(Sort.Direction.DESC, "criadaEm"))), NotificacaoDTO::new);
+    }
+
+    /** Só apaga notificações do próprio usuário. */
+    @Transactional
+    public void apagar(String email, Long id) {
+        if (repository.deleteByIdAndDestinatario_Id(id, usuario(email).getId()) == 0) {
+            throw new ResourceNotFoundException("Notificação não encontrada.");
+        }
+    }
+
+    @Transactional
+    public void apagarTodas(String email) {
+        repository.apagarTodas(usuario(email).getId());
     }
 
     @Transactional(readOnly = true)

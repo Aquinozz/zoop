@@ -3,13 +3,39 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell } from "lucide-react";
+import { Bell, Trash2, X } from "lucide-react";
 
 import { formatDateTime } from "@/lib/format";
 import { notificacaoService } from "@/lib/services";
 import type { Notificacao } from "@/lib/types";
 
 const INTERVALO = 30000;
+
+/** Um aviso com link para o assunto e botão de apagar; usado no sino e em /notificacoes. */
+export function ItemNotificacao({ item, onAbrir, onApagar }: { item: Notificacao; onAbrir?: () => void; onApagar: (item: Notificacao) => void }) {
+  return (
+    <li className={item.lida ? "" : "is-nova"}>
+      <Link href={item.link} onClick={onAbrir}>
+        <span>{item.texto}</span>
+        <small>{formatDateTime(item.criadaEm)}</small>
+      </Link>
+      <button type="button" aria-label="Apagar notificação" title="Apagar" onClick={() => onApagar(item)}><X /></button>
+    </li>
+  );
+}
+
+/** "Apagar todas" pede um segundo clique para confirmar, sem abrir diálogo do navegador. */
+export function ApagarTodas({ onConfirmar }: { onConfirmar: () => void }) {
+  const [confirmando, setConfirmando] = useState(false);
+  return confirmando ? (
+    <span className="zoop-notificacoes__confirmar">
+      <button className="zoop-text-button is-perigo" type="button" onClick={() => { setConfirmando(false); onConfirmar(); }}>Sim, apagar todas</button>
+      <button className="zoop-text-button" type="button" onClick={() => setConfirmando(false)}>Cancelar</button>
+    </span>
+  ) : (
+    <button className="zoop-text-button" type="button" onClick={() => setConfirmando(true)}><Trash2 /> Apagar todas</button>
+  );
+}
 
 /** Sino do cabeçalho: mostra quantos avisos não foram lidos e, ao abrir, a lista (que então é marcada como lida). */
 export function Notificacoes() {
@@ -49,6 +75,16 @@ export function Notificacoes() {
       .catch(() => setLista([]));
   }
 
+  function apagar(item: Notificacao) {
+    setLista((atual) => atual?.filter((outro) => outro.id !== item.id) ?? null);
+    notificacaoService.apagar(item.id).catch(() => undefined);
+  }
+
+  function apagarTodas() {
+    setLista([]);
+    notificacaoService.apagarTodas().catch(() => undefined);
+  }
+
   return (
     <div className="zoop-notificacoes">
       <button type="button" className="zoop-notificacoes__sino" aria-haspopup="dialog" aria-expanded={aberto} aria-label={naoLidas ? `Notificações: ${naoLidas} não lidas` : "Notificações"} onClick={alternar}>
@@ -65,17 +101,14 @@ export function Notificacoes() {
             ) : lista.length === 0 ? (
               <p>Nenhuma notificação por enquanto.</p>
             ) : (
-              <ul>
-                {lista.map((item) => (
-                  <li className={item.lida ? "" : "is-nova"} key={item.id}>
-                    <Link href={item.link} onClick={() => setAberto(false)}>
-                      <span>{item.texto}</span>
-                      <small>{formatDateTime(item.criadaEm)}</small>
-                    </Link>
-                  </li>
-                ))}
+              <ul className="zoop-notificacoes-lista">
+                {lista.map((item) => <ItemNotificacao item={item} onAbrir={() => setAberto(false)} onApagar={apagar} key={item.id} />)}
               </ul>
             )}
+            <footer>
+              <Link className="zoop-text-button" href="/notificacoes" onClick={() => setAberto(false)}>Ver todas</Link>
+              {!!lista?.length && <ApagarTodas onConfirmar={apagarTodas} />}
+            </footer>
           </div>
         </>
       )}

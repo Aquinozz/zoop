@@ -62,6 +62,7 @@ Plataforma web que conecta tutores de pets a profissionais e serviços para anim
 
 **Notificações** (todos os usuários logados)
 - Sino no cabeçalho com o total de avisos não lidos e a lista dos 30 mais recentes; abrir a lista marca como lidos
+- Apagar um aviso ou todos (com confirmação), e "Ver todas" abre o histórico completo em `/notificacoes`
 - Avisos de agendamento (pedido, confirmação, conclusão, cancelamento e remarcação), de avaliação recebida, de comentário em publicação e de decisão da moderação
 
 **Regras de negócio**
@@ -228,6 +229,8 @@ Os caminhos abaixo são os do backend; pelo Nginx ou pelo Vite eles ficam sob `/
 | PUT | `/admin/profissionais/{id}/isento` | Isenta da mensalidade ou passa a cobrar (`valor`) | Admin |
 | GET | `/notificacoes`, `/notificacoes/nao-lidas` | Avisos do usuário e total de não lidos | Autenticado |
 | POST | `/notificacoes/lidas` | Marca todos os avisos como lidos | Autenticado |
+| GET | `/notificacoes/todas` | Histórico completo, paginado | Autenticado |
+| DELETE | `/notificacoes/{id}`, `/notificacoes` | Apaga um aviso do próprio usuário, ou todos | Autenticado |
 | GET | `/uploads/**` | Imagens públicas (pets, perfis, banners), lidas do banco | Público |
 | GET | `/assinatura` | Situação da mensalidade | Profissional |
 | POST | `/assinatura/checkout`, `/assinatura/portal` | Endereço da página de pagamento ou do portal do Stripe | Profissional |

@@ -269,6 +269,10 @@ export const notificacaoService = {
   listar: () => api.get<Notificacao[]>("/notificacoes").then((r) => r.data),
   naoLidas: () => api.get<{ total: number }>("/notificacoes/nao-lidas").then((r) => r.data.total),
   marcarLidas: () => api.post("/notificacoes/lidas").then((r) => r.data),
+  /** Histórico completo, paginado. */
+  todas: (page: number) => api.get<Pagina<Notificacao>>("/notificacoes/todas", { params: { page } }).then((r) => r.data),
+  apagar: (id: number) => api.delete(`/notificacoes/${id}`).then((r) => r.data),
+  apagarTodas: () => api.delete("/notificacoes").then((r) => r.data),
 };
 
 export const assinaturaService = {
