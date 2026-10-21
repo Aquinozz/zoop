@@ -21,6 +21,15 @@ const DEBOUNCE_MS = 300;
 
 type Sort = "relevancia" | "avaliacao" | "distancia" | "nome";
 
+const km = (valor: number) => `${valor.toFixed(1).replace(".", ",")} km`;
+/** "8 min", "1 h" ou "1 h 15 min". */
+function duracao(minutos: number) {
+  const horas = Math.floor(minutos / 60);
+  const resto = minutos % 60;
+  if (!horas) return `${resto} min`;
+  return resto ? `${horas} h ${resto} min` : `${horas} h`;
+}
+
 function normalize(value: string) {
   return value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
@@ -184,7 +193,8 @@ function ServicesContent() {
     });
     const sorted = [...filtered];
     if (sort === "avaliacao") sorted.sort((a, b) => (b.avaliacaoMedia ?? 0) - (a.avaliacaoMedia ?? 0));
-    if (sort === "distancia") sorted.sort((a, b) => (a.distanciaKm ?? Infinity) - (b.distanciaKm ?? Infinity));
+    // Pelo tempo de carro quando houver; quem ficou sem tempo vem depois, pela distância.
+    if (sort === "distancia") sorted.sort((a, b) => (a.tempoCarroMin ?? Infinity) - (b.tempoCarroMin ?? Infinity) || (a.distanciaKm ?? Infinity) - (b.distanciaKm ?? Infinity));
     if (sort === "nome") sorted.sort((a, b) => a.nomePrestador.localeCompare(b.nomePrestador, "pt-BR"));
     return sorted;
   }, [bairros, category, location, nearby, query, rating, sort]);
@@ -259,7 +269,7 @@ function ServicesContent() {
             <span className="zoop-nearby-banner__icon"><LocateFixed /></span>
             <div>
               <strong>{nearby ? `Mostrando profissionais em até ${RAIO_KM} km de você` : "Quer ver quem está mais perto?"}</strong>
-              <small>{geoError || (nearby ? "Resultados ordenados pela distância." : "Usamos sua localização apenas para esta busca.")}</small>
+              <small>{geoError || (nearby ? (nearby.some((item) => item.tempoCarroMin != null) ? "Ordenados pelo tempo de carro, com o trânsito de agora." : "Resultados ordenados pela distância.") : "Usamos sua localização apenas para esta busca.")}</small>
             </div>
             {nearby ? (
               <button className="zoop-secondary-button" type="button" onClick={stopNearby}><X /> Ver todos</button>
@@ -298,7 +308,13 @@ function ServicesContent() {
                   <h3>{item.nomePrestador}</h3>
                   <p>{formatPrestadorType(item.type)}</p>
                   <span><Star fill="currentColor" /> {formatRating(item.avaliacaoMedia)} <b>•</b> <MapPin /> {placeOf(item)}</span>
-                  {item.distanciaKm != null && <small className="zoop-distance">{item.distanciaKm.toFixed(1).replace(".", ",")} km de você</small>}
+                  {item.distanciaKm != null && (
+                    <small className="zoop-distance">
+                      {item.tempoCarroMin != null
+                        ? `${duracao(item.tempoCarroMin)} de carro agora · ${km(item.distanciaKm)}`
+                        : `${km(item.distanciaKm)} de você`}
+                    </small>
+                  )}
                 </div>
                 <div className="zoop-specialty-list">{specialties.slice(0, 4).map((specialty) => <span key={specialty}>{specialty}</span>)}</div>
                 <div className="zoop-result-card__schedule"><small>Horário de atendimento</small><strong>{item.horarioFuncionamento || "Não informado"}</strong></div>

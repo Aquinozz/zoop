@@ -292,6 +292,7 @@ O `.env` (ignorado pelo Git) é lido pelo Docker Compose e pelo Spring Boot. As 
 | `APP_PROXIES_CONFIAVEIS` | Quantos proxies próprios acrescentam IP ao `X-Forwarded-For` antes do backend, para achar o IP real no limite de tentativas (padrão 1: o nginx do container) |
 | `CONTATO_EMAIL` | E-mail mostrado em "Esqueceu a senha?" no login (padrão: `ADMIN_EMAIL`) |
 | `API_TARGET` | (frontend, dev) endereço do backend para o proxy do Vite |
+| `MAPBOX_TOKEN` | Token público do Mapbox (`pk...`) para o tempo de carro com trânsito na busca por perto. Sem ele, mostra só a distância |
 | `STRIPE_SECRET_KEY` | Chave secreta do Stripe (`sk_test_...` em modo de teste). Sem ela e sem o preço, a cobrança fica desligada |
 | `STRIPE_PRICE_ID` | ID do preço recorrente mensal criado no Stripe (`price_...`) |
 | `STRIPE_WEBHOOK_SECRET` | Segredo do webhook (`whsec_...`) |

@@ -32,6 +32,8 @@ public class PrestadorResponseDTO {
     private Double latitude;
     private Double longitude;
     private Double distanciaKm;
+    /** Minutos de carro com o trânsito do momento; só na busca por perto e com MAPBOX_TOKEN. */
+    private Integer tempoCarroMin;
     private String fotoUrl;
     private String bannerUrl;
     /** Só vêm preenchidos no perfil individual (ver comDisponibilidade), não nas listagens. */

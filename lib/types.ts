@@ -96,6 +96,8 @@ export interface PrestadorResponseDto {
   latitude?: number;
   longitude?: number;
   distanciaKm?: number;
+  /** Minutos de carro com o trânsito do momento (só na busca por perto, quando o backend tem o Mapbox). */
+  tempoCarroMin?: number;
   fotoUrl?: string;
   bannerUrl?: string;
   /** Falso quando a mensalidade não está em dia: o perfil abre, mas não aceita agendamento nem mensagem. */

@@ -48,6 +48,7 @@ public class PrestadorService {
     private final RolesRepository rolesRepository;
     private final GeocodingService geocodingService;
     private final ArquivoService arquivoService;
+    private final RotaService rotaService;
     private final AssinaturaService assinaturaService;
     private final PasswordEncoder passwordEncoder;
 
@@ -291,7 +292,7 @@ public class PrestadorService {
         List<PrestadorModel> candidatos = prestadorRepository.findByBoundingBox(latMin, latMax, lngMin, lngMax);
 
         // 3. Haversine exato + filtro raio + ordenação em Java (poucos candidatos)
-        return candidatos.stream()
+        List<PrestadorResponseDTO> proximos = candidatos.stream()
                 .filter(p -> p.getLatitude() != null && p.getLongitude() != null)
                 .map(p -> {
                     double distancia = calcularDistancia(
@@ -306,6 +307,10 @@ public class PrestadorService {
                 .filter(dto -> dto.getDistanciaKm() <= raioKm)
                 .sorted(Comparator.comparingDouble(PrestadorResponseDTO::getDistanciaKm))
                 .toList();
+
+        // 4. Tempo de carro com trânsito (e distância pela rua) para os mais próximos, quando houver MAPBOX_TOKEN.
+        rotaService.preencherTempoDeCarro(lat, lng, proximos);
+        return proximos;
     }
 
     private void geocodePrestador(PrestadorModel prestador, String cidade, String bairro,
