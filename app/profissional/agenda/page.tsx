@@ -126,14 +126,18 @@ export default function ProfessionalAgenda() {
     return [...groups.values()];
   }, [events]);
 
-  // Agenda compacta, só no celular: a grade mostra apenas as horas com atendimento no dia aberto. "Mostrar horários
-  // vazios" volta para o dia inteiro (7h às 20h). No computador a grade é sempre a do dia inteiro.
+  // Agenda compacta: a grade mostra só as horas com atendimento. No celular conta o dia aberto; no tablet e no
+  // computador, a semana, e no computador as horas crescem para ocupar o painel ao lado dos detalhes.
+  // "Mostrar horários vazios" volta para o dia inteiro (7h às 20h).
   const celular = useCelular();
-  const eventosDoDia = useMemo(() => events.filter((event) => event.column === mobileDay), [events, mobileDay]);
-  const compacta = celular && !mostrarVazios && eventosDoDia.length > 0;
+  const eventosVisiveis = useMemo(
+    () => (celular ? events.filter((event) => event.column === mobileDay) : events),
+    [celular, events, mobileDay],
+  );
+  const compacta = !mostrarVazios && eventosVisiveis.length > 0;
   const linhas = useMemo(
-    () => (compacta ? [...new Set(eventosDoDia.map((event) => event.row))].sort((a, b) => a - b) : hours.map((_, linha) => linha)),
-    [compacta, eventosDoDia],
+    () => (compacta ? [...new Set(eventosVisiveis.map((event) => event.row))].sort((a, b) => a - b) : hours.map((_, linha) => linha)),
+    [compacta, eventosVisiveis],
   );
   const atendimentosPorDia = useMemo(
     () => weekDays.map((_, indice) => events.filter((event) => event.column === indice).length),
@@ -193,7 +197,7 @@ export default function ProfessionalAgenda() {
         <button type="button" aria-label="Próxima semana" onClick={() => shiftWeek(1)}><ChevronRight /></button>
         <button className="zoop-secondary-button" type="button" onClick={() => { setWeekStart(mondayOf(new Date())); setSelectedId(null); setAppointments(null); }} disabled={isCurrentWeek}>Hoje</button>
         <label className="zoop-agenda-toggle"><input type="checkbox" checked={showCancelled} onChange={(event) => setShowCancelled(event.target.checked)} /> Mostrar cancelados</label>
-        {celular && <label className="zoop-agenda-toggle"><input type="checkbox" checked={mostrarVazios} onChange={(event) => setMostrarVazios(event.target.checked)} /> Mostrar horários vazios</label>}
+        <label className="zoop-agenda-toggle"><input type="checkbox" checked={mostrarVazios} onChange={(event) => setMostrarVazios(event.target.checked)} /> Mostrar horários vazios</label>
       </div>
 
       <div className="zoop-agenda-days zoop-reveal" role="tablist" aria-label="Dia da semana">
@@ -214,7 +218,7 @@ export default function ProfessionalAgenda() {
       </div>
 
       <div className="zoop-agenda-layout">
-        <section className="zoop-panel zoop-week-calendar zoop-reveal" data-day={mobileDay}>
+        <section className={`zoop-panel zoop-week-calendar ${compacta ? "zoop-week-calendar--compacta" : ""} zoop-reveal`} data-day={mobileDay}>
           {error ? (
             <ErrorState message="Não foi possível carregar a agenda." onRetry={load} />
           ) : appointments === null ? (
