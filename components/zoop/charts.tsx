@@ -2,15 +2,25 @@
 
 import { useState } from "react";
 
+import type { AppointmentStatus } from "@/lib/types";
+
 /**
  * Gráficos dos relatórios, em HTML/CSS (sem biblioteca).
- * Cores de série validadas para daltonismo e contraste sobre fundo claro:
- * concluídos #3d8114, em aberto #1f6fb2, cancelados #b9504e.
+ * Usam as mesmas cores de status do site (amarelo aguardando, verde confirmado, dourado concluído, vermelho cancelado),
+ * em tons mais fortes que os das etiquetas: todos com contraste de pelo menos 3:1 sobre fundo claro e com claridades
+ * diferentes entre si (dourado claro, vermelho médio, verde escuro) para continuarem distinguíveis no daltonismo.
  */
+export const CORES_STATUS: Record<AppointmentStatus, string> = {
+  AGENDADO: "#c08b00",
+  CONFIRMADO: "#2f6a12",
+  FINALIZADO: "#b08a32",
+  CANCELADO: "#b9504e",
+};
+
 export const SERIES = [
-  { key: "finalizados", label: "Concluídos", color: "#3d8114" },
-  { key: "abertos", label: "Em aberto", color: "#1f6fb2" },
-  { key: "cancelados", label: "Cancelados", color: "#b9504e" },
+  { key: "finalizados", label: "Concluídos", color: CORES_STATUS.FINALIZADO },
+  { key: "abertos", label: "Em aberto", color: CORES_STATUS.CONFIRMADO },
+  { key: "cancelados", label: "Cancelados", color: CORES_STATUS.CANCELADO },
 ] as const;
 
 type SerieKey = (typeof SERIES)[number]["key"];
@@ -91,8 +101,8 @@ export function StackedBars({ pontos, titulo }: { pontos: PontoEmpilhado[]; titu
   );
 }
 
-/** Barras horizontais de uma única série, com o valor escrito ao lado de cada barra. */
-export function HorizontalBars({ itens, vazio }: { itens: { label: string; total: number }[]; vazio: string }) {
+/** Barras horizontais de uma única série, com o valor escrito ao lado de cada barra (`cor` opcional; sem ela, verde padrão). */
+export function HorizontalBars({ itens, vazio }: { itens: { label: string; total: number; cor?: string }[]; vazio: string }) {
   const maximo = Math.max(1, ...itens.map((item) => item.total));
   if (!itens.some((item) => item.total > 0)) return <p className="zoop-form-hint">{vazio}</p>;
   return (
@@ -100,7 +110,7 @@ export function HorizontalBars({ itens, vazio }: { itens: { label: string; total
       {itens.map((item) => (
         <li key={item.label}>
           <span title={item.label}>{item.label}</span>
-          <div><i style={{ width: `${(item.total / maximo) * 100}%` }} /></div>
+          <div><i style={{ width: `${(item.total / maximo) * 100}%`, background: item.cor }} /></div>
           <strong>{item.total}</strong>
         </li>
       ))}

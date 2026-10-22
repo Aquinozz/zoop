@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CalendarCheck, CalendarDays, CalendarX, Download, Star, Users } from "lucide-react";
 
 import { useZoopNotice } from "@/components/zoop/app-shell";
-import { HorizontalBars, StackedBars, type PontoEmpilhado } from "@/components/zoop/charts";
+import { CORES_STATUS, HorizontalBars, StackedBars, type PontoEmpilhado } from "@/components/zoop/charts";
 import { AnimatedNumber, EmptyState, ErrorState, IconBadge, LoadingState, PageIntro, TiltCard } from "@/components/zoop/ui";
 import { errorMessage, statusLabel } from "@/lib/format";
 import { atalhosPeriodo, formatarPeriodo, periodoDoAtalho, validarPeriodo, type AtalhoPeriodo } from "@/lib/periodo";
@@ -142,7 +142,7 @@ export default function ReportsPage() {
                 </section>
                 <section className="zoop-panel zoop-report-card zoop-reveal">
                   <div className="zoop-panel__heading"><h2>Situação dos atendimentos</h2></div>
-                  <HorizontalBars itens={relatorio.porStatus.map((item) => ({ label: statusLabel(item.status), total: item.total }))} vazio="Nenhum atendimento no período." />
+                  <HorizontalBars itens={relatorio.porStatus.map((item) => ({ label: statusLabel(item.status), total: item.total, cor: CORES_STATUS[item.status] }))} vazio="Nenhum atendimento no período." />
                 </section>
                 <section className="zoop-panel zoop-report-card zoop-reveal">
                   <div className="zoop-panel__heading"><h2>Clientes mais frequentes</h2></div>

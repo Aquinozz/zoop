@@ -96,7 +96,7 @@ export default function ClientsPage() {
                   <span>{client.pet.especie}</span>
                   <span>{formatShortDate(client.lastDone?.dataHora)}</span>
                   <span>{formatShortDate(client.next?.dataHora)}</span>
-                  <StatusPill tone={client.next ? "success" : client.lastDone ? "neutral" : "info"}>{client.next ? "Agendado" : client.lastDone ? "Atendido" : "Novo"}</StatusPill>
+                  <StatusPill tone={client.next ? "success" : client.lastDone ? "gold" : "info"}>{client.next ? "Agendado" : client.lastDone ? "Atendido" : "Novo"}</StatusPill>
                 </button>
               ))}
             </>
