@@ -8,6 +8,9 @@
   .zoop-reminder-item { grid-template-columns: 52px 1fr auto; align-items: center; }
   .zoop-reminder-item > .zoop-status { grid-column: 3; }
   .zoop-reminders > button { width: auto; }
+  /* Atalhos e "Mais bem avaliados" em duas colunas já aqui: com 4 lado a lado o último atalho saía da tela (1024px)
+     e os cartões dos profissionais ficavam espremidos. */
+  .zoop-quick-services__grid, .zoop-nearby__grid { grid-template-columns: repeat(2, 1fr); }
   .zoop-metric-grid--four { grid-template-columns: repeat(2, 1fr); }
   .zoop-professional-overview { grid-template-columns: 1fr; }
   .zoop-professional-side { grid-template-columns: 1fr 1fr; }
