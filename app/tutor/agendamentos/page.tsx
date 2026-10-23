@@ -7,7 +7,7 @@ import { CalendarClock, CalendarDays, Check, ChevronLeft, ChevronRight, Home, Ma
 import { useZoopNotice } from "@/components/zoop/app-shell";
 import { MapaLocal, type Ponto } from "@/components/zoop/map";
 import { EmptyState, ErrorState, LoadingState, Modal, PageIntro, PetAvatar, StatusPill } from "@/components/zoop/ui";
-import { isTaken, slotsFor } from "@/lib/agenda";
+import { agendaDoServico, isTaken, slotsFor } from "@/lib/agenda";
 import { agendamentoService, petService, prestadorService } from "@/lib/services";
 import {
   capitalize,
@@ -394,24 +394,26 @@ function RescheduleModal({
     };
   }, [appointment.prestador.id]);
 
-  // Horários já ocupados do profissional no dia escolhido (os confirmados nem aparecem na lista).
+  // Horários já ocupados do profissional no dia escolhido (os confirmados nem aparecem na lista). Com o serviço do
+  // atendimento: a clínica que atende serviços diferentes juntos só conta os do mesmo serviço.
   useEffect(() => {
     if (!date) return;
     let cancelado = false;
-    prestadorService.horariosOcupados(appointment.prestador.id, date)
+    prestadorService.horariosOcupados(appointment.prestador.id, date, appointment.servico)
       .then((lista) => { if (!cancelado) setOcupados({ dia: date, lista }); })
       .catch(() => { if (!cancelado) setOcupados({ dia: date, lista: [] }); });
-    prestadorService.horariosConfirmados(appointment.prestador.id, date)
+    prestadorService.horariosConfirmados(appointment.prestador.id, date, appointment.servico)
       .then((lista) => { if (!cancelado) setConfirmados({ dia: date, lista }); })
       .catch(() => { if (!cancelado) setConfirmados({ dia: date, lista: [] }); });
     return () => {
       cancelado = true;
     };
-  }, [appointment.prestador.id, date]);
+  }, [appointment.prestador.id, appointment.servico, date]);
 
-  // Mesmos horários oferecidos no agendamento: dentro do atendimento do profissional e ainda livres.
+  // Mesmos horários oferecidos no agendamento: dentro do atendimento do profissional (ou do horário próprio do
+  // serviço) e ainda livres.
   const [ano, mes, dia] = date.split("-").map(Number);
-  const slots = date ? slotsFor(new Date(ano, mes - 1, dia), agenda) : [];
+  const slots = date ? slotsFor(new Date(ano, mes - 1, dia), agendaDoServico(agenda, appointment.servico)) : [];
   // O horário atual deste agendamento não conta como ocupado: manter o mesmo horário é permitido.
   // O horário atual deste agendamento e o que o profissional propôs para ele são reservas dele mesmo:
   // não contam como ocupados, então o tutor pode manter o atual ou escolher o proposto.

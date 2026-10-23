@@ -7,7 +7,7 @@ import { CalendarClock, CalendarDays, Check, CheckCheck, ChevronLeft, ChevronRig
 import { useZoopNotice } from "@/components/zoop/app-shell";
 import { MapaLocal } from "@/components/zoop/map";
 import { EmptyState, ErrorState, LoadingState, Modal, PageIntro, PersonAvatar, PetAvatar, StatusPill } from "@/components/zoop/ui";
-import { isTaken, isoDay, slotsFor } from "@/lib/agenda";
+import { agendaDoServico, isTaken, isoDay, slotsFor } from "@/lib/agenda";
 import { agendamentoService, chatService, prestadorService } from "@/lib/services";
 import { anos, capitalize, errorMessage, formatDateTime, formatTime, initialsOf, parseBackendDate, sameDay, statusLabel, statusTone, temPropostaAberta, toBackendDateTime, tomDoAgendamento } from "@/lib/format";
 import type { AgendamentoResponseDto, AppointmentStatus, PrestadorResponseDto } from "@/lib/types";
@@ -613,20 +613,23 @@ function ProposeModal({
   useEffect(() => {
     if (!date) return;
     let cancelado = false;
-    prestadorService.horariosOcupados(appointment.prestador.id, date)
+    // Com o serviço do atendimento: se você atende serviços diferentes juntos, só contam os do mesmo serviço.
+    prestadorService.horariosOcupados(appointment.prestador.id, date, appointment.servico)
       .then((lista) => { if (!cancelado) setOcupados({ dia: date, lista }); })
       .catch(() => { if (!cancelado) setOcupados({ dia: date, lista: [] }); });
     return () => {
       cancelado = true;
     };
-  }, [appointment.prestador.id, date]);
+  }, [appointment.prestador.id, appointment.servico, date]);
 
+  // Horário próprio do serviço, se ele tiver; senão, a semana de atendimento.
+  const agendaDoAtendimento = agendaDoServico(agenda, appointment.servico);
   const [ano, mes, dia] = date.split("-").map(Number);
-  const slots = date ? slotsFor(new Date(ano, mes - 1, dia), agenda) : [];
+  const slots = date ? slotsFor(new Date(ano, mes - 1, dia), agendaDoAtendimento) : [];
   // Dia sem horários: ou o profissional não atende nele, ou (hoje) os horários dele já passaram.
-  const semHorarios = date && slotsFor(new Date(ano, mes - 1, dia), agenda, new Date(0)).length
+  const semHorarios = date && slotsFor(new Date(ano, mes - 1, dia), agendaDoAtendimento, new Date(0)).length
     ? "Os horários desse dia já passaram. Escolha outra data."
-    : "Você não atende nesse dia. Escolha outra data.";
+    : agendaDoAtendimento !== agenda ? `${appointment.servico} não é atendido nesse dia. Escolha outra data.` : "Você não atende nesse dia. Escolha outra data.";
   const horaAtual = isoDay(atual) === date ? hhmm(atual) : null;
   // A proposta anterior deste mesmo atendimento pode ser trocada, então não conta como ocupada.
   const outros = (ocupados.dia === date ? ocupados.lista : []).filter((hora) => !(anterior && isoDay(anterior) === date && hora === hhmm(anterior)));

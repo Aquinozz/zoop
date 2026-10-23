@@ -77,6 +77,11 @@ export interface HorarioDia {
   fecha: string;
 }
 
+/** Período de um serviço com horário próprio (o serviço que não tem segue a semana de atendimento). */
+export interface HorarioServico extends HorarioDia {
+  servico: string;
+}
+
 export interface PrestadorResponseDto {
   id: number;
   nomePrestador: string;
@@ -91,6 +96,10 @@ export interface PrestadorResponseDto {
   horarioFuncionamento?: string;
   /** Semana de atendimento; só vem no perfil individual. Vazio = agenda ainda não configurada. */
   horarios?: HorarioDia[];
+  /** Horário próprio de alguns serviços; só vem no perfil individual. */
+  horariosPorServico?: HorarioServico[];
+  /** Aceita serviços diferentes no mesmo horário (o mesmo serviço, nunca); só vem no perfil individual. */
+  atendeServicosJuntos?: boolean;
   /** Datas (yyyy-MM-dd) em que o profissional não atende. */
   diasBloqueados?: string[];
   latitude?: number;
@@ -116,6 +125,8 @@ export interface AtualizarPerfilDto {
   servicos?: string;
   horarioFuncionamento?: string;
   horarios?: HorarioDia[];
+  horariosPorServico?: HorarioServico[];
+  atendeServicosJuntos?: boolean;
   diasBloqueados?: string[];
   latitude?: number;
   longitude?: number;

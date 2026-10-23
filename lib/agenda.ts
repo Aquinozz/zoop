@@ -1,11 +1,23 @@
-import type { DiaSemana, HorarioDia } from "./types";
+import type { DiaSemana, HorarioDia, HorarioServico } from "./types";
 
 /** O que a agenda precisa saber do profissional: a semana estruturada, as datas bloqueadas e o texto antigo. */
 export type AgendaDoProfissional = {
   horarioFuncionamento?: string | null;
   horarios?: HorarioDia[] | null;
+  horariosPorServico?: HorarioServico[] | null;
   diasBloqueados?: string[] | null;
 };
+
+/**
+ * Agenda de um serviço: a semana dele, se o profissional deu um horário próprio (ex.: banho e tosa só de manhã); senão,
+ * a semana de atendimento. Sem serviço escolhido, a semana de atendimento. Mesma regra do backend.
+ */
+export function agendaDoServico<T extends AgendaDoProfissional>(agenda: T | null | undefined, servico?: string | null): T | null | undefined {
+  const nome = servico?.trim().toLowerCase();
+  if (!agenda || !nome) return agenda;
+  const proprios = (agenda.horariosPorServico ?? []).filter((horario) => horario.servico.trim().toLowerCase() === nome);
+  return proprios.length ? { ...agenda, horarios: proprios.map(({ dia, abre, fecha }) => ({ dia, abre, fecha })) } : agenda;
+}
 
 /** Na ordem de `Date.getDay()`. */
 const DIAS: DiaSemana[] = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];

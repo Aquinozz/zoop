@@ -9,7 +9,7 @@ import { MapaLocal, type Ponto } from "@/components/zoop/map";
 import { PublicShell } from "@/components/zoop/public-header";
 import { EmptyState, LoadingState, Modal, PersonAvatar, PetAvatar, StarRating, StatusPill, SuccessMark } from "@/components/zoop/ui";
 import { agendamentoService, chatService, petService, prestadorService } from "@/lib/services";
-import { diaDisponivel, isoDay, isTaken, slotsFor } from "@/lib/agenda";
+import { agendaDoServico, diaDisponivel, isoDay, isTaken, slotsFor } from "@/lib/agenda";
 import { useAuth } from "@/lib/auth";
 import { capitalize, errorMessage, formatPrestadorType, formatRating, formatShortDate, initialsOf, sameDay, splitServicos, toBackendDateTime } from "@/lib/format";
 import type { PetResponseDto, PrestadorResponseDto, ReviewResponseDto } from "@/lib/types";
@@ -50,10 +50,7 @@ export default function ProfessionalProfilePage() {
     if (!id) return;
     prestadorService
       .buscarPorId(id)
-      .then((found) => {
-        setPrestador(found);
-        setServico(splitServicos(found.servicos)[0] ?? "");
-      })
+      .then((found) => setPrestador(found))
       .catch(() => setNotFound(true))
       .finally(() => setLoading(false));
   }, [id]);
@@ -70,7 +67,10 @@ export default function ProfessionalProfilePage() {
   }, [isAuthenticated, isTutor]);
 
   const services = useMemo(() => splitServicos(prestador?.servicos), [prestador]);
-  const slots = useMemo(() => (day ? slotsFor(day, prestador) : []), [day, prestador]);
+  // O serviço é opcional. Escolhido, valem os dias e horários dele (se o profissional deu um horário próprio).
+  const agenda = useMemo(() => agendaDoServico(prestador, servico), [prestador, servico]);
+  const horarioProprio = agenda !== prestador;
+  const slots = useMemo(() => (day ? slotsFor(day, agenda) : []), [day, agenda]);
   const [reviews, setReviews] = useState<ReviewResponseDto[]>([]);
   const [reviewTotal, setReviewTotal] = useState(0);
   const [reviewPage, setReviewPage] = useState(0);
@@ -112,19 +112,20 @@ export default function ProfessionalProfilePage() {
 
   // Horários já ocupados do profissional no dia escolhido (recarrega após agendar ou em caso de conflito).
   // Os confirmados nem aparecem; os outros ocupados (aguardando confirmação ou propostos) ficam cinza.
+  // Com o serviço, a clínica que atende serviços diferentes juntos só conta os horários do mesmo serviço.
   useEffect(() => {
     if (!day || !id) return;
     let cancelled = false;
     prestadorService
-      .horariosOcupados(id, isoDay(day))
+      .horariosOcupados(id, isoDay(day), servico)
       .then((list) => { if (!cancelled) setBusy(list); })
       .catch(() => { if (!cancelled) setBusy([]); });
     prestadorService
-      .horariosConfirmados(id, isoDay(day))
+      .horariosConfirmados(id, isoDay(day), servico)
       .then((list) => { if (!cancelled) setConfirmados(list); })
       .catch(() => { if (!cancelled) setConfirmados([]); });
     return () => { cancelled = true; };
-  }, [day, id, busyVersion]);
+  }, [day, id, servico, busyVersion]);
   const horarios = slots.filter((value) => !isTaken(value, confirmados));
 
   // No celular e no tablet o formulário fica no fim da página: o atalho fixo some quando ele aparece na tela.
@@ -159,6 +160,14 @@ export default function ProfessionalProfilePage() {
     setDay(value);
     setTime("");
     setBookingError("");
+  }
+
+  // Trocar o serviço muda os dias e horários livres: o horário escolhido sai, e o dia também se o serviço não atende nele.
+  function pickServico(value: string) {
+    setServico(value);
+    setTime("");
+    setBookingError("");
+    if (day && !diaDisponivel(day, agendaDoServico(prestador, value))) setDay(null);
   }
 
   async function abrirConversa() {
@@ -320,8 +329,15 @@ export default function ProfessionalProfilePage() {
             ) : (
               <>
                 {services.length > 0 && (
-                  <label><span>Serviço</span><select value={servico} onChange={(event) => setServico(event.target.value)}>{services.map((tag) => <option key={tag} value={tag}>{tag}</option>)}</select></label>
+                  <label>
+                    <span>Serviço</span>
+                    <select value={servico} onChange={(event) => pickServico(event.target.value)}>
+                      <option value="">Escolha o serviço (opcional)</option>
+                      {services.map((tag) => <option key={tag} value={tag}>{tag}</option>)}
+                    </select>
+                  </label>
                 )}
+                {horarioProprio && <p className="zoop-booking-hint">{servico} tem horário próprio: o calendário mostra só os dias e horários dele.</p>}
                 <div className="zoop-booking-calendar">
                   <div>
                     <button type="button" aria-label="Mês anterior" onClick={() => shiftMonth(-1)} disabled={!canGoBack}><ChevronLeft /></button>
@@ -334,7 +350,7 @@ export default function ProfessionalProfilePage() {
                       <button
                         className={day && sameDay(day, value) ? "is-selected" : value >= today ? "is-available" : ""}
                         type="button"
-                        disabled={value < today || !diaDisponivel(value, prestador)}
+                        disabled={value < today || !diaDisponivel(value, agenda)}
                         onClick={() => pickDay(value)}
                         key={value.toISOString()}
                         aria-label={value.toLocaleDateString("pt-BR", { day: "numeric", month: "long" })}

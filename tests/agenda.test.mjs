@@ -82,3 +82,18 @@ test("dois períodos no mesmo dia pulam o intervalo de almoço", () => {
   assert.equal(agenda.diaDisponivel(new Date(2026, 9, 12), comAlmoco), true);
   assert.equal(agenda.diaDisponivel(new Date(2026, 9, 13), comAlmoco), false);
 });
+
+test("serviço com horário próprio usa os dias e horários dele; os outros seguem a semana", () => {
+  const clinica = {
+    horarios: [{ dia: "MONDAY", abre: "08:00", fecha: "10:00" }, { dia: "TUESDAY", abre: "08:00", fecha: "10:00" }],
+    horariosPorServico: [{ servico: "Banho e Tosa", dia: "TUESDAY", abre: "09:00", fecha: "10:00" }],
+    diasBloqueados: [],
+  };
+  const banho = agenda.agendaDoServico(clinica, " banho e tosa ");
+  assert.equal(agenda.diaDisponivel(new Date(2026, 9, 12), banho), false); // segunda: o banho não acontece
+  assert.deepEqual(agenda.slotsFor(new Date(2026, 9, 13), banho, muitoAntes), ["09:00", "09:30"]); // terça
+  // Sem horário próprio, ou sem serviço escolhido, vale a semana de atendimento.
+  assert.equal(agenda.agendaDoServico(clinica, "Consulta"), clinica);
+  assert.equal(agenda.agendaDoServico(clinica, ""), clinica);
+  assert.deepEqual(agenda.slotsFor(new Date(2026, 9, 12), agenda.agendaDoServico(clinica, "Consulta"), muitoAntes), ["08:00", "08:30", "09:00", "09:30"]);
+});

@@ -11,7 +11,7 @@ import { ErrorState, LoadingState, PageIntro, PersonAvatar } from "@/components/
 import { agendamentoService, authService, prestadorService } from "@/lib/services";
 import { isoDay } from "@/lib/agenda";
 import { errorMessage, formatPrestadorType, initialsOf, splitServicos } from "@/lib/format";
-import type { DiaSemana, PrestadorResponseDto } from "@/lib/types";
+import type { DiaSemana, HorarioDia, HorarioServico, PrestadorResponseDto } from "@/lib/types";
 
 type Form = {
   telefone: string;
@@ -34,16 +34,81 @@ const MAX_DIAS_BLOQUEADOS = 60;
 /** `abre2`/`fecha2` são o segundo período do dia (depois do intervalo); `intervalo` diz se ele está em uso. */
 type Semana = Record<DiaSemana, { ativo: boolean; abre: string; fecha: string; intervalo: boolean; abre2: string; fecha2: string }>;
 
-function toSemana(profile?: PrestadorResponseDto | null): Semana {
+function toSemana(horarios?: HorarioDia[]): Semana {
   const semana = Object.fromEntries(DIAS.map(({ dia }) => [dia, { ativo: false, abre: "08:00", fecha: "18:00", intervalo: false, abre2: "14:00", fecha2: "18:00" }])) as Semana;
   // Os horários vêm em ordem: o primeiro de cada dia é o período principal e o segundo, o de depois do intervalo.
-  for (const horario of profile?.horarios ?? []) {
+  for (const horario of horarios ?? []) {
     const linha = semana[horario.dia];
     semana[horario.dia] = linha.ativo
       ? { ...linha, intervalo: true, abre2: horario.abre, fecha2: horario.fecha }
       : { ...linha, ativo: true, abre: horario.abre, fecha: horario.fecha };
   }
   return semana;
+}
+
+/** Horário próprio de cada serviço, já no formato do editor da semana. */
+function toProprios(horarios?: HorarioServico[]): Record<string, Semana> {
+  const porServico: Record<string, HorarioDia[]> = {};
+  for (const { servico, dia, abre, fecha } of horarios ?? []) (porServico[servico] ??= []).push({ dia, abre, fecha });
+  return Object.fromEntries(Object.entries(porServico).map(([servico, lista]) => [servico, toSemana(lista)]));
+}
+
+/** Períodos da semana editada, no formato da API (o segundo período do dia é o de depois do intervalo). */
+function periodosDe(semana: Semana): HorarioDia[] {
+  return DIAS.filter(({ dia }) => semana[dia].ativo).flatMap(({ dia }) => {
+    const linha = semana[dia];
+    return linha.intervalo
+      ? [{ dia, abre: linha.abre, fecha: linha.fecha }, { dia, abre: linha.abre2, fecha: linha.fecha2 }]
+      : [{ dia, abre: linha.abre, fecha: linha.fecha }];
+  });
+}
+
+/** Primeiro problema da semana editada (`de` diz de qual serviço), para avisar antes de salvar; vazio se está certa. */
+function erroDaSemana(semana: Semana, de = ""): string {
+  const nomeDe = (alvo: DiaSemana) => DIAS.find(({ dia }) => dia === alvo)?.nome.toLowerCase();
+  const invalido = periodosDe(semana).find((horario) => !horario.abre || !horario.fecha || horario.abre >= horario.fecha);
+  if (invalido) return `${de}Em ${nomeDe(invalido.dia)}, o horário de abertura deve ser antes do fechamento.`;
+  const sobreposto = DIAS.find(({ dia }) => semana[dia].ativo && semana[dia].intervalo && semana[dia].abre2 < semana[dia].fecha);
+  if (sobreposto) return `${de}Em ${sobreposto.nome.toLowerCase()}, o segundo período precisa começar depois do fim do primeiro.`;
+  return "";
+}
+
+/**
+ * Os sete dias com abertura, fechamento e intervalo. Serve para a semana de atendimento e para o horário próprio de
+ * cada serviço (`rotulo` diferencia os campos para leitor de tela).
+ */
+function EditorDaSemana({ semana, onChange, rotulo = "" }: { semana: Semana; onChange: (semana: Semana) => void; rotulo?: string }) {
+  return (
+    <div className="zoop-semana">
+      {DIAS.map(({ dia, nome }) => {
+        const linha = semana[dia];
+        const mudar = (campos: Partial<Semana[DiaSemana]>) => onChange({ ...semana, [dia]: { ...linha, ...campos } });
+        return (
+          <div className={linha.ativo ? "" : "is-fechado"} key={dia}>
+            <label><input type="checkbox" checked={linha.ativo} onChange={(event) => mudar({ ativo: event.target.checked })} aria-label={`${rotulo}${nome}`} /> {nome}</label>
+            {linha.ativo ? (
+              <>
+                <input type="time" step={1800} value={linha.abre} onChange={(event) => mudar({ abre: event.target.value })} aria-label={`${rotulo}${nome}: abre às`} required />
+                <span>às</span>
+                <input type="time" step={1800} value={linha.fecha} onChange={(event) => mudar({ fecha: event.target.value })} aria-label={`${rotulo}${nome}: fecha às`} required />
+                {linha.intervalo ? (
+                  <>
+                    <span>e</span>
+                    <input type="time" step={1800} value={linha.abre2} onChange={(event) => mudar({ abre2: event.target.value })} aria-label={`${rotulo}${nome}: volta às`} required />
+                    <span>às</span>
+                    <input type="time" step={1800} value={linha.fecha2} onChange={(event) => mudar({ fecha2: event.target.value })} aria-label={`${rotulo}${nome}: fecha de novo às`} required />
+                    <button className="zoop-text-button" type="button" onClick={() => mudar({ intervalo: false })}>Remover intervalo</button>
+                  </>
+                ) : (
+                  <button className="zoop-text-button" type="button" onClick={() => mudar({ intervalo: true })}>Adicionar intervalo</button>
+                )}
+              </>
+            ) : <small>Não atende</small>}
+          </div>
+        );
+      })}
+    </div>
+  );
 }
 
 /** "2026-10-12" → "12 de out. de 2026", sem passar por UTC (que mudaria o dia no fuso do Brasil). */
@@ -74,6 +139,9 @@ export default function ProfessionalProfilePage() {
   const [hoje] = useState(() => isoDay(new Date()));
   const [services, setServices] = useState<string[]>([]);
   const [newService, setNewService] = useState("");
+  // Serviços com horário próprio (os outros seguem a semana de atendimento) e se atende serviços diferentes juntos.
+  const [proprios, setProprios] = useState<Record<string, Semana>>({});
+  const [juntos, setJuntos] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
   const [uploading, setUploading] = useState<"foto" | "banner" | null>(null);
@@ -84,9 +152,11 @@ export default function ProfessionalProfilePage() {
   const apply = useCallback((data: PrestadorResponseDto) => {
     setProfile(data);
     setForm(toForm(data));
-    setSemana(toSemana(data));
+    setSemana(toSemana(data.horarios));
     setBloqueados(data.diasBloqueados ?? []);
     setServices(splitServicos(data.servicos));
+    setProprios(toProprios(data.horariosPorServico));
+    setJuntos(Boolean(data.atendeServicosJuntos));
   }, []);
 
   const load = useCallback(() => {
@@ -121,6 +191,23 @@ export default function ProfessionalProfilePage() {
     setNewService("");
   }
 
+  // Horário próprio começa igual à semana de atendimento, para o profissional só ajustar; desligado, o serviço volta a
+  // seguir a semana.
+  function alternarProprio(service: string, ligado: boolean) {
+    setProprios((atual) => {
+      const novo = { ...atual };
+      if (ligado) novo[service] = semana;
+      else delete novo[service];
+      return novo;
+    });
+  }
+
+  // Tirar o serviço da lista leva junto o horário próprio dele.
+  function removeService(service: string) {
+    setServices((current) => current.filter((item) => item !== service));
+    alternarProprio(service, false);
+  }
+
   // Bloquear uma data não cancela o que já está marcado nela: avisa para o profissional resolver na agenda.
   function bloquearData() {
     const data = novaData;
@@ -146,23 +233,19 @@ export default function ProfessionalProfilePage() {
       setFormError("Adicione pelo menos um serviço.");
       return;
     }
-    const horarios = DIAS.filter(({ dia }) => semana[dia].ativo).flatMap(({ dia }) => {
-      const linha = semana[dia];
-      return linha.intervalo
-        ? [{ dia, abre: linha.abre, fecha: linha.fecha }, { dia, abre: linha.abre2, fecha: linha.fecha2 }]
-        : [{ dia, abre: linha.abre, fecha: linha.fecha }];
-    });
-    const nomeDe = (alvo: DiaSemana) => DIAS.find(({ dia }) => dia === alvo)?.nome.toLowerCase();
-    const invalido = horarios.find((horario) => !horario.abre || !horario.fecha || horario.abre >= horario.fecha);
-    if (invalido) {
-      setFormError(`Em ${nomeDe(invalido.dia)}, o horário de abertura deve ser antes do fechamento.`);
+    const comHorarioProprio = Object.entries(proprios).filter(([service]) => services.includes(service));
+    const semDia = comHorarioProprio.find(([, semanaDoServico]) => !periodosDe(semanaDoServico).length);
+    if (semDia) {
+      setFormError(`Marque pelo menos um dia para ${semDia[0]} ou desmarque o horário próprio dele.`);
       return;
     }
-    const sobreposto = DIAS.find(({ dia }) => semana[dia].ativo && semana[dia].intervalo && semana[dia].abre2 < semana[dia].fecha);
-    if (sobreposto) {
-      setFormError(`Em ${sobreposto.nome.toLowerCase()}, o segundo período precisa começar depois do fim do primeiro.`);
+    const erro = erroDaSemana(semana) || comHorarioProprio.map(([service, semanaDoServico]) => erroDaSemana(semanaDoServico, `${service}: `)).find(Boolean);
+    if (erro) {
+      setFormError(erro);
       return;
     }
+    const horarios = periodosDe(semana);
+    const horariosPorServico = comHorarioProprio.flatMap(([servico, semanaDoServico]) => periodosDe(semanaDoServico).map((periodo) => ({ servico, ...periodo })));
     setSaving(true);
     try {
       const updated = await prestadorService.atualizarPerfil({
@@ -171,6 +254,8 @@ export default function ProfessionalProfilePage() {
         cidade: form.cidade.trim(),
         bairro: form.bairro.trim(),
         horarios,
+        horariosPorServico,
+        atendeServicosJuntos: juntos,
         diasBloqueados: bloqueados,
         servicos: services.join(", "),
       });
@@ -315,35 +400,7 @@ export default function ProfessionalProfilePage() {
               ? ` Enquanto nenhum dia estiver marcado, vale o horário informado antes ("${profile.horarioFuncionamento}") para todos os dias.`
               : " Enquanto nenhum dia estiver marcado, os tutores podem pedir qualquer dia, das 8h às 18h.")}
           </p>
-          <div className="zoop-semana">
-            {DIAS.map(({ dia, nome }) => {
-              const linha = semana[dia];
-              const mudar = (campos: Partial<Semana[DiaSemana]>) => setSemana((atual) => ({ ...atual, [dia]: { ...atual[dia], ...campos } }));
-              return (
-                <div className={linha.ativo ? "" : "is-fechado"} key={dia}>
-                  <label><input type="checkbox" checked={linha.ativo} onChange={(event) => mudar({ ativo: event.target.checked })} /> {nome}</label>
-                  {linha.ativo ? (
-                    <>
-                      <input type="time" step={1800} value={linha.abre} onChange={(event) => mudar({ abre: event.target.value })} aria-label={`${nome}: abre às`} required />
-                      <span>às</span>
-                      <input type="time" step={1800} value={linha.fecha} onChange={(event) => mudar({ fecha: event.target.value })} aria-label={`${nome}: fecha às`} required />
-                      {linha.intervalo ? (
-                        <>
-                          <span>e</span>
-                          <input type="time" step={1800} value={linha.abre2} onChange={(event) => mudar({ abre2: event.target.value })} aria-label={`${nome}: volta às`} required />
-                          <span>às</span>
-                          <input type="time" step={1800} value={linha.fecha2} onChange={(event) => mudar({ fecha2: event.target.value })} aria-label={`${nome}: fecha de novo às`} required />
-                          <button className="zoop-text-button" type="button" onClick={() => mudar({ intervalo: false })}>Remover intervalo</button>
-                        </>
-                      ) : (
-                        <button className="zoop-text-button" type="button" onClick={() => mudar({ intervalo: true })}>Adicionar intervalo</button>
-                      )}
-                    </>
-                  ) : <small>Não atende</small>}
-                </div>
-              );
-            })}
-          </div>
+          <EditorDaSemana semana={semana} onChange={setSemana} />
 
           <h3 className="zoop-semana__titulo">Dias sem atendimento</h3>
           <p className="zoop-form-hint">Folgas, feriados e férias: essas datas ficam indisponíveis no calendário dos tutores (até {MAX_DIAS_BLOQUEADOS} datas). Agendamentos já marcados nelas não são cancelados automaticamente.</p>
@@ -376,7 +433,7 @@ export default function ProfessionalProfilePage() {
             {services.map((service) => (
               <span key={service}>
                 {service}
-                <button type="button" onClick={() => setServices((current) => current.filter((item) => item !== service))} aria-label={`Remover ${service}`}><X /></button>
+                <button type="button" onClick={() => removeService(service)} aria-label={`Remover ${service}`}><X /></button>
               </span>
             ))}
             {!services.length && <p className="zoop-form-hint">Nenhum serviço adicionado.</p>}
@@ -391,6 +448,30 @@ export default function ProfessionalProfilePage() {
             />
             <button className="zoop-secondary-button" type="button" onClick={() => addService()}><Plus /> Adicionar</button>
           </div>
+        </section>
+
+        <section className="zoop-panel">
+          <div className="zoop-panel__heading"><h2>Horário de cada serviço</h2></div>
+          <label className="zoop-servicos-juntos">
+            <input type="checkbox" checked={juntos} onChange={(event) => setJuntos(event.target.checked)} />
+            <span>
+              Atendo serviços diferentes no mesmo horário
+              <small>Ex.: uma consulta e um banho e tosa às 10h, com equipes diferentes. O mesmo serviço nunca fica duas vezes no mesmo horário. Deixe desmarcado se você faz um atendimento por vez.</small>
+            </span>
+          </label>
+          <p className="zoop-form-hint">Todo serviço segue o horário de atendimento. Dê um horário próprio ao serviço que só acontece em alguns dias ou horários (ex.: banho e tosa só de manhã): os tutores só conseguem marcá-lo nesses períodos.</p>
+          {services.map((service) => (
+            <div className="zoop-servico-horario" key={service}>
+              <label>
+                <input type="checkbox" checked={Boolean(proprios[service])} onChange={(event) => alternarProprio(service, event.target.checked)} />
+                <span><strong>{service}</strong>: horário próprio</span>
+              </label>
+              {proprios[service]
+                ? <EditorDaSemana semana={proprios[service]} onChange={(semanaDoServico) => setProprios((atual) => ({ ...atual, [service]: semanaDoServico }))} rotulo={`${service}, `} />
+                : <small>Segue o horário de atendimento.</small>}
+            </div>
+          ))}
+          {!services.length && <p className="zoop-form-hint">Adicione os serviços acima para dar um horário a cada um.</p>}
         </section>
 
         {formError && <p className="zoop-auth-error" role="alert">{formError}</p>}

@@ -114,11 +114,12 @@ export const prestadorService = {
   avaliacoes: (id: number, page = 0, size = 5) =>
     api.get<Pagina<ReviewResponseDto>>(`/prestadores/${id}/avaliacoes?page=${page}&size=${size}`).then((r) => r.data),
   /** Horários (HH:mm) já ocupados do prestador no dia (yyyy-MM-dd). */
-  horariosOcupados: (id: number, dia: string) =>
-    api.get<string[]>(`/prestadores/${id}/horarios-ocupados?data=${dia}`).then((r) => r.data),
+  /** Com o serviço, num profissional que atende serviços diferentes juntos, só contam os do mesmo serviço. */
+  horariosOcupados: (id: number, dia: string, servico?: string | null) =>
+    api.get<string[]>(`/prestadores/${id}/horarios-ocupados`, { params: { data: dia, servico: servico || undefined } }).then((r) => r.data),
   /** Horários (HH:mm) já confirmados pelo prestador no dia: a tela de agendamento nem mostra esses. */
-  horariosConfirmados: (id: number, dia: string) =>
-    api.get<string[]>(`/prestadores/${id}/horarios-confirmados?data=${dia}`).then((r) => r.data),
+  horariosConfirmados: (id: number, dia: string, servico?: string | null) =>
+    api.get<string[]>(`/prestadores/${id}/horarios-confirmados`, { params: { data: dia, servico: servico || undefined } }).then((r) => r.data),
   uploadFoto: (file: File) => uploadArquivo("/prestadores/upload-foto", file),
   uploadBanner: (file: File) => uploadArquivo("/prestadores/upload-banner", file),
   removerBanner: () =>
