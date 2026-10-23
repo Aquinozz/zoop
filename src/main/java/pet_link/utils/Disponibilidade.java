@@ -3,6 +3,7 @@ package pet_link.utils;
 import lombok.experimental.UtilityClass;
 import pet_link.exceptions.BadRequestException;
 import pet_link.models.HorarioDia;
+import pet_link.models.HorarioServico;
 import pet_link.models.PrestadorModel;
 
 import java.time.DayOfWeek;
@@ -10,10 +11,13 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 
@@ -92,21 +96,80 @@ public class Disponibilidade {
         return String.join(" | ", grupos);
     }
 
+    /** Serviços do profissional, como ele escreveu ("Consulta, Banho e Tosa" vira [Consulta, Banho e Tosa]). */
+    public static List<String> servicos(PrestadorModel prestador) {
+        if (prestador.getServicos() == null) return List.of();
+        return Arrays.stream(prestador.getServicos().split(",")).map(String::trim).filter(servico -> !servico.isEmpty()).toList();
+    }
+
+    /** O serviço na grafia do profissional (sem diferenciar maiúsculas e espaços); vazio se ele não oferece. */
+    public static Optional<String> servicoOferecido(PrestadorModel prestador, String servico) {
+        if (servico == null || servico.isBlank()) return Optional.empty();
+        return servicos(prestador).stream().filter(nome -> nome.equalsIgnoreCase(servico.trim())).findFirst();
+    }
+
+    /** Semana do serviço: a dele, se o profissional cadastrou um horário próprio; senão, a semana de atendimento. */
+    public static List<HorarioDia> horariosDoServico(PrestadorModel prestador, String servico) {
+        if (servico != null && !servico.isBlank()) {
+            List<HorarioDia> proprios = prestador.getHorariosPorServico().stream()
+                    .filter(horario -> horario.getServico().equalsIgnoreCase(servico.trim()))
+                    .map(HorarioServico::periodo)
+                    .toList();
+            if (!proprios.isEmpty()) return proprios;
+        }
+        return prestador.getHorarios();
+    }
+
+    /**
+     * Horário próprio de cada serviço, com as mesmas regras da semana (até dois períodos por dia, sem sobreposição).
+     * O nome fica na grafia da lista de serviços; serviço fora da lista é recusado.
+     */
+    public static List<HorarioServico> validarPorServico(List<HorarioServico> horarios, List<String> servicos) {
+        Map<String, List<HorarioDia>> porServico = new LinkedHashMap<>();
+        for (HorarioServico horario : horarios) {
+            if (horario.getServico() == null || horario.getServico().isBlank()) {
+                throw new BadRequestException("Informe o serviço de cada horário.");
+            }
+            String nome = servicos.stream().filter(servico -> servico.equalsIgnoreCase(horario.getServico().trim())).findFirst()
+                    .orElseThrow(() -> new BadRequestException("\"" + horario.getServico().trim() + "\" não está entre os serviços oferecidos."));
+            porServico.computeIfAbsent(nome, chave -> new ArrayList<>()).add(horario.periodo());
+        }
+        List<HorarioServico> validados = new ArrayList<>();
+        porServico.forEach((servico, semana) -> {
+            try {
+                validar(semana).forEach(horario -> validados.add(new HorarioServico(servico, horario.getDia(), horario.getAbre(), horario.getFecha())));
+            } catch (BadRequestException e) {
+                throw new BadRequestException(servico + ": " + e.getMessage());
+            }
+        });
+        return validados;
+    }
+
     /**
      * Recusa o atendimento em data bloqueada ou fora do período do dia.
      * Profissional sem semana cadastrada aceita qualquer horário, como antes da agenda estruturada.
      */
     public static void exigirAtendimento(PrestadorModel prestador, LocalDateTime inicio, int duracaoMinutos) {
+        exigirAtendimento(prestador, inicio, duracaoMinutos, null);
+    }
+
+    /** Igual, no horário do serviço: o próprio, se ele tiver, ou a semana de atendimento. */
+    public static void exigirAtendimento(PrestadorModel prestador, LocalDateTime inicio, int duracaoMinutos, String servico) {
         if (prestador.getDiasBloqueados().contains(inicio.toLocalDate())) {
             throw new BadRequestException("O profissional não atende nesta data.");
         }
-        if (prestador.getHorarios().isEmpty()) return;
+        List<HorarioDia> semana = horariosDoServico(prestador, servico);
+        if (semana.isEmpty()) return;
         LocalDateTime fim = inicio.plusMinutes(duracaoMinutos);
-        boolean cabe = fim.toLocalDate().equals(inicio.toLocalDate()) && prestador.getHorarios().stream().anyMatch(horario ->
+        boolean cabe = fim.toLocalDate().equals(inicio.toLocalDate()) && semana.stream().anyMatch(horario ->
                 horario.getDia() == inicio.getDayOfWeek()
                         && !inicio.toLocalTime().isBefore(horario.getAbre())
                         && !fim.toLocalTime().isAfter(horario.getFecha()));
-        if (!cabe) throw new BadRequestException("O profissional não atende neste horário.");
+        if (!cabe) {
+            throw new BadRequestException(semana == prestador.getHorarios()
+                    ? "O profissional não atende neste horário."
+                    : "Este serviço não é atendido neste horário.");
+        }
     }
 
     private static String hora(LocalTime hora) {

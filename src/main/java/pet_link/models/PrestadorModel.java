@@ -52,6 +52,15 @@ public class PrestadorModel {
     @CollectionTable(name = "prestador_horarios", joinColumns = @JoinColumn(name = "prestador_id"))
     private List<HorarioDia> horarios = new ArrayList<>();
 
+    /** Horário próprio de alguns serviços (ex.: banho e tosa só de manhã). O serviço que não aparece aqui segue `horarios`. */
+    @ElementCollection
+    @CollectionTable(name = "prestador_horarios_servico", joinColumns = @JoinColumn(name = "prestador_id"))
+    private List<HorarioServico> horariosPorServico = new ArrayList<>();
+
+    /** Aceita serviços diferentes no mesmo horário (o mesmo serviço, nunca). Falso: um atendimento por vez. */
+    @Column(nullable = false)
+    private boolean atendeServicosJuntos;
+
     /** Datas em que o profissional não atende (folga, feriado, férias). */
     @ElementCollection
     @CollectionTable(name = "prestador_dias_bloqueados", joinColumns = @JoinColumn(name = "prestador_id"))

@@ -6,6 +6,7 @@ import lombok.NoArgsConstructor;
 import pet_link.enums.AssinaturaStatus;
 import pet_link.enums.PrestadorType;
 import pet_link.models.HorarioDia;
+import pet_link.models.HorarioServico;
 import pet_link.models.PrestadorModel;
 import pet_link.models.Users;
 
@@ -38,6 +39,8 @@ public class PrestadorResponseDTO {
     private String bannerUrl;
     /** Só vêm preenchidos no perfil individual (ver comDisponibilidade), não nas listagens. */
     private List<HorarioDia> horarios;
+    private List<HorarioServico> horariosPorServico;
+    private Boolean atendeServicosJuntos;
     private List<LocalDate> diasBloqueados;
     /** Falso quando a mensalidade não está em dia: o perfil abre, mas não aceita agendamento nem mensagem. */
     private boolean disponivel = true;
@@ -73,9 +76,16 @@ public class PrestadorResponseDTO {
         }
     }
 
-    /** Inclui a semana e as datas bloqueadas de hoje em diante. Precisa ser chamado dentro de uma transação. */
+    /**
+     * Inclui a semana, o horário próprio de cada serviço, se atende serviços diferentes juntos e as datas bloqueadas de
+     * hoje em diante. Precisa ser chamado dentro de uma transação.
+     */
     public PrestadorResponseDTO comDisponibilidade(PrestadorModel prestador) {
         this.horarios = prestador.getHorarios().stream().sorted(Comparator.comparing(HorarioDia::getDia).thenComparing(HorarioDia::getAbre)).toList();
+        this.horariosPorServico = prestador.getHorariosPorServico().stream()
+                .sorted(Comparator.comparing(HorarioServico::getServico).thenComparing(HorarioServico::getDia).thenComparing(HorarioServico::getAbre))
+                .toList();
+        this.atendeServicosJuntos = prestador.isAtendeServicosJuntos();
         this.diasBloqueados = prestador.getDiasBloqueados().stream().filter(dia -> !dia.isBefore(LocalDate.now())).sorted().toList();
         return this;
     }

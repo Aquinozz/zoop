@@ -14,6 +14,7 @@ import pet_link.enums.NotificacaoTipo;
 import pet_link.exceptions.BadRequestException;
 import pet_link.exceptions.ForbiddenException;
 import pet_link.models.AppointmentModel;
+import pet_link.models.HorarioServico;
 import pet_link.models.PetModel;
 import pet_link.models.PrestadorModel;
 import pet_link.models.RolesEntity;
@@ -22,8 +23,11 @@ import pet_link.repositories.AppointmentRepository;
 import pet_link.repositories.PetRepository;
 import pet_link.repositories.UserRepository;
 
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.temporal.TemporalAdjusters;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -697,5 +701,137 @@ class AppointmentServiceTest {
                 .isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("não está recebendo agendamentos");
         verify(repository, never()).save(any());
+    }
+
+    /** Clínica que atende consulta e banho e tosa ao mesmo tempo (equipes diferentes). */
+    private void atendeServicosJuntos() {
+        prestador.getPrestador().setServicos("Consulta, Banho e Tosa");
+        prestador.getPrestador().setAtendeServicosJuntos(true);
+    }
+
+    private void criarComMocks(AppointmentRequestDTO dto) {
+        when(userRepository.findByEmail(tutor.getEmail())).thenReturn(Optional.of(tutor));
+        when(userRepository.findById(prestador.getId())).thenReturn(Optional.of(prestador));
+        when(petRepository.findById(pet.getId())).thenReturn(Optional.of(pet));
+        when(repository.save(any(AppointmentModel.class))).thenAnswer(inv -> inv.getArgument(0));
+        service.criar(dto, tutor.getEmail());
+    }
+
+    @Test
+    void criar_quandoAtendeServicosJuntos_conflitaSoComOMesmoServico() {
+        atendeServicosJuntos();
+        AppointmentRequestDTO dto = dto(pet.getId(), prestador.getId(), tutor.getId());
+        dto.setServico("  banho e tosa ");
+
+        criarComMocks(dto);
+
+        // Grafia da lista do profissional, para o mesmo serviço não escapar da regra.
+        verify(repository).existeConflitoDoServico(eq(prestador.getId()), any(), any(), any(), eq("Banho e Tosa"), eq(-1L));
+        verify(repository, never()).existeConflito(any(), any(), any(), any(), any());
+        verify(repository).save(org.mockito.ArgumentMatchers.argThat(salvo -> "Banho e Tosa".equals(salvo.getServico())));
+    }
+
+    @Test
+    void criar_semAtenderServicosJuntos_umAtendimentoOcupaOHorarioInteiro() {
+        prestador.getPrestador().setServicos("Consulta, Banho e Tosa");
+
+        criarComMocks(dto(pet.getId(), prestador.getId(), tutor.getId()));
+
+        verify(repository).existeConflito(eq(prestador.getId()), any(), any(), any(), eq(-1L));
+        verify(repository, never()).existeConflitoDoServico(any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void criar_semServicoEscolhido_ocupaOHorarioInteiroMesmoAtendendoJuntos() {
+        atendeServicosJuntos();
+        AppointmentRequestDTO dto = dto(pet.getId(), prestador.getId(), tutor.getId());
+        dto.setServico(" ");
+
+        criarComMocks(dto);
+
+        verify(repository).existeConflito(eq(prestador.getId()), any(), any(), any(), eq(-1L));
+        verify(repository).save(org.mockito.ArgumentMatchers.argThat(salvo -> salvo.getServico() == null));
+    }
+
+    @Test
+    void criar_servicoQueOProfissionalNaoOferece_lancaBadRequest() {
+        atendeServicosJuntos();
+        AppointmentRequestDTO dto = dto(pet.getId(), prestador.getId(), tutor.getId());
+        dto.setServico("Cirurgia");
+        when(userRepository.findByEmail(tutor.getEmail())).thenReturn(Optional.of(tutor));
+        when(userRepository.findById(prestador.getId())).thenReturn(Optional.of(prestador));
+        when(petRepository.findById(pet.getId())).thenReturn(Optional.of(pet));
+
+        assertThatThrownBy(() -> service.criar(dto, tutor.getEmail()))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("serviços oferecidos");
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void criar_foraDoHorarioProprioDoServico_lancaBadRequest() {
+        atendeServicosJuntos();
+        prestador.getPrestador().getHorariosPorServico().add(new HorarioServico("Banho e Tosa", DayOfWeek.TUESDAY, LocalTime.of(9, 0), LocalTime.of(12, 0)));
+        AppointmentRequestDTO dto = dto(pet.getId(), prestador.getId(), tutor.getId());
+        dto.setServico("Banho e Tosa");
+        dto.setDataHora(LocalDate.now().with(TemporalAdjusters.next(DayOfWeek.MONDAY)).atTime(10, 0));
+        when(userRepository.findByEmail(tutor.getEmail())).thenReturn(Optional.of(tutor));
+        when(userRepository.findById(prestador.getId())).thenReturn(Optional.of(prestador));
+        when(petRepository.findById(pet.getId())).thenReturn(Optional.of(pet));
+
+        assertThatThrownBy(() -> service.criar(dto, tutor.getEmail()))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("serviço não é atendido");
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void proporHorario_quandoAtendeServicosJuntos_conflitaSoComOMesmoServico() {
+        atendeServicosJuntos();
+        AppointmentModel app = agendamento(AppointmentStatus.CONFIRMADO);
+        app.setServico("Consulta");
+        PropostaHorarioDTO dto = new PropostaHorarioDTO();
+        dto.setDataHora(app.getDataHora().plusHours(2));
+        when(userRepository.findByEmail(prestador.getEmail())).thenReturn(Optional.of(prestador));
+        when(repository.findById(app.getId())).thenReturn(Optional.of(app));
+        when(repository.save(any(AppointmentModel.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.proporHorario(1L, dto, prestador.getEmail());
+
+        verify(repository).existeConflitoDoServico(eq(prestador.getId()), any(), any(), any(), eq("Consulta"), eq(app.getId()));
+    }
+
+    @Test
+    void horariosOcupados_comServico_contaSoOMesmoServicoQuandoAtendeJuntos() {
+        atendeServicosJuntos();
+        LocalDate dia = LocalDate.of(2026, 11, 10);
+        when(userRepository.findById(prestador.getId())).thenReturn(Optional.of(prestador));
+        when(repository.horariosOcupadosDoServico(eq(prestador.getId()), any(), any(), any(), eq("Banho e Tosa"))).thenReturn(List.of(dia.atTime(10, 0)));
+        when(repository.horariosPropostosDoServico(eq(prestador.getId()), any(), any(), any(), eq("Banho e Tosa"))).thenReturn(List.of());
+
+        assertThat(service.horariosOcupados(prestador.getId(), dia, " Banho e Tosa")).containsExactly("10:00");
+        verify(repository, never()).horariosOcupados(any(), any(), any(), any());
+    }
+
+    @Test
+    void horariosOcupados_comServico_contaTodosQuandoNaoAtendeJuntos() {
+        prestador.getPrestador().setServicos("Consulta, Banho e Tosa");
+        LocalDate dia = LocalDate.of(2026, 11, 10);
+        when(userRepository.findById(prestador.getId())).thenReturn(Optional.of(prestador));
+        when(repository.horariosOcupados(eq(prestador.getId()), any(), any(), any())).thenReturn(List.of(dia.atTime(10, 0)));
+
+        assertThat(service.horariosOcupados(prestador.getId(), dia, "Banho e Tosa")).containsExactly("10:00");
+        verify(repository, never()).horariosOcupadosDoServico(any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void horariosConfirmados_comServico_contaSoOMesmoServicoQuandoAtendeJuntos() {
+        atendeServicosJuntos();
+        LocalDate dia = LocalDate.of(2026, 11, 10);
+        when(userRepository.findById(prestador.getId())).thenReturn(Optional.of(prestador));
+        when(repository.horariosOcupadosDoServico(prestador.getId(), List.of(AppointmentStatus.CONFIRMADO), dia.atStartOfDay(), dia.plusDays(1).atStartOfDay(), "Consulta"))
+                .thenReturn(List.of(dia.atTime(9, 0)));
+
+        assertThat(service.horariosConfirmados(prestador.getId(), dia, "Consulta")).containsExactly("09:00");
     }
 }

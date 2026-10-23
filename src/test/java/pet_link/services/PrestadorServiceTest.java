@@ -7,15 +7,19 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockMultipartFile;
+import pet_link.dtos.AtualizarPrestadorDto;
 import pet_link.dtos.PrestadorResponseDTO;
 import pet_link.exceptions.BadRequestException;
 import pet_link.exceptions.ResourceNotFoundException;
+import pet_link.models.HorarioServico;
 import pet_link.models.PrestadorModel;
 import pet_link.models.RolesEntity;
 import pet_link.models.Users;
 import pet_link.repositories.PrestadorRepository;
 import pet_link.repositories.UserRepository;
 
+import java.time.DayOfWeek;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -216,5 +220,55 @@ class PrestadorServiceTest {
         assertThat(resultado.get(0).getAvaliacaoMedia()).isEqualTo(4.9);
         assertThat(resultado.get(1).getNomePrestador()).isEqualTo("Medio Vet");
         assertThat(resultado.get(1).getAvaliacaoMedia()).isEqualTo(3.5);
+    }
+
+    /** Com a localização no corpo o perfil não precisa geocodificar o bairro. */
+    private AtualizarPrestadorDto perfilComLocalizacao() {
+        AtualizarPrestadorDto dto = new AtualizarPrestadorDto();
+        dto.setLatitude(-12.97);
+        dto.setLongitude(-38.5);
+        return dto;
+    }
+
+    @Test
+    void atualizarPerfil_guardaOHorarioDosServicosEAOpcaoDeAtenderJuntos() {
+        when(userRepository.findByEmail("vet@test.com")).thenReturn(Optional.of(usuario));
+        AtualizarPrestadorDto dto = perfilComLocalizacao();
+        dto.setServicos("Consulta, Banho e Tosa");
+        dto.setAtendeServicosJuntos(true);
+        dto.setHorariosPorServico(List.of(new HorarioServico("banho e tosa", DayOfWeek.TUESDAY, LocalTime.of(9, 0), LocalTime.of(12, 0))));
+
+        PrestadorResponseDTO resposta = service.atualizarPerfil(dto, "vet@test.com");
+
+        assertThat(prestador.isAtendeServicosJuntos()).isTrue();
+        assertThat(resposta.getAtendeServicosJuntos()).isTrue();
+        assertThat(resposta.getHorariosPorServico()).extracting(HorarioServico::getServico).containsExactly("Banho e Tosa");
+        verify(prestadorRepository).save(prestador);
+    }
+
+    @Test
+    void atualizarPerfil_servicoTiradoDaListaLevaJuntoOHorarioDele() {
+        prestador.setServicos("Consulta, Banho e Tosa");
+        prestador.getHorariosPorServico().add(new HorarioServico("Banho e Tosa", DayOfWeek.TUESDAY, LocalTime.of(9, 0), LocalTime.of(12, 0)));
+        prestador.getHorariosPorServico().add(new HorarioServico("Consulta", DayOfWeek.MONDAY, LocalTime.of(8, 0), LocalTime.of(12, 0)));
+        when(userRepository.findByEmail("vet@test.com")).thenReturn(Optional.of(usuario));
+        AtualizarPrestadorDto dto = perfilComLocalizacao();
+        dto.setServicos("Consulta");
+
+        service.atualizarPerfil(dto, "vet@test.com");
+
+        assertThat(prestador.getHorariosPorServico()).extracting(HorarioServico::getServico).containsExactly("Consulta");
+    }
+
+    @Test
+    void atualizarPerfil_horarioDeServicoQueNaoExiste_lancaBadRequest() {
+        when(userRepository.findByEmail("vet@test.com")).thenReturn(Optional.of(usuario));
+        AtualizarPrestadorDto dto = perfilComLocalizacao();
+        dto.setServicos("Consulta");
+        dto.setHorariosPorServico(List.of(new HorarioServico("Tosa", DayOfWeek.TUESDAY, LocalTime.of(9, 0), LocalTime.of(12, 0))));
+
+        assertThatThrownBy(() -> service.atualizarPerfil(dto, "vet@test.com"))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("Tosa");
     }
 }

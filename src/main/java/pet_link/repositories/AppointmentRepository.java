@@ -141,4 +141,52 @@ public interface AppointmentRepository extends JpaRepository<AppointmentModel, L
                                           @Param("status") Collection<AppointmentStatus> status,
                                           @Param("inicio") LocalDateTime inicio,
                                           @Param("fim") LocalDateTime fim);
+
+    /*
+     * As três abaixo são as mesmas consultas para o profissional que atende serviços diferentes no mesmo horário: só
+     * contam os agendamentos do mesmo serviço (sem diferenciar maiúsculas) e os sem serviço, que ocupam o horário todo.
+     */
+
+    @Query("""
+            select count(a) > 0 from AppointmentModel a
+            where a.prestador.id = :prestadorId
+              and a.status in :status
+              and ((a.dataHora > :inicio and a.dataHora < :fim)
+                   or (a.dataHoraProposta > :inicio and a.dataHoraProposta < :fim))
+              and a.id <> :ignorarId
+              and (a.servico is null or trim(a.servico) = '' or lower(trim(a.servico)) = lower(:servico))
+            """)
+    boolean existeConflitoDoServico(@Param("prestadorId") Long prestadorId,
+                                    @Param("status") Collection<AppointmentStatus> status,
+                                    @Param("inicio") LocalDateTime inicio,
+                                    @Param("fim") LocalDateTime fim,
+                                    @Param("servico") String servico,
+                                    @Param("ignorarId") Long ignorarId);
+
+    @Query("""
+            select a.dataHora from AppointmentModel a
+            where a.prestador.id = :prestadorId
+              and a.status in :status
+              and a.dataHora >= :inicio and a.dataHora < :fim
+              and (a.servico is null or trim(a.servico) = '' or lower(trim(a.servico)) = lower(:servico))
+            order by a.dataHora
+            """)
+    List<LocalDateTime> horariosOcupadosDoServico(@Param("prestadorId") Long prestadorId,
+                                                  @Param("status") Collection<AppointmentStatus> status,
+                                                  @Param("inicio") LocalDateTime inicio,
+                                                  @Param("fim") LocalDateTime fim,
+                                                  @Param("servico") String servico);
+
+    @Query("""
+            select a.dataHoraProposta from AppointmentModel a
+            where a.prestador.id = :prestadorId
+              and a.status in :status
+              and a.dataHoraProposta >= :inicio and a.dataHoraProposta < :fim
+              and (a.servico is null or trim(a.servico) = '' or lower(trim(a.servico)) = lower(:servico))
+            """)
+    List<LocalDateTime> horariosPropostosDoServico(@Param("prestadorId") Long prestadorId,
+                                                   @Param("status") Collection<AppointmentStatus> status,
+                                                   @Param("inicio") LocalDateTime inicio,
+                                                   @Param("fim") LocalDateTime fim,
+                                                   @Param("servico") String servico);
 }

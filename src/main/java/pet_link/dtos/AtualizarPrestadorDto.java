@@ -2,6 +2,7 @@ package pet_link.dtos;
 
 import jakarta.validation.Valid;
 import pet_link.models.HorarioDia;
+import pet_link.models.HorarioServico;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -19,6 +20,11 @@ public class AtualizarPrestadorDto {
     /** Semana de atendimento; quando enviada, substitui a anterior e gera o texto do horário. */
     @Valid
     private List<HorarioDia> horarios;
+    /** Horário próprio de cada serviço; quando enviado, substitui o anterior. O serviço que não aparece segue a semana. */
+    @Valid
+    private List<HorarioServico> horariosPorServico;
+    /** Aceita serviços diferentes no mesmo horário (o mesmo serviço, nunca). */
+    private Boolean atendeServicosJuntos;
     private List<LocalDate> diasBloqueados;
     private Double latitude;
     private Double longitude;

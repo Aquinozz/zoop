@@ -3,6 +3,7 @@ package pet_link.utils;
 import org.junit.jupiter.api.Test;
 import pet_link.exceptions.BadRequestException;
 import pet_link.models.HorarioDia;
+import pet_link.models.HorarioServico;
 import pet_link.models.PrestadorModel;
 
 import java.time.DayOfWeek;
@@ -108,5 +109,52 @@ class DisponibilidadeTest {
         PrestadorModel prestador = prestador(List.of());
 
         assertThatCode(() -> Disponibilidade.exigirAtendimento(prestador, LocalDateTime.of(2026, 10, 18, 6, 0), 30)).doesNotThrowAnyException();
+    }
+
+    private static PrestadorModel comBanhoETosaSoNaTercaDeManha() {
+        PrestadorModel prestador = prestador(semanaComSabadoCurto());
+        prestador.setServicos("Consulta, Banho e Tosa");
+        prestador.getHorariosPorServico().add(new HorarioServico("Banho e Tosa", DayOfWeek.TUESDAY, LocalTime.of(9, 0), LocalTime.of(12, 0)));
+        return prestador;
+    }
+
+    @Test
+    void exigirAtendimento_servicoComHorarioProprio_usaOHorarioDele() {
+        PrestadorModel prestador = comBanhoETosaSoNaTercaDeManha();
+        LocalDate terca = SEGUNDA.plusDays(1);
+
+        assertThatCode(() -> Disponibilidade.exigirAtendimento(prestador, terca.atTime(9, 0), 30, "banho e tosa")).doesNotThrowAnyException();
+        // Fora do horário do serviço, mesmo dentro da semana de atendimento.
+        assertThatThrownBy(() -> Disponibilidade.exigirAtendimento(prestador, terca.atTime(14, 0), 30, "Banho e Tosa"))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("serviço");
+        assertThatThrownBy(() -> Disponibilidade.exigirAtendimento(prestador, SEGUNDA.atTime(10, 0), 30, "Banho e Tosa"))
+                .isInstanceOf(BadRequestException.class);
+        // O serviço sem horário próprio (e o agendamento sem serviço) seguem a semana.
+        assertThatCode(() -> Disponibilidade.exigirAtendimento(prestador, terca.atTime(14, 0), 30, "Consulta")).doesNotThrowAnyException();
+        assertThatCode(() -> Disponibilidade.exigirAtendimento(prestador, terca.atTime(14, 0), 30, null)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void validarPorServico_guardaONomeDaListaERecusaServicoQueNaoExiste() {
+        List<String> servicos = List.of("Consulta", "Banho e Tosa");
+
+        assertThat(Disponibilidade.validarPorServico(List.of(new HorarioServico(" banho e tosa", DayOfWeek.TUESDAY, LocalTime.of(9, 0), LocalTime.of(12, 0))), servicos))
+                .extracting(HorarioServico::getServico).containsExactly("Banho e Tosa");
+        assertThatThrownBy(() -> Disponibilidade.validarPorServico(List.of(new HorarioServico("Cirurgia", DayOfWeek.TUESDAY, LocalTime.of(9, 0), LocalTime.of(12, 0))), servicos))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("Cirurgia");
+        // As regras da semana valem para cada serviço, e o erro diz de qual.
+        assertThatThrownBy(() -> Disponibilidade.validarPorServico(List.of(
+                new HorarioServico("Banho e Tosa", DayOfWeek.TUESDAY, LocalTime.of(9, 0), LocalTime.of(12, 0)),
+                new HorarioServico("Banho e Tosa", DayOfWeek.TUESDAY, LocalTime.of(11, 0), LocalTime.of(13, 0))), servicos))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("Banho e Tosa").hasMessageContaining("sobrepor");
+    }
+
+    @Test
+    void servicoOferecido_ignoraMaiusculasEEspacos() {
+        PrestadorModel prestador = comBanhoETosaSoNaTercaDeManha();
+
+        assertThat(Disponibilidade.servicoOferecido(prestador, " BANHO E TOSA ")).contains("Banho e Tosa");
+        assertThat(Disponibilidade.servicoOferecido(prestador, "Cirurgia")).isEmpty();
+        assertThat(Disponibilidade.servicos(prestador)).containsExactly("Consulta", "Banho e Tosa");
     }
 }

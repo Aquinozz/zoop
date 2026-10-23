@@ -49,19 +49,38 @@ public class AppointmentService {
     private static final List<AppointmentStatus> STATUS_QUE_OCUPAM_HORARIO =
             List.of(AppointmentStatus.AGENDADO, AppointmentStatus.CONFIRMADO);
 
-    private void validarHorarioLivre(Long prestadorId, LocalDateTime dataHora, Long ignorarId) {
+    private void validarHorarioLivre(Users prestador, LocalDateTime dataHora, String servico, Long ignorarId) {
         // Sem a trava, duas requisições simultâneas passariam pela checagem antes de qualquer uma salvar.
-        userRepository.travarPorId(prestadorId);
+        userRepository.travarPorId(prestador.getId());
 
-        boolean ocupado = repository.existeConflito(
-                prestadorId,
-                STATUS_QUE_OCUPAM_HORARIO,
-                dataHora.minusMinutes(DURACAO_ATENDIMENTO_MINUTOS),
-                dataHora.plusMinutes(DURACAO_ATENDIMENTO_MINUTOS),
-                ignorarId);
+        LocalDateTime inicio = dataHora.minusMinutes(DURACAO_ATENDIMENTO_MINUTOS);
+        LocalDateTime fim = dataHora.plusMinutes(DURACAO_ATENDIMENTO_MINUTOS);
+        boolean ocupado = porServico(prestador.getPrestador(), servico)
+                ? repository.existeConflitoDoServico(prestador.getId(), STATUS_QUE_OCUPAM_HORARIO, inicio, fim, servico.trim(), ignorarId)
+                : repository.existeConflito(prestador.getId(), STATUS_QUE_OCUPAM_HORARIO, inicio, fim, ignorarId);
         if (ocupado) {
             throw new BadRequestException("Este horário já está ocupado para o profissional. Escolha outro horário.");
         }
+    }
+
+    /**
+     * O horário fica ocupado só para o mesmo serviço quando o profissional atende serviços diferentes juntos (uma
+     * consulta e um banho e tosa às 10h). Sem serviço escolhido, ou com a opção desligada, um atendimento ocupa o
+     * horário inteiro.
+     */
+    private static boolean porServico(PrestadorModel perfil, String servico) {
+        return perfil != null && perfil.isAtendeServicosJuntos() && servico != null && !servico.isBlank();
+    }
+
+    /**
+     * Serviço na grafia do profissional ("consulta " vira "Consulta"), para o mesmo serviço não escapar da regra
+     * de horário. Sem serviço escolhido fica nulo; profissional sem lista de serviços aceita o texto como veio.
+     */
+    private static String servicoDoAgendamento(PrestadorModel perfil, String servico) {
+        if (servico == null || servico.isBlank()) return null;
+        if (Disponibilidade.servicos(perfil).isEmpty()) return servico.trim();
+        return Disponibilidade.servicoOferecido(perfil, servico)
+                .orElseThrow(() -> new BadRequestException("Escolha um dos serviços oferecidos pelo profissional."));
     }
 
     /**
@@ -69,11 +88,21 @@ public class AppointmentService {
      * Não expõe dados de quem agendou.
      */
     public List<String> horariosOcupados(Long prestadorId, LocalDate dia) {
+        return horariosOcupados(prestadorId, dia, null);
+    }
+
+    /** Igual, para um serviço: se o profissional atende serviços diferentes juntos, só contam os do mesmo serviço. */
+    public List<String> horariosOcupados(Long prestadorId, LocalDate dia, String servico) {
         LocalDateTime inicio = dia.atStartOfDay();
         LocalDateTime fim = dia.plusDays(1).atStartOfDay();
-        return Stream.concat(
+        Stream<LocalDateTime> ocupados = filtraPorServico(prestadorId, servico)
+                ? Stream.concat(
+                        repository.horariosOcupadosDoServico(prestadorId, STATUS_QUE_OCUPAM_HORARIO, inicio, fim, servico.trim()).stream(),
+                        repository.horariosPropostosDoServico(prestadorId, STATUS_QUE_OCUPAM_HORARIO, inicio, fim, servico.trim()).stream())
+                : Stream.concat(
                         repository.horariosOcupados(prestadorId, STATUS_QUE_OCUPAM_HORARIO, inicio, fim).stream(),
-                        repository.horariosPropostos(prestadorId, STATUS_QUE_OCUPAM_HORARIO, inicio, fim).stream())
+                        repository.horariosPropostos(prestadorId, STATUS_QUE_OCUPAM_HORARIO, inicio, fim).stream());
+        return ocupados
                 .sorted()
                 .map(dataHora -> dataHora.toLocalTime().format(DateTimeFormatter.ofPattern("HH:mm")))
                 .toList();
@@ -84,10 +113,26 @@ public class AppointmentService {
      * ocupados (aguardando confirmação ou propostos) aparecem cinza. Não expõe dados de quem agendou.
      */
     public List<String> horariosConfirmados(Long prestadorId, LocalDate dia) {
-        return repository.horariosOcupados(prestadorId, List.of(AppointmentStatus.CONFIRMADO), dia.atStartOfDay(), dia.plusDays(1).atStartOfDay())
-                .stream()
+        return horariosConfirmados(prestadorId, dia, null);
+    }
+
+    /** Igual, para um serviço (mesma regra de horariosOcupados). */
+    public List<String> horariosConfirmados(Long prestadorId, LocalDate dia, String servico) {
+        List<AppointmentStatus> confirmado = List.of(AppointmentStatus.CONFIRMADO);
+        LocalDateTime inicio = dia.atStartOfDay();
+        LocalDateTime fim = dia.plusDays(1).atStartOfDay();
+        List<LocalDateTime> confirmados = filtraPorServico(prestadorId, servico)
+                ? repository.horariosOcupadosDoServico(prestadorId, confirmado, inicio, fim, servico.trim())
+                : repository.horariosOcupados(prestadorId, confirmado, inicio, fim);
+        return confirmados.stream()
                 .map(dataHora -> dataHora.toLocalTime().format(DateTimeFormatter.ofPattern("HH:mm")))
                 .toList();
+    }
+
+    /** Só busca o profissional quando veio um serviço (a tela sem serviço escolhido não precisa). */
+    private boolean filtraPorServico(Long prestadorId, String servico) {
+        if (servico == null || servico.isBlank()) return false;
+        return userRepository.findById(prestadorId).map(user -> porServico(user.getPrestador(), servico)).orElse(false);
     }
 
     private Users usuarioAtual(String email) {
@@ -130,8 +175,9 @@ public class AppointmentService {
         if (!prestador.getPrestador().recebeAtendimentos()) {
             throw new BadRequestException("Este profissional não está recebendo agendamentos no momento.");
         }
-        Disponibilidade.exigirAtendimento(prestador.getPrestador(), dto.getDataHora(), DURACAO_ATENDIMENTO_MINUTOS);
-        validarHorarioLivre(prestador.getId(), dto.getDataHora(), SEM_AGENDAMENTO);
+        String servico = servicoDoAgendamento(prestador.getPrestador(), dto.getServico());
+        Disponibilidade.exigirAtendimento(prestador.getPrestador(), dto.getDataHora(), DURACAO_ATENDIMENTO_MINUTOS, servico);
+        validarHorarioLivre(prestador, dto.getDataHora(), servico, SEM_AGENDAMENTO);
 
         boolean domiciliar = Boolean.TRUE.equals(dto.getAtendimentoDomiciliar());
         String endereco = dto.getEnderecoAtendimento();
@@ -145,7 +191,7 @@ public class AppointmentService {
         appointment.setPrestador(prestador);
         appointment.setDataHora(dto.getDataHora());
         appointment.setStatus(AppointmentStatus.AGENDADO);
-        appointment.setServico(dto.getServico());
+        appointment.setServico(servico);
         appointment.setAtendimentoDomiciliar(domiciliar);
         appointment.setEnderecoAtendimento(endereco);
         if (domiciliar) {
@@ -243,9 +289,9 @@ public class AppointmentService {
         // O profissional não muda na remarcação: um prestadorId no corpo é ignorado.
         if (dto.getDataHora() != null && appointment.getPrestador() != null) {
             if (appointment.getPrestador().getPrestador() != null) {
-                Disponibilidade.exigirAtendimento(appointment.getPrestador().getPrestador(), appointment.getDataHora(), DURACAO_ATENDIMENTO_MINUTOS);
+                Disponibilidade.exigirAtendimento(appointment.getPrestador().getPrestador(), appointment.getDataHora(), DURACAO_ATENDIMENTO_MINUTOS, appointment.getServico());
             }
-            validarHorarioLivre(appointment.getPrestador().getId(), appointment.getDataHora(), appointment.getId());
+            validarHorarioLivre(appointment.getPrestador(), appointment.getDataHora(), appointment.getServico(), appointment.getId());
         }
 
         if (dto.getAtendimentoDomiciliar() != null) {
@@ -327,9 +373,9 @@ public class AppointmentService {
             throw new BadRequestException("Escolha um horário diferente do atual.");
         }
         if (appointment.getPrestador().getPrestador() != null) {
-            Disponibilidade.exigirAtendimento(appointment.getPrestador().getPrestador(), novoHorario, DURACAO_ATENDIMENTO_MINUTOS);
+            Disponibilidade.exigirAtendimento(appointment.getPrestador().getPrestador(), novoHorario, DURACAO_ATENDIMENTO_MINUTOS, appointment.getServico());
         }
-        validarHorarioLivre(appointment.getPrestador().getId(), novoHorario, appointment.getId());
+        validarHorarioLivre(appointment.getPrestador(), novoHorario, appointment.getServico(), appointment.getId());
 
         String motivo = dto.getMotivo() == null || dto.getMotivo().isBlank() ? null : dto.getMotivo().trim();
         appointment.setDataHoraProposta(novoHorario);
@@ -361,9 +407,9 @@ public class AppointmentService {
         }
         // Entre a proposta e o aceite o profissional pode ter mudado a agenda ou bloqueado a data.
         if (appointment.getPrestador().getPrestador() != null) {
-            Disponibilidade.exigirAtendimento(appointment.getPrestador().getPrestador(), proposta, DURACAO_ATENDIMENTO_MINUTOS);
+            Disponibilidade.exigirAtendimento(appointment.getPrestador().getPrestador(), proposta, DURACAO_ATENDIMENTO_MINUTOS, appointment.getServico());
         }
-        validarHorarioLivre(appointment.getPrestador().getId(), proposta, appointment.getId());
+        validarHorarioLivre(appointment.getPrestador(), proposta, appointment.getServico(), appointment.getId());
 
         appointment.setDataHora(proposta);
         appointment.setStatus(AppointmentStatus.CONFIRMADO);

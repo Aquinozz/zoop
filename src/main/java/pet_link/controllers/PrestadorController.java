@@ -129,13 +129,16 @@ public class PrestadorController {
 
     @GetMapping("/{id}/horarios-ocupados")
     @Operation(summary = "Horários já ocupados do prestador em um dia",
-            description = "Retorna os horários (HH:mm) com agendamento ativo, sem dados de quem agendou.")
+            description = "Retorna os horários (HH:mm) com agendamento ativo, sem dados de quem agendou. Com o serviço, "
+                    + "num prestador que atende serviços diferentes no mesmo horário, só contam os do mesmo serviço.")
     public ResponseEntity<List<String>> horariosOcupados(
             @Parameter(description = "ID do prestador", example = "1")
             @PathVariable Long id,
             @Parameter(description = "Dia no formato ISO", example = "2026-10-12")
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate data) {
-        return ResponseEntity.ok(appointmentService.horariosOcupados(id, data));
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate data,
+            @Parameter(description = "Serviço escolhido (opcional)", example = "Banho e Tosa")
+            @RequestParam(required = false) String servico) {
+        return ResponseEntity.ok(appointmentService.horariosOcupados(id, data, servico));
     }
 
     @GetMapping("/{id}/horarios-confirmados")
@@ -146,8 +149,10 @@ public class PrestadorController {
             @Parameter(description = "ID do prestador", example = "1")
             @PathVariable Long id,
             @Parameter(description = "Dia no formato ISO", example = "2026-10-12")
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate data) {
-        return ResponseEntity.ok(appointmentService.horariosConfirmados(id, data));
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate data,
+            @Parameter(description = "Serviço escolhido (opcional)", example = "Banho e Tosa")
+            @RequestParam(required = false) String servico) {
+        return ResponseEntity.ok(appointmentService.horariosConfirmados(id, data, servico));
     }
 
     @PatchMapping("/meu-perfil")

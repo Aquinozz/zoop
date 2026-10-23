@@ -153,7 +153,7 @@ O esquema do banco vem das migrações do Flyway em `src/main/resources/db/migra
 
 Regras ao mexer no banco:
 
-- **Mudou uma entidade, crie uma migração.** Campo, tabela, coluna ou tipo novo pede o próximo arquivo `V<n>__descricao.sql` (a última é a `V4__avaliacao_unica_por_atendimento.sql`, então a próxima é a `V5`). Sem ela, a aplicação não sobe em produção, porque o `validate` recusa o esquema, e o CI falha antes.
+- **Mudou uma entidade, crie uma migração.** Campo, tabela, coluna ou tipo novo pede o próximo arquivo `V<n>__descricao.sql` (a última é a `V6__horarios_por_servico.sql`, então a próxima é a `V7`). Sem ela, a aplicação não sobe em produção, porque o `validate` recusa o esquema, e o CI falha antes.
 - **Nunca edite uma migração que já foi para a `main`.** O Flyway guarda o checksum de cada uma e recusa subir se uma já aplicada mudar. Para corrigir, crie outra migração.
 - **Índices só na migração.** O `validate` não confere índices, então um `@Index` na entidade sem a migração correspondente não chega ao banco.
 - **Pense nos dados que já existem.** Coluna `not null` nova precisa de `default` (ou de um `update` antes); restrição única nova falha se já houver linhas repetidas.
@@ -218,8 +218,9 @@ Os caminhos abaixo são os do backend; pelo Nginx ou pelo Vite eles ficam sob `/
 | GET | `/prestadores/locais` | Bairros e cidades com profissionais | Público |
 | GET | `/prestadores/{id}` | Perfil do profissional | Público |
 | GET | `/prestadores/{id}/avaliacoes` | Avaliações do profissional (paginadas) | Público |
-| GET | `/prestadores/{id}/horarios-ocupados` | Horários ocupados em um dia | Público |
-| PATCH | `/prestadores/meu-perfil` | Atualiza o próprio perfil, a semana de atendimento (`horarios`) e as datas bloqueadas (`diasBloqueados`) | Profissional |
+| GET | `/prestadores/{id}/horarios-ocupados` | Horários ocupados em um dia (`servico` opcional: no prestador que atende serviços diferentes juntos, só os do mesmo serviço) | Público |
+| GET | `/prestadores/{id}/horarios-confirmados` | Horários já confirmados em um dia (mesmo `servico` opcional) | Público |
+| PATCH | `/prestadores/meu-perfil` | Atualiza o próprio perfil, a semana de atendimento (`horarios`), o horário próprio de cada serviço (`horariosPorServico`), se atende serviços diferentes no mesmo horário (`atendeServicosJuntos`) e as datas bloqueadas (`diasBloqueados`) | Profissional |
 | POST | `/prestadores/upload-foto`, `/upload-banner` | Foto e banner do profissional | Profissional |
 | POST | `/prestadores` | Cadastra um profissional com e-mail e senha de acesso | Admin |
 | GET | `/admin/resumo` | Números gerais da plataforma | Admin |

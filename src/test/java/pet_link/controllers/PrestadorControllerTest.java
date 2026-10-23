@@ -140,7 +140,7 @@ class PrestadorControllerTest {
 
     @Test
     void horariosOcupados_ehPublicoERetornaLista() throws Exception {
-        when(appointmentService.horariosOcupados(1L, java.time.LocalDate.of(2026, 10, 12))).thenReturn(java.util.List.of("09:00", "14:30"));
+        when(appointmentService.horariosOcupados(1L, java.time.LocalDate.of(2026, 10, 12), null)).thenReturn(java.util.List.of("09:00", "14:30"));
 
         mockMvc.perform(get("/prestadores/1/horarios-ocupados").param("data", "2026-10-12"))
                 .andExpect(status().isOk())
@@ -150,11 +150,20 @@ class PrestadorControllerTest {
 
     @Test
     void horariosConfirmados_ehPublicoERetornaLista() throws Exception {
-        when(appointmentService.horariosConfirmados(1L, java.time.LocalDate.of(2026, 10, 12))).thenReturn(java.util.List.of("10:00"));
+        when(appointmentService.horariosConfirmados(1L, java.time.LocalDate.of(2026, 10, 12), null)).thenReturn(java.util.List.of("10:00"));
 
         mockMvc.perform(get("/prestadores/1/horarios-confirmados").param("data", "2026-10-12"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0]").value("10:00"))
                 .andExpect(jsonPath("$.length()").value(1));
+    }
+
+    @Test
+    void horariosOcupados_repassaOServicoEscolhido() throws Exception {
+        when(appointmentService.horariosOcupados(1L, java.time.LocalDate.of(2026, 10, 12), "Banho e Tosa")).thenReturn(java.util.List.of("10:00"));
+
+        mockMvc.perform(get("/prestadores/1/horarios-ocupados").param("data", "2026-10-12").param("servico", "Banho e Tosa"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0]").value("10:00"));
     }
 }

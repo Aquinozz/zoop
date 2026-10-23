@@ -19,6 +19,7 @@ import pet_link.enums.UserRole;
 import pet_link.exceptions.BadRequestException;
 import pet_link.exceptions.ResourceNotFoundException;
 import pet_link.models.HorarioDia;
+import pet_link.models.HorarioServico;
 import pet_link.models.PrestadorModel;
 import pet_link.models.RolesEntity;
 import pet_link.models.Users;
@@ -200,6 +201,16 @@ public class PrestadorService {
             prestador.getHorarios().addAll(semana);
             // Lista vazia volta ao estado "agenda não configurada" e preserva o texto que já existia.
             if (!semana.isEmpty()) prestador.setHorarioFuncionamento(Disponibilidade.texto(semana));
+        }
+        if (dto.getAtendeServicosJuntos() != null) prestador.setAtendeServicosJuntos(dto.getAtendeServicosJuntos());
+        if (dto.getHorariosPorServico() != null) {
+            List<HorarioServico> porServico = Disponibilidade.validarPorServico(dto.getHorariosPorServico(), Disponibilidade.servicos(prestador));
+            prestador.getHorariosPorServico().clear();
+            prestador.getHorariosPorServico().addAll(porServico);
+        } else if (dto.getServicos() != null) {
+            // Serviço tirado da lista leva junto o horário próprio dele.
+            List<String> servicos = Disponibilidade.servicos(prestador);
+            prestador.getHorariosPorServico().removeIf(horario -> servicos.stream().noneMatch(servico -> servico.equalsIgnoreCase(horario.getServico())));
         }
         if (dto.getDiasBloqueados() != null) {
             Set<LocalDate> bloqueios = Disponibilidade.validarBloqueios(dto.getDiasBloqueados());
