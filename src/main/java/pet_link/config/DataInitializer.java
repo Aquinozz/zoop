@@ -25,10 +25,12 @@ import pet_link.repositories.UserRepository;
 import pet_link.utils.Disponibilidade;
 
 import java.time.DayOfWeek;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Consumer;
 
 import static java.time.DayOfWeek.FRIDAY;
@@ -61,6 +63,20 @@ public class DataInitializer implements CommandLineRunner {
             prestador.getHorarios().add(new HorarioDia(DayOfWeek.of(dia), LocalTime.of(abre, 0), LocalTime.of(fecha, 0)));
         }
         prestador.setHorarioFuncionamento(Disponibilidade.texto(prestador.getHorarios()));
+    }
+
+    /**
+     * Primeira hora cheia do dia, das 10h às 17h, sem outro atendimento a menos de 30 minutos (a mesma distância que o
+     * agendamento exige entre dois atendimentos). Vazio se o dia estiver cheio.
+     */
+    private static Optional<LocalDateTime> primeiroHorarioLivre(LocalDateTime inicioDoDia, List<LocalDateTime> ocupados) {
+        for (int hora = 10; hora <= 17; hora++) {
+            LocalDateTime horario = inicioDoDia.withHour(hora);
+            if (ocupados.stream().noneMatch(outro -> Math.abs(Duration.between(outro, horario).toMinutes()) < 30)) {
+                return Optional.of(horario);
+            }
+        }
+        return Optional.empty();
     }
 
     /** Profissional de demonstração; a agenda é uma função porque alguns têm a semana estruturada e outros só um texto. */
@@ -200,21 +216,28 @@ public class DataInitializer implements CommandLineRunner {
         // Atendimento de demonstração que já aconteceu e está confirmado, para mostrar o fluxo de finalizar e avaliar:
         // só dá para finalizar a partir do horário marcado, e um agendamento novo é sempre no futuro.
         // Recriado a cada inicialização enquanto não houver outro assim (o anterior foi finalizado ou cancelado).
+        // Fica no primeiro horário livre de ontem: sempre às 10h, o novo caía em cima do anterior a cada reinício e a
+        // clínica ficava com vários atendimentos no mesmo horário. Com o dia cheio, não cria.
         Users tutorDemo = userRepository.findByEmail("bianca@email.com").orElse(null);
         Users clinicaDemo = userRepository.findByEmail("clinica@petfeliz.com").orElse(null);
         if (tutorDemo != null && clinicaDemo != null && !appointmentRepository.existsByTutor_IdAndPrestador_IdAndStatusAndDataHoraBefore(
                 tutorDemo.getId(), clinicaDemo.getId(), AppointmentStatus.CONFIRMADO, LocalDateTime.now())) {
-            petRepository.findByTutor_Id(tutorDemo.getId()).stream().findFirst().ifPresent(pet -> {
-                AppointmentModel passado = new AppointmentModel();
-                passado.setTutor(tutorDemo);
-                passado.setPrestador(clinicaDemo);
-                passado.setPet(pet);
-                passado.setServico("Consulta");
-                passado.setDataHora(LocalDate.now().minusDays(1).atTime(10, 0));
-                passado.setStatus(AppointmentStatus.CONFIRMADO);
-                passado.setAtendimentoDomiciliar(false);
-                appointmentRepository.save(passado);
-            });
+            LocalDateTime inicioDeOntem = LocalDate.now().minusDays(1).atStartOfDay();
+            List<LocalDateTime> ocupados = appointmentRepository
+                    .findByPrestador_IdAndDataHoraGreaterThanEqualAndDataHoraLessThan(clinicaDemo.getId(), inicioDeOntem, inicioDeOntem.plusDays(1))
+                    .stream().map(AppointmentModel::getDataHora).toList();
+            primeiroHorarioLivre(inicioDeOntem, ocupados).ifPresent(horario ->
+                    petRepository.findByTutor_Id(tutorDemo.getId()).stream().findFirst().ifPresent(pet -> {
+                        AppointmentModel passado = new AppointmentModel();
+                        passado.setTutor(tutorDemo);
+                        passado.setPrestador(clinicaDemo);
+                        passado.setPet(pet);
+                        passado.setServico("Consulta");
+                        passado.setDataHora(horario);
+                        passado.setStatus(AppointmentStatus.CONFIRMADO);
+                        passado.setAtendimentoDomiciliar(false);
+                        appointmentRepository.save(passado);
+                    }));
         }
 
         // Atendimento confirmado para hoje, para o resumo "Hoje" do painel do profissional não abrir zerado.

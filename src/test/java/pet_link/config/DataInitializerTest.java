@@ -8,12 +8,14 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import pet_link.models.AppointmentModel;
 import pet_link.models.Users;
 import pet_link.enums.AppointmentStatus;
 import pet_link.repositories.AppointmentRepository;
 import pet_link.repositories.UserRepository;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -82,6 +84,30 @@ class DataInitializerTest {
                 .toList();
         assertThat(passados).hasSize(1);
         assertThat(passados.get(0).getPrestador().getEmail()).isEqualTo("clinica@petfeliz.com");
+    }
+
+    @Test
+    void run_atendimentoPassadoRecriado_nuncaNoMesmoHorarioDoAnterior() throws Exception {
+        // O bug: o de ontem é finalizado (pelo profissional ou pelo teste ponta a ponta), o sistema reinicia e o novo
+        // nascia de novo às 10h. Três vezes seguidas deixavam quatro atendimentos às 10h no mesmo dia.
+        // Finaliza tudo o que já passou (à noite, o de hoje às 17h também), senão o de ontem não é recriado.
+        dataInitializer.run();
+        for (int reinicio = 0; reinicio < 3; reinicio++) {
+            appointmentRepository.findAll().stream()
+                    .filter(a -> a.getStatus() == AppointmentStatus.CONFIRMADO && a.getDataHora().isBefore(LocalDateTime.now()))
+                    .forEach(a -> {
+                        a.setStatus(AppointmentStatus.FINALIZADO);
+                        appointmentRepository.save(a);
+                    });
+            dataInitializer.run();
+        }
+
+        var deOntem = appointmentRepository.findAll().stream()
+                .filter(a -> a.getDataHora().toLocalDate().equals(LocalDate.now().minusDays(1)))
+                .map(AppointmentModel::getDataHora)
+                .toList();
+        assertThat(deOntem).hasSize(4).doesNotHaveDuplicates();
+        assertThat(deOntem).allMatch(horario -> horario.getMinute() == 0 && horario.getHour() >= 10 && horario.getHour() <= 17);
     }
 
     @Test
