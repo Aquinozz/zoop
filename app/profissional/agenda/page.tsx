@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarClock, CalendarDays, Check, CheckCheck, ChevronLeft, ChevronRight, Home, MapPin, MessageCircle, Stethoscope, X } from "lucide-react";
 
@@ -9,13 +9,28 @@ import { MapaLocal } from "@/components/zoop/map";
 import { EmptyState, ErrorState, LoadingState, Modal, PageIntro, PersonAvatar, PetAvatar, StatusPill } from "@/components/zoop/ui";
 import { isTaken, isoDay, slotsFor } from "@/lib/agenda";
 import { agendamentoService, chatService, prestadorService } from "@/lib/services";
-import { anos, errorMessage, formatDateTime, formatTime, initialsOf, parseBackendDate, sameDay, statusLabel, statusTone, toBackendDateTime, tomDoAgendamento } from "@/lib/format";
+import { anos, capitalize, errorMessage, formatDateTime, formatTime, initialsOf, parseBackendDate, sameDay, statusLabel, statusTone, toBackendDateTime, tomDoAgendamento } from "@/lib/format";
 import type { AgendamentoResponseDto, AppointmentStatus, PrestadorResponseDto } from "@/lib/types";
 
 const FIRST_HOUR = 7;
 const LAST_HOUR = 20;
 const hours = Array.from({ length: LAST_HOUR - FIRST_HOUR + 1 }, (_, index) => `${String(FIRST_HOUR + index).padStart(2, "0")}:00`);
 const dayNames = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"];
+
+/** "Hoje" abre o dia de hoje e "Mês" o mês inteiro; tocar de novo na opção ativa volta para a semana. */
+type Visao = "dia" | "semana" | "mes";
+const VISOES: { id: Visao; label: string }[] = [
+  { id: "dia", label: "Hoje" },
+  { id: "semana", label: "Semana" },
+  { id: "mes", label: "Mês" },
+];
+const TEXTOS: Record<Visao, { anterior: string; proximo: string; vazio: string; livre: string }> = {
+  dia: { anterior: "Dia anterior", proximo: "Próximo dia", vazio: "Nenhum atendimento neste dia.", livre: "Dia livre" },
+  semana: { anterior: "Semana anterior", proximo: "Próxima semana", vazio: "Nenhum atendimento nesta semana.", livre: "Semana livre" },
+  mes: { anterior: "Mês anterior", proximo: "Próximo mês", vazio: "Nenhum atendimento neste mês.", livre: "Mês livre" },
+};
+/** Ordem da legenda de cores (a mesma do andamento do atendimento). */
+const LEGENDA: AppointmentStatus[] = ["AGENDADO", "CONFIRMADO", "FINALIZADO", "CANCELADO"];
 
 /** No celular a agenda mostra um dia por vez (mesmo ponto de quebra do CSS). */
 const CELULAR = "(max-width: 700px)";
@@ -57,6 +72,18 @@ function mondayOf(date: Date) {
   return monday;
 }
 
+function addDays(date: Date, days: number) {
+  const next = new Date(date);
+  next.setDate(date.getDate() + days);
+  return next;
+}
+
+function startOfDay(date: Date) {
+  const day = new Date(date);
+  day.setHours(0, 0, 0, 0);
+  return day;
+}
+
 export default function ProfessionalAgenda() {
   const notice = useZoopNotice();
   const router = useRouter();
@@ -64,7 +91,11 @@ export default function ProfessionalAgenda() {
   const [error, setError] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [today] = useState(() => new Date());
-  const [weekStart, setWeekStart] = useState(() => mondayOf(new Date()));
+  const [visao, setVisao] = useState<Visao>("semana");
+  // Dia de referência: o dia aberto em "Hoje", qualquer dia da semana exibida ou do mês exibido.
+  const [referencia, setReferencia] = useState(() => startOfDay(new Date()));
+  const weekStart = useMemo(() => mondayOf(referencia), [referencia]);
+  const detalhesRef = useRef<HTMLElement>(null);
   const [showCancelled, setShowCancelled] = useState(false);
   const [mostrarVazios, setMostrarVazios] = useState(false);
   const [mobileDay, setMobileDay] = useState(() => (new Date().getDay() + 6) % 7);
@@ -78,44 +109,58 @@ export default function ProfessionalAgenda() {
     return () => window.clearInterval(timer);
   }, []);
   const antesDoHorario = (item: AgendamentoResponseDto) => parseBackendDate(item.dataHora).getTime() > agora;
+  // Finalizar só aparece no dia do atendimento, a partir do horário dele; fora disso ficam Cancelar e Propor outro horário.
+  const podeFinalizar = (item: AgendamentoResponseDto) => sameDay(parseBackendDate(item.dataHora), new Date(agora)) && !antesDoHorario(item);
+
+  // Período exibido: o dia, a semana (segunda a domingo) ou as semanas inteiras que cobrem o mês.
+  const periodo = useMemo(() => {
+    if (visao === "dia") return { de: referencia, ate: referencia };
+    if (visao === "mes") {
+      const primeiro = new Date(referencia.getFullYear(), referencia.getMonth(), 1);
+      const ultimo = new Date(referencia.getFullYear(), referencia.getMonth() + 1, 0);
+      return { de: mondayOf(primeiro), ate: addDays(mondayOf(ultimo), 6) };
+    }
+    return { de: weekStart, ate: addDays(weekStart, 6) };
+  }, [referencia, visao, weekStart]);
+  const de = isoDay(periodo.de);
+  const ate = isoDay(periodo.ate);
 
   const load = useCallback(() => {
-    // Só a semana exibida é pedida ao servidor.
-    const fim = new Date(weekStart);
-    fim.setDate(weekStart.getDate() + 6);
+    // Só o período exibido é pedido ao servidor.
     agendamentoService
-      .listar({ de: isoDay(weekStart), ate: isoDay(fim) })
+      .listar({ de, ate })
       .then((data) => { setAppointments(data); setError(false); })
       .catch(() => setError(true));
-  }, [weekStart]);
+  }, [de, ate]);
 
   useEffect(load, [load]);
 
-  const weekDays = useMemo(() => dayNames.map((name, index) => {
-    const date = new Date(weekStart);
-    date.setDate(weekStart.getDate() + index);
-    return { name, date };
-  }), [weekStart]);
+  const weekDays = useMemo(() => dayNames.map((name, index) => ({ name, date: addDays(weekStart, index) })), [weekStart]);
 
   const weekEnd = weekDays[6].date;
+  // Colunas da grade: os 7 dias da semana ou só o dia aberto em "Hoje".
+  const colunas = useMemo(
+    () => (visao === "dia" ? [{ name: dayNames[(referencia.getDay() + 6) % 7], date: referencia }] : weekDays),
+    [referencia, visao, weekDays],
+  );
 
-  const weekAppointments = useMemo(() => {
-    const end = new Date(weekEnd);
+  const doPeriodo = useMemo(() => {
+    const end = new Date(periodo.ate);
     end.setHours(23, 59, 59, 999);
     return (appointments ?? [])
       .filter((item) => {
         const date = parseBackendDate(item.dataHora);
-        return date >= weekStart && date <= end && (showCancelled || item.status !== "CANCELADO");
+        return date >= periodo.de && date <= end && (showCancelled || item.status !== "CANCELADO");
       })
       .sort((a, b) => parseBackendDate(a.dataHora).getTime() - parseBackendDate(b.dataHora).getTime() || a.id - b.id);
-  }, [appointments, showCancelled, weekEnd, weekStart]);
+  }, [appointments, periodo, showCancelled]);
 
-  const events = useMemo(() => weekAppointments.map((item) => {
+  const events = useMemo(() => doPeriodo.map((item) => {
     const date = parseBackendDate(item.dataHora);
-    const column = (date.getDay() + 6) % 7;
+    const column = visao === "dia" ? 0 : (date.getDay() + 6) % 7;
     const row = Math.max(0, Math.min(hours.length - 1, date.getHours() - FIRST_HOUR));
     return { item, column, row };
-  }), [weekAppointments]);
+  }), [doPeriodo, visao]);
 
   const slots = useMemo(() => {
     const groups = new Map<string, typeof events>();
@@ -126,38 +171,73 @@ export default function ProfessionalAgenda() {
     return [...groups.values()];
   }, [events]);
 
-  // Agenda compacta: a grade mostra só as horas com atendimento. No celular conta o dia aberto; no tablet e no
-  // computador, a semana, e no computador as horas crescem para ocupar o painel ao lado dos detalhes.
-  // "Mostrar horários vazios" volta para o dia inteiro (7h às 20h).
+  // Agenda compacta: a grade mostra só as horas com atendimento (no celular, as do dia aberto; no tablet e no
+  // computador, as da semana). "Mostrar horários vazios" volta para o dia inteiro (7h às 20h).
   const celular = useCelular();
   const eventosVisiveis = useMemo(
-    () => (celular ? events.filter((event) => event.column === mobileDay) : events),
-    [celular, events, mobileDay],
+    () => (celular && visao === "semana" ? events.filter((event) => event.column === mobileDay) : events),
+    [celular, events, mobileDay, visao],
   );
   const compacta = !mostrarVazios && eventosVisiveis.length > 0;
+  // Sem atendimento no que está na tela, a grade vazia dá lugar a um aviso (a não ser com "Mostrar horários vazios").
+  const semGrade = !mostrarVazios && !eventosVisiveis.length;
+  const avisoVazio = celular && visao === "semana" && events.length ? TEXTOS.dia.vazio : TEXTOS[visao].vazio;
   const linhas = useMemo(
     () => (compacta ? [...new Set(eventosVisiveis.map((event) => event.row))].sort((a, b) => a - b) : hours.map((_, linha) => linha)),
     [compacta, eventosVisiveis],
   );
   const atendimentosPorDia = useMemo(
-    () => weekDays.map((_, indice) => events.filter((event) => event.column === indice).length),
-    [events, weekDays],
+    () => colunas.map((_, indice) => events.filter((event) => event.column === indice).length),
+    [colunas, events],
   );
 
+  // Sem nada escolhido, os detalhes mostram o primeiro atendimento do que está na tela (no celular, do dia aberto).
   const selected = useMemo(
-    () => weekAppointments.find((item) => item.id === selectedId) ?? weekAppointments[0] ?? null,
-    [selectedId, weekAppointments],
+    () => doPeriodo.find((item) => item.id === selectedId) ?? eventosVisiveis[0]?.item ?? doPeriodo[0] ?? null,
+    [doPeriodo, eventosVisiveis, selectedId],
   );
 
-  function shiftWeek(delta: number) {
-    setWeekStart((current) => {
-      const next = new Date(current);
-      next.setDate(current.getDate() + delta * 7);
-      return next;
-    });
+  /** `diaDoCelular`: dia aberto na semana do celular (padrão: o próprio dia de referência). */
+  function irPara(novaVisao: Visao, dia: Date, diaDoCelular = (dia.getDay() + 6) % 7) {
+    setVisao(novaVisao);
+    setReferencia(startOfDay(dia));
+    if (novaVisao === "semana") setMobileDay(diaDoCelular);
     setSelectedId(null);
     setAppointments(null);
   }
+
+  // Ao sair do mês, volta para a semana de hoje se ele estiver no mês exibido; senão, para a primeira semana dele.
+  const diaDoMes = () => (referencia.getMonth() === today.getMonth() && referencia.getFullYear() === today.getFullYear() ? today : referencia);
+
+  function escolherVisao(nova: Visao) {
+    if (nova === "semana") irPara("semana", visao === "semana" ? today : visao === "mes" ? diaDoMes() : referencia);
+    else if (nova === visao) irPara("semana", visao === "mes" ? diaDoMes() : referencia);
+    else irPara(nova, nova === "dia" ? today : referencia);
+  }
+
+  function mover(delta: number) {
+    if (visao === "mes") irPara("mes", new Date(referencia.getFullYear(), referencia.getMonth() + delta, 1));
+    else if (visao === "dia") irPara("dia", addDays(referencia, delta));
+    // Trocando de semana no celular, continua no mesmo dia da semana que estava aberto.
+    else irPara("semana", addDays(referencia, delta * 7), mobileDay);
+  }
+
+  function selecionar(id: number) {
+    setSelectedId(id);
+    // Quando os detalhes ficam embaixo da agenda (notebook, tablet e celular), rola até eles se estiverem fora da tela.
+    const detalhes = detalhesRef.current;
+    if (detalhes && detalhes.getBoundingClientRect().top > window.innerHeight - 120) {
+      const semMovimento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      detalhes.scrollIntoView({ behavior: semMovimento ? "auto" : "smooth", block: "start" });
+    }
+  }
+
+  const diaPorExtenso = referencia.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" });
+  const rotulo = visao === "dia"
+    ? (sameDay(referencia, today) ? `Hoje, ${diaPorExtenso}` : capitalize(diaPorExtenso))
+    : visao === "mes"
+      ? capitalize(referencia.toLocaleDateString("pt-BR", { month: "long", year: "numeric" }))
+      : `${weekStart.toLocaleDateString("pt-BR")} — ${weekEnd.toLocaleDateString("pt-BR")}`;
 
   async function applyStatus() {
     if (!pending) return;
@@ -174,8 +254,6 @@ export default function ProfessionalAgenda() {
     }
   }
 
-  const isCurrentWeek = sameDay(weekStart, mondayOf(today));
-
   async function conversarCom(tutorId: number) {
     try {
       const conversa = await chatService.iniciarComTutor(tutorId);
@@ -189,25 +267,36 @@ export default function ProfessionalAgenda() {
     <div className="zoop-page zoop-stagger">
       <PageIntro
         title="Minha agenda"
-        description="Visualize a semana, confirme solicitações e finalize atendimentos."
+        description="Veja o dia, a semana ou o mês, confirme solicitações e finalize atendimentos."
       />
       <div className="zoop-agenda-toolbar zoop-reveal">
-        <button type="button" aria-label="Semana anterior" onClick={() => shiftWeek(-1)}><ChevronLeft /></button>
-        <strong>{weekStart.toLocaleDateString("pt-BR")} — {weekEnd.toLocaleDateString("pt-BR")}</strong>
-        <button type="button" aria-label="Próxima semana" onClick={() => shiftWeek(1)}><ChevronRight /></button>
-        <button className="zoop-secondary-button" type="button" onClick={() => { setWeekStart(mondayOf(new Date())); setSelectedId(null); setAppointments(null); }} disabled={isCurrentWeek}>Hoje</button>
+        <div
+          className="zoop-resumo-periodo__opcoes zoop-agenda-visoes"
+          role="group"
+          aria-label="Ver a agenda por"
+          style={{ "--indice": VISOES.findIndex((item) => item.id === visao), "--opcoes": VISOES.length } as CSSProperties}
+        >
+          {VISOES.map((item) => (
+            <button type="button" aria-pressed={visao === item.id} className={visao === item.id ? "is-active" : ""} onClick={() => escolherVisao(item.id)} key={item.id}>
+              {item.label}
+            </button>
+          ))}
+        </div>
+        <button type="button" aria-label={TEXTOS[visao].anterior} onClick={() => mover(-1)}><ChevronLeft /></button>
+        <strong>{rotulo}</strong>
+        <button type="button" aria-label={TEXTOS[visao].proximo} onClick={() => mover(1)}><ChevronRight /></button>
         <label className="zoop-agenda-toggle"><input type="checkbox" checked={showCancelled} onChange={(event) => setShowCancelled(event.target.checked)} /> Mostrar cancelados</label>
-        <label className="zoop-agenda-toggle"><input type="checkbox" checked={mostrarVazios} onChange={(event) => setMostrarVazios(event.target.checked)} /> Mostrar horários vazios</label>
+        {visao !== "mes" && <label className="zoop-agenda-toggle"><input type="checkbox" checked={mostrarVazios} onChange={(event) => setMostrarVazios(event.target.checked)} /> Mostrar horários vazios</label>}
       </div>
 
-      <div className="zoop-agenda-days zoop-reveal" role="tablist" aria-label="Dia da semana">
+      {visao === "semana" && <div className="zoop-agenda-days zoop-reveal" role="tablist" aria-label="Dia da semana">
         {weekDays.map(({ name, date }, index) => (
           <button
             type="button"
             role="tab"
             aria-selected={mobileDay === index}
             className={`${mobileDay === index ? "is-active" : ""} ${sameDay(date, today) ? "is-today" : ""}`.trim()}
-            onClick={() => setMobileDay(index)}
+            onClick={() => { setMobileDay(index); setSelectedId(null); }}
             key={name}
           >
             <span>{name.slice(0, 3)}</span>
@@ -215,19 +304,32 @@ export default function ProfessionalAgenda() {
             {events.some((event) => event.column === index) && <i aria-label="Tem atendimentos" />}
           </button>
         ))}
-      </div>
+      </div>}
 
       <div className="zoop-agenda-layout">
-        <section className={`zoop-panel zoop-week-calendar ${compacta ? "zoop-week-calendar--compacta" : ""} zoop-reveal`} data-day={mobileDay}>
+        <section className={`zoop-panel zoop-week-calendar zoop-week-calendar--${visao} zoop-reveal`} data-day={visao === "dia" ? 0 : mobileDay}>
           {error ? (
             <ErrorState message="Não foi possível carregar a agenda." onRetry={load} />
           ) : appointments === null ? (
             <LoadingState label="Carregando agenda..." />
+          ) : visao === "mes" ? (
+            <AgendaDoMes
+              inicio={periodo.de}
+              fim={periodo.ate}
+              mes={referencia.getMonth()}
+              hoje={today}
+              atendimentos={doPeriodo}
+              selecionado={selected?.id ?? null}
+              onDia={(dia) => irPara("dia", dia)}
+              onAtendimento={selecionar}
+            />
           ) : (
             <div className="zoop-week-calendar__scroll">
-              <div className="zoop-week-calendar__header">
+              {/* Cabeçalho com os dias só na semana (em "Hoje" a data já está na barra de cima). No celular, com o dia
+                  aberto vazio, ele também sai e fica só o aviso. */}
+              {visao === "semana" && !(celular && semGrade) && <div className="zoop-week-calendar__header">
                 <span />
-                {weekDays.map(({ name, date }, index) => (
+                {colunas.map(({ name, date }, index) => (
                   <div className={`${sameDay(date, today) ? "is-today" : ""} ${atendimentosPorDia[index] ? "tem-atendimento" : "sem-atendimento"}`.trim()} data-col={index} key={name}>
                     <strong>{name}</strong>
                     <small>{date.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}</small>
@@ -236,11 +338,11 @@ export default function ProfessionalAgenda() {
                     )}
                   </div>
                 ))}
-              </div>
-              <div className="zoop-week-calendar__body" style={{ "--linhas": linhas.length } as CSSProperties}>
+              </div>}
+              {semGrade ? <div className="zoop-agenda-empty">{avisoVazio}</div> : <div className="zoop-week-calendar__body" style={{ "--linhas": linhas.length } as CSSProperties}>
                 <div className="zoop-week-calendar__times">{linhas.map((linha) => <span key={linha}>{hours[linha]}</span>)}</div>
                 <div className="zoop-week-calendar__grid">
-                  {linhas.flatMap((linha) => weekDays.map(({ name }, index) => <span data-col={index} key={`${name}-${linha}`} />))}
+                  {linhas.flatMap((linha) => colunas.map(({ name }, index) => <span data-col={index} key={`${name}-${linha}`} />))}
                 </div>
                 {slots.map((group) => (
                   <div
@@ -254,23 +356,34 @@ export default function ProfessionalAgenda() {
                       <button
                         type="button"
                         className={`zoop-agenda-event zoop-agenda-event--${tomDoAgendamento(item)} ${item.status === "CANCELADO" ? "is-cancelled" : ""} ${selected?.id === item.id ? "is-selected" : ""} ${emAberto(item) && item.dataHoraProposta ? "has-proposta" : ""}`}
-                        onClick={() => setSelectedId(item.id)}
+                        onClick={() => selecionar(item.id)}
                         data-status={item.status}
                         key={item.id}
                         title={`${formatTime(item.dataHora)} · ${item.servico || "Atendimento"} · ${item.pet.nome} (tutor(a): ${item.tutor.nome})${emAberto(item) && item.dataHoraProposta ? " · novo horário proposto" : ""}`}
                       >
                         <span>{formatTime(item.dataHora)}</span><strong>{item.servico || "Atendimento"}</strong><small>{item.pet.nome} · {item.tutor.nome}</small>
+                        {emAberto(item) && item.dataHoraProposta && <CalendarClock className="zoop-agenda-event__remarcado" aria-hidden="true" />}
+                        {visao === "dia" && <em>{emAberto(item) && item.dataHoraProposta ? `Novo horário proposto: ${formatDateTime(item.dataHoraProposta)}` : statusLabel(item.status)}</em>}
                       </button>
                     ))}
                   </div>
                 ))}
-                {!events.length && <div className="zoop-agenda-empty">Nenhum atendimento nesta semana.</div>}
-              </div>
+                {!eventosVisiveis.length && <div className="zoop-agenda-empty">{avisoVazio}</div>}
+              </div>}
             </div>
+          )}
+          {/* A legenda só aparece quando há atendimentos na tela. */}
+          {!error && appointments !== null && (visao === "mes" ? doPeriodo.length > 0 : !semGrade) && (
+            <ul className="zoop-agenda-legenda" aria-label="O que cada cor significa">
+              {LEGENDA.filter((status) => showCancelled || status !== "CANCELADO").map((status) => (
+                <li key={status}><i className={`zoop-agenda-cor zoop-agenda-event--${statusTone(status)}`} aria-hidden="true" />{statusLabel(status)}</li>
+              ))}
+              <li><i className="zoop-agenda-cor zoop-agenda-event--warning has-proposta" aria-hidden="true" /><CalendarClock aria-hidden="true" />Remarcado (novo horário proposto)</li>
+            </ul>
           )}
         </section>
 
-        <aside className="zoop-panel zoop-appointment-detail zoop-reveal">
+        <aside className="zoop-panel zoop-appointment-detail zoop-reveal" ref={detalhesRef}>
           <div className="zoop-panel__heading"><h2>Detalhes do atendimento</h2><CalendarDays /></div>
           {selected ? (
             <>
@@ -306,27 +419,26 @@ export default function ProfessionalAgenda() {
               <button className="zoop-text-button zoop-agenda-conversar" type="button" onClick={() => conversarCom(selected.tutor.id)}><MessageCircle /> Conversar com {selected.tutor.nome}</button>
               {actionsFor[selected.status].length > 0 ? (
                 <div className="zoop-split-actions">
-                  {actionsFor[selected.status].map((action) => {
-                    const cedo = action.status === "FINALIZADO" && antesDoHorario(selected);
-                    return (
-                      <button
-                        className={action.status === "CANCELADO" ? "zoop-danger-button" : "zoop-primary-button"}
-                        type="button"
-                        onClick={() => setPending({ item: selected, ...action })}
-                        disabled={cedo}
-                        aria-describedby={cedo ? "finalizar-hint" : undefined}
-                        key={action.status}
-                      >
-                        {action.status === "CANCELADO" ? <X /> : action.status === "FINALIZADO" ? <CheckCheck /> : <Check />} {action.label}
-                      </button>
-                    );
-                  })}
+                  {actionsFor[selected.status].filter((action) => action.status !== "FINALIZADO" || podeFinalizar(selected)).map((action) => (
+                    <button
+                      className={action.status === "CANCELADO" ? "zoop-danger-button" : "zoop-primary-button"}
+                      type="button"
+                      onClick={() => setPending({ item: selected, ...action })}
+                      key={action.status}
+                    >
+                      {action.status === "CANCELADO" ? <X /> : action.status === "FINALIZADO" ? <CheckCheck /> : <Check />} {action.label}
+                    </button>
+                  ))}
                 </div>
               ) : (
                 <p className="zoop-booking-hint">{selected.status === "FINALIZADO" ? "Atendimento concluído. O tutor já pode avaliá-lo." : "Este atendimento foi cancelado."}</p>
               )}
-              {selected.status === "CONFIRMADO" && antesDoHorario(selected) && (
-                <p className="zoop-booking-hint zoop-finalizar-hint" id="finalizar-hint">Finalizar fica disponível a partir de {formatDateTime(selected.dataHora)}.</p>
+              {selected.status === "CONFIRMADO" && !podeFinalizar(selected) && (
+                <p className="zoop-booking-hint zoop-finalizar-hint">
+                  {antesDoHorario(selected)
+                    ? `Finalizar aparece no dia do atendimento, a partir de ${formatDateTime(selected.dataHora)}.`
+                    : "O dia deste atendimento já passou: dá para cancelar ou propor outro horário."}
+                </p>
               )}
               {emAberto(selected) && (
                 <button className="zoop-secondary-button zoop-propor" type="button" onClick={() => setProposing(selected)}>
@@ -335,7 +447,7 @@ export default function ProfessionalAgenda() {
               )}
             </>
           ) : (
-            <EmptyState title="Semana livre" description="Selecione outra semana ou aguarde novas solicitações." />
+            <EmptyState title={TEXTOS[visao].livre} description="Escolha outro período ou aguarde novas solicitações." />
           )}
         </aside>
       </div>
@@ -367,6 +479,85 @@ export default function ProfessionalAgenda() {
   );
 }
 
+/**
+ * Visão do mês (semanas inteiras, de segunda a domingo). Cada dia mostra até 3 atendimentos com a cor do status;
+ * tocar no número do dia (ou em "+N") abre o dia. No celular os atendimentos viram bolinhas e o dia inteiro é o botão.
+ */
+function AgendaDoMes({
+  inicio,
+  fim,
+  mes,
+  hoje,
+  atendimentos,
+  selecionado,
+  onDia,
+  onAtendimento,
+}: {
+  inicio: Date;
+  fim: Date;
+  mes: number;
+  hoje: Date;
+  atendimentos: AgendamentoResponseDto[];
+  selecionado: number | null;
+  onDia: (dia: Date) => void;
+  onAtendimento: (id: number) => void;
+}) {
+  const dias = useMemo(() => {
+    const lista: Date[] = [];
+    for (let dia = new Date(inicio); dia <= fim; dia = addDays(dia, 1)) lista.push(dia);
+    return lista;
+  }, [inicio, fim]);
+  const porDia = useMemo(() => {
+    const mapa = new Map<string, AgendamentoResponseDto[]>();
+    for (const item of atendimentos) {
+      const chave = isoDay(parseBackendDate(item.dataHora));
+      mapa.set(chave, [...(mapa.get(chave) ?? []), item]);
+    }
+    return mapa;
+  }, [atendimentos]);
+
+  return (
+    <div className="zoop-agenda-mes">
+      <div className="zoop-agenda-mes__semana" aria-hidden="true">
+        {dayNames.map((nome) => <span key={nome}>{nome.slice(0, 3)}</span>)}
+      </div>
+      <div className="zoop-agenda-mes__dias">
+        {dias.map((dia) => {
+          const lista = porDia.get(isoDay(dia)) ?? [];
+          const quantos = lista.length ? `${lista.length} ${lista.length === 1 ? "atendimento" : "atendimentos"}` : "sem atendimentos";
+          return (
+            <div className={`zoop-agenda-mes__dia ${dia.getMonth() !== mes ? "is-fora" : ""} ${sameDay(dia, hoje) ? "is-today" : ""}`.trim()} key={isoDay(dia)}>
+              <button
+                type="button"
+                className="zoop-agenda-mes__numero"
+                onClick={() => onDia(dia)}
+                aria-label={`${capitalize(dia.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }))}, ${quantos}. Abrir o dia`}
+              >
+                {dia.getDate()}
+              </button>
+              {lista.slice(0, 3).map((item) => (
+                <button
+                  type="button"
+                  className={`zoop-agenda-mes__item zoop-agenda-event--${tomDoAgendamento(item)} ${item.status === "CANCELADO" ? "is-cancelled" : ""} ${selecionado === item.id ? "is-selected" : ""} ${emAberto(item) && item.dataHoraProposta ? "has-proposta" : ""}`}
+                  onClick={() => onAtendimento(item.id)}
+                  data-status={item.status}
+                  title={`${formatTime(item.dataHora)} · ${item.servico || "Atendimento"} · ${item.pet.nome} (tutor(a): ${item.tutor.nome}) · ${emAberto(item) && item.dataHoraProposta ? "novo horário proposto" : statusLabel(item.status)}`}
+                  key={item.id}
+                >
+                  {emAberto(item) && item.dataHoraProposta && <CalendarClock aria-hidden="true" />}
+                  <span>{formatTime(item.dataHora)}</span> {item.servico || "Atendimento"}
+                </button>
+              ))}
+              {lista.length > 3 && <button type="button" className="zoop-agenda-mes__mais" onClick={() => onDia(dia)}>+{lista.length - 3} mais</button>}
+            </div>
+          );
+        })}
+      </div>
+      {!atendimentos.length && <p className="zoop-agenda-mes__vazio">{TEXTOS.mes.vazio}</p>}
+    </div>
+  );
+}
+
 /** O profissional escolhe outro horário livre do próprio expediente; o tutor aceita ou escolhe outro. */
 function ProposeModal({
   appointment,
@@ -379,7 +570,8 @@ function ProposeModal({
 }) {
   const atual = parseBackendDate(appointment.dataHora);
   const anterior = appointment.dataHoraProposta ? parseBackendDate(appointment.dataHoraProposta) : null;
-  const [date, setDate] = useState(() => isoDay(anterior ?? atual));
+  // Atendimento que já passou: a data começa em hoje (não dá para propor no passado).
+  const [date, setDate] = useState(() => isoDay(anterior ?? (atual.getTime() < Date.now() ? new Date() : atual)));
   const [time, setTime] = useState("");
   const [motivo, setMotivo] = useState(appointment.motivoProposta ?? "");
   // A semana e as datas bloqueadas só vêm no perfil individual do profissional.
@@ -410,6 +602,10 @@ function ProposeModal({
 
   const [ano, mes, dia] = date.split("-").map(Number);
   const slots = date ? slotsFor(new Date(ano, mes - 1, dia), agenda) : [];
+  // Dia sem horários: ou o profissional não atende nele, ou (hoje) os horários dele já passaram.
+  const semHorarios = date && slotsFor(new Date(ano, mes - 1, dia), agenda, new Date(0)).length
+    ? "Os horários desse dia já passaram. Escolha outra data."
+    : "Você não atende nesse dia. Escolha outra data.";
   const horaAtual = isoDay(atual) === date ? hhmm(atual) : null;
   // A proposta anterior deste mesmo atendimento pode ser trocada, então não conta como ocupada.
   const outros = (ocupados.dia === date ? ocupados.lista : []).filter((hora) => !(anterior && isoDay(anterior) === date && hora === hhmm(anterior)));
@@ -419,7 +615,7 @@ function ProposeModal({
     event.preventDefault();
     setError("");
     if (!horaValida) {
-      setError(slots.length ? "Escolha um dos horários disponíveis." : "Você não atende nesse dia. Escolha outra data.");
+      setError(slots.length ? "Escolha um dos horários disponíveis." : semHorarios);
       return;
     }
     const [hours, minutes] = time.split(":").map(Number);
@@ -456,7 +652,7 @@ function ProposeModal({
             })}
           </select>
         </label>
-        {date && slots.length === 0 && <p className="zoop-booking-hint is-wide">Você não atende nesse dia. Escolha outra data.</p>}
+        {date && slots.length === 0 && <p className="zoop-booking-hint is-wide">{semHorarios}</p>}
         <label className="is-wide"><span>Motivo (opcional)</span><textarea value={motivo} onChange={(event) => setMotivo(event.target.value)} maxLength={300} rows={3} placeholder="Ex.: tive um imprevisto neste horário." /></label>
         {error && <p className="zoop-auth-error is-wide" role="alert">{error}</p>}
         <div className="zoop-modal-actions is-wide">

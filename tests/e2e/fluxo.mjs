@@ -1,6 +1,7 @@
 // Teste de ponta a ponta do fluxo principal, pela interface:
-//   tutor agenda → horário fica bloqueado → profissional confirma (e não consegue finalizar antes do horário)
-//   → finaliza o atendimento de demonstração de ontem → tutor avalia → avaliação aparece no perfil público.
+//   tutor agenda → horário fica bloqueado → profissional confirma (Finalizar só aparece no dia, depois do horário)
+//   → o de demonstração de ontem não pode ser finalizado pelo profissional (nem na tela, nem no servidor) e a equipe
+//   (admin) conclui → tutor avalia → avaliação aparece no perfil público.
 //
 // Pré-requisitos: backend e frontend rodando com os dados de demonstração (DataInitializer).
 // Uso: npm run test:e2e            (BASE_URL padrão: http://localhost:5173)
@@ -18,9 +19,15 @@ if (!/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(BASE) && process.env.E2
 }
 
 const PROFISSIONAL_EMAIL = "clinica@petfeliz.com";
+// Conta da equipe (admin): os mesmos valores do backend; sem eles, o padrão do DataInitializer.
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? "admin@petlink.com";
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? "admin123";
 const comentario = `Atendimento excelente (e2e ${Date.now()})`;
 const page = await openBrowser();
 const passo = (texto) => console.log(`• ${texto}`);
+/** Chamada direta à API (pelo mesmo endereço do site), para o que a tela não faz. */
+const api = (caminho, opcoes = {}, token) =>
+  fetch(`${BASE}/api${caminho}`, { ...opcoes, headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
 
 async function entrarComo(conta, destino) {
   await page.goto(`${BASE}/entrar`);
@@ -75,29 +82,33 @@ try {
   await page.click(".zoop-split-actions button", "Confirmar");
   await page.click(".zoop-modal-actions .zoop-primary-button", "Confirmar");
   await page.waitFor("document.querySelector('.zoop-appointment-detail .zoop-status')?.innerText.includes('Confirmado')", "status Confirmado");
-  // O atendimento recém-marcado ainda não aconteceu, então "Finalizar" fica desabilitado até o horário.
-  assert.ok(await page.evaluate(`[...document.querySelectorAll(".zoop-split-actions button")].find((el) => el.innerText.includes("Finalizar"))?.disabled`), "Finalizar deveria estar desabilitado antes do horário");
+  // "Finalizar" só aparece no dia do atendimento, depois do horário; o recém-marcado é no mês que vem.
+  const botoesDoDetalhe = `[...document.querySelectorAll(".zoop-split-actions button")].map((el) => el.innerText.trim())`;
+  assert.ok(!(await page.evaluate(botoesDoDetalhe)).includes("Finalizar"), "Finalizar não deveria aparecer antes do dia do atendimento");
 
-  passo("Profissional finaliza o atendimento de demonstração que já aconteceu (ontem)");
-  // Os dados de demonstração sempre têm um atendimento confirmado no passado (DataInitializer).
-  const finalizavel = `[...document.querySelectorAll(".zoop-split-actions button")].find((el) => el.innerText.includes("Finalizar") && !el.disabled)`;
-  // Ontem está na semana atual, ou na anterior quando hoje é segunda-feira.
-  await page.click(".zoop-page button", "Hoje").catch(() => undefined);
-  let achou = false;
-  for (let semana = 0; semana < 2 && !achou; semana++) {
-    await sleep(1500);
-    const eventos = await page.evaluate("document.querySelectorAll('.zoop-agenda-event[data-status=CONFIRMADO]').length");
-    for (let i = 0; i < eventos && !achou; i++) {
-      await page.evaluate(`document.querySelectorAll('.zoop-agenda-event[data-status=CONFIRMADO]')[${i}].click()`);
-      await sleep(400);
-      achou = await page.evaluate(`!!(${finalizavel})`);
-    }
-    if (!achou) await page.click('[aria-label="Semana anterior"]');
-  }
-  assert.ok(achou, "nenhum atendimento passado para finalizar: reinicie o backend para recriar o de demonstração");
-  await page.evaluate(`${finalizavel}.click()`);
-  await page.click(".zoop-modal-actions .zoop-primary-button", "Finalizar");
-  await page.waitFor("document.querySelector('.zoop-appointment-detail .zoop-status')?.innerText.includes('Concluído')", "status Concluído");
+  passo("O atendimento de demonstração de ontem não mostra Finalizar (só no dia): fica Cancelar e Propor outro horário");
+  // Os dados de demonstração sempre têm um atendimento confirmado ontem (DataInitializer). Visão "Hoje" → dia anterior.
+  await page.goto(`${BASE}/profissional/agenda`);
+  await page.click(".zoop-agenda-visoes button", "Hoje");
+  await page.click('[aria-label="Dia anterior"]');
+  await page.click(".zoop-agenda-event[data-status=CONFIRMADO]");
+  await page.waitFor("document.querySelector('.zoop-finalizar-hint')?.innerText.includes('já passou')", "aviso de dia já passado");
+  assert.deepEqual(await page.evaluate(botoesDoDetalhe), ["Cancelar"], "ontem só deveria ter Cancelar entre as ações");
+  assert.ok(await page.evaluate("!!document.querySelector('.zoop-propor')"), "ontem deveria ter Propor outro horário");
+
+  passo("Pelo servidor, o profissional também não finaliza o de ontem; a equipe (admin) conclui, para o tutor avaliar");
+  const ontem = new Date(Date.now() - 864e5);
+  const diaDeOntem = `${ontem.getFullYear()}-${String(ontem.getMonth() + 1).padStart(2, "0")}-${String(ontem.getDate()).padStart(2, "0")}`;
+  const tokenProfissional = await page.evaluate("localStorage.getItem('zoop_token')");
+  const lista = await (await api(`/appointment?de=${diaDeOntem}&ate=${diaDeOntem}`, {}, tokenProfissional)).json();
+  const deOntem = lista.find((item) => item.status === "CONFIRMADO");
+  assert.ok(deOntem, "nenhum atendimento confirmado ontem: reinicie o backend para recriar o de demonstração");
+  const peloProfissional = await api(`/appointment/${deOntem.id}/status?status=FINALIZADO`, { method: "PATCH" }, tokenProfissional);
+  assert.equal(peloProfissional.status, 400, "o servidor deveria recusar o profissional finalizando depois do dia");
+  const { token: tokenAdmin } = await (await api("/auth/login", { method: "POST", body: JSON.stringify({ email: ADMIN_EMAIL, senha: ADMIN_PASSWORD }) })).json();
+  assert.ok(tokenAdmin, "login da equipe falhou: defina ADMIN_EMAIL e ADMIN_PASSWORD com os mesmos valores do backend");
+  const peloAdmin = await api(`/appointment/${deOntem.id}/status?status=FINALIZADO`, { method: "PATCH" }, tokenAdmin);
+  assert.ok(peloAdmin.ok, "a equipe (admin) deveria conseguir concluir depois do dia");
 
   passo("Tutor avalia o atendimento no histórico");
   await entrarComo("Tutor", "/tutor");
@@ -114,7 +125,7 @@ try {
   await page.goto(`${BASE}/profissionais/${profissional.id}`);
   await page.waitFor(`document.querySelector('.zoop-public-reviews')?.innerText.includes(${JSON.stringify(comentario)})`, "comentário no perfil público");
 
-  console.log("\n✔ Fluxo completo: agendar → bloquear horário → confirmar → finalizar (só depois do horário) → avaliar → publicar");
+  console.log("\n✔ Fluxo completo: agendar → bloquear horário → confirmar → finalizar só no dia → avaliar → publicar");
 } catch (error) {
   await page.screenshot("e2e-falha.png").catch(() => undefined);
   console.error(`\n✖ ${error.message}\n  (tela salva em e2e-falha.png)`);

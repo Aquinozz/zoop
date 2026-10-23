@@ -12,15 +12,18 @@
 /* Agenda do profissional: botão no painel de detalhes e evento com borda tracejada enquanto espera o tutor. */
 .zoop-appointment-detail > .zoop-proposta { margin-top: 10px; }
 .zoop-appointment-detail > .zoop-propor { width: 100%; margin-top: 8px; justify-content: center; }
-.zoop-agenda-event.has-proposta { border-style: dashed; }
+.zoop-agenda-event.has-proposta { border: 2px dashed var(--zoop-remarcado-borda); }
 
 @media (max-width: 1220px) {
   .zoop-appointment-detail > .zoop-proposta, .zoop-appointment-detail > .zoop-propor { grid-column: 1 / -1; }
 }
 
-/* "Finalizar" antes do horário do atendimento: botão cinza com o aviso de quando libera. */
-.zoop-split-actions .zoop-primary-button:disabled { color: var(--zoop-muted); background: var(--zoop-neutral-bg); border-color: var(--zoop-neutral-border); box-shadow: none; opacity: 1; }
-.zoop-split-actions .zoop-primary-button:disabled::before { display: none; }
+/* "Finalizar" só aparece no dia do atendimento, depois do horário; fora disso fica só o "Cancelar" e um aviso
+   explicando quando o Finalizar aparece. Sozinho ele ocupa a largura onde o painel é estreito (coluna ao lado da
+   agenda no computador e celular); no tablet, com os detalhes largos embaixo da agenda, fica na metade. */
+@media (max-width: 700px), (min-width: 1221px) {
+  .zoop-split-actions > :only-child { grid-column: 1 / -1; }
+}
 .zoop-appointment-detail > .zoop-finalizar-hint { margin: 8px 0 0; }
 @media (max-width: 1220px) {
   .zoop-appointment-detail > .zoop-finalizar-hint { grid-column: 1 / -1; }

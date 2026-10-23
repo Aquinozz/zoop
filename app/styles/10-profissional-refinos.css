@@ -9,7 +9,6 @@
 .zoop-agenda-event strong { overflow: hidden; font-size: var(--zoop-text-2xs); text-overflow: ellipsis; white-space: nowrap; }
 .zoop-agenda-event.is-cancelled { text-decoration: line-through; }
 .zoop-agenda-toolbar { flex-wrap: wrap; }
-.zoop-agenda-toolbar .zoop-secondary-button:disabled { opacity: .5; cursor: default; }
 .zoop-agenda-toggle { display: flex; align-items: center; gap: 6px; margin-left: auto; color: var(--zoop-muted); font-size: .76rem; cursor: pointer; }
 .zoop-agenda-toggle input { width: 15px; height: 15px; accent-color: var(--zoop-lime); }
 .zoop-split-actions .zoop-primary-button, .zoop-split-actions .zoop-danger-button { justify-content: center; }
@@ -91,8 +90,8 @@
 
 /* Painel do profissional: escolha discreta do período do resumo (hoje, semana, quinzena ou mês). */
 .zoop-resumo-periodo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: -12px 0 16px; }
-.zoop-resumo-periodo__opcoes { --indice: 0; position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 3px; background: var(--zoop-surface-tint); border: 1px solid var(--zoop-border-soft); border-radius: var(--zoop-radius-pill); }
-.zoop-resumo-periodo__opcoes::before { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / 4); content: ""; background: var(--zoop-surface); border-radius: var(--zoop-radius-pill); box-shadow: 0 2px 8px rgba(0, 48, 43, .1); transform: translateX(calc(var(--indice) * 100%)); transition: transform 280ms cubic-bezier(.16, 1, .3, 1); }
+.zoop-resumo-periodo__opcoes { --indice: 0; position: relative; display: grid; grid-template-columns: repeat(var(--opcoes, 4), minmax(0, 1fr)); padding: 3px; background: var(--zoop-surface-tint); border: 1px solid var(--zoop-border-soft); border-radius: var(--zoop-radius-pill); }
+.zoop-resumo-periodo__opcoes::before { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / var(--opcoes, 4)); content: ""; background: var(--zoop-surface); border-radius: var(--zoop-radius-pill); box-shadow: 0 2px 8px rgba(0, 48, 43, .1); transform: translateX(calc(var(--indice) * 100%)); transition: transform 280ms cubic-bezier(.16, 1, .3, 1); }
 .zoop-resumo-periodo__opcoes button { position: relative; min-height: 32px; padding: 0 16px; color: var(--zoop-muted); font: inherit; font-size: var(--zoop-text-sm); font-weight: 600; background: transparent; border: 0; border-radius: var(--zoop-radius-pill); cursor: pointer; transition: color 200ms ease; }
 .zoop-resumo-periodo__opcoes button:hover, .zoop-resumo-periodo__opcoes button.is-active { color: var(--zoop-forest); }
 .zoop-resumo-periodo__opcoes button:focus-visible { outline: 2px solid var(--zoop-lime); outline-offset: 1px; }
@@ -116,14 +115,101 @@
 }
 
 /* Agenda compacta: a grade tem só as linhas das horas com atendimento (--linhas vem da página; no celular, do dia
-   aberto). Cada hora tem no mínimo 56px; "Mostrar horários vazios" volta às 14 linhas. */
+   aberto). Cada hora tem no mínimo 56px no celular e no tablet e 76px no computador, e não estica até a altura dos
+   detalhes quando há poucas horas; "Mostrar horários vazios" volta às 14 linhas, com rolagem. */
 .zoop-week-calendar__body { grid-template-rows: repeat(var(--linhas, 14), minmax(56px, 1fr)); height: auto; max-height: 560px; }
 .zoop-week-calendar__times, .zoop-week-calendar__grid { grid-template-rows: repeat(var(--linhas, 14), minmax(0, 1fr)); }
-/* No computador, com a agenda ao lado dos detalhes, a versão compacta ocupa o painel inteiro (sem sobrar espaço vazio). */
-@media (min-width: 1221px) {
-  .zoop-week-calendar--compacta { display: flex; flex-direction: column; }
-  .zoop-week-calendar--compacta .zoop-week-calendar__scroll { display: flex; flex: 1; flex-direction: column; }
-  .zoop-week-calendar--compacta .zoop-week-calendar__body { flex: 1; max-height: none; }
+@media (min-width: 961px) {
+  .zoop-week-calendar__body { grid-template-rows: repeat(var(--linhas, 14), minmax(76px, 1fr)); max-height: 640px; }
+  .zoop-week-calendar__header > div { min-height: 70px; font-size: var(--zoop-text-xs); }
+  .zoop-week-calendar__times { font-size: var(--zoop-text-xs); }
+  .zoop-week-calendar .zoop-agenda-event { padding: 8px 10px; }
+  .zoop-week-calendar .zoop-agenda-event span, .zoop-week-calendar .zoop-agenda-event small { font-size: var(--zoop-text-xs); }
+  .zoop-week-calendar .zoop-agenda-event strong { font-size: var(--zoop-text-sm); }
+  /* O nome do serviço quebra em até duas linhas em vez de cortar ("Banho e To…"), e a linha da hora cresce para
+     caber (as caixas tinham min-height: 0 e escondiam a segunda linha). */
+  .zoop-week-calendar--semana .zoop-agenda-slot[data-count="1"] .zoop-agenda-event strong { display: -webkit-box; white-space: normal; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .zoop-week-calendar--semana .zoop-agenda-slot[data-count="1"] { min-height: auto; }
+  .zoop-week-calendar--semana .zoop-agenda-slot[data-count="1"] .zoop-agenda-event { flex: 1 0 auto; min-height: auto; }
+}
+/* No tablet e no celular os detalhes ficam embaixo da agenda: ao tocar num atendimento a página rola até eles
+   (o scroll-margin desconta o cabeçalho fixo). */
+.zoop-appointment-detail { scroll-margin-top: 108px; }
+
+/* Hoje / Semana / Mês: mesmo seletor deslizante do resumo do Painel, com 3 opções. */
+.zoop-agenda-visoes { margin-right: 6px; }
+/* A agenda termina na legenda: não estica até a altura dos detalhes ao lado (sobrava um espaço branco vazio). */
+.zoop-agenda-layout { align-items: start; }
+/* Cabeçalho da semana: nome e data alinhados pelo topo em todos os dias; o contador, quando tem, fica embaixo
+   (centralizado, os dias com contador subiam e ficavam desalinhados dos outros). */
+.zoop-week-calendar__header > div { align-content: start; padding-top: 12px; }
+
+/* Visão "Hoje": uma coluna só (sem cabeçalho, a data está na barra de cima), com caixas largas que mostram também o
+   status. Caixa larga não cresce ao passar o mouse (o scale de 2% a fazia sair da coluna). */
+.zoop-week-calendar--dia .zoop-week-calendar__body { grid-template-columns: 58px minmax(0, 1fr); }
+.zoop-week-calendar--dia .zoop-week-calendar__grid { grid-template-columns: minmax(0, 1fr); }
+.zoop-week-calendar--dia .zoop-agenda-event { display: flex; align-items: center; gap: 14px; padding: 8px 14px; }
+.zoop-week-calendar--dia .zoop-agenda-event:hover { transform: none; }
+.zoop-week-calendar--dia .zoop-agenda-event small { flex: 1 1 auto; min-width: 0; }
+.zoop-week-calendar--dia .zoop-agenda-event em { flex: none; padding: 3px 10px; color: var(--zoop-ink); font-size: var(--zoop-text-xs); font-style: normal; font-weight: 600; background: var(--zoop-surface); border-radius: var(--zoop-radius-pill); }
+
+/* Visão do mês: semanas inteiras, de segunda a domingo; o dia de hoje fica destacado. */
+.zoop-agenda-mes__semana, .zoop-agenda-mes__dias { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.zoop-agenda-mes__semana { border-bottom: 1px solid var(--zoop-border); }
+.zoop-agenda-mes__semana span { padding: 12px 0; color: var(--zoop-muted); font-size: var(--zoop-text-xs); font-weight: 600; text-align: center; }
+.zoop-agenda-mes__dia { position: relative; display: flex; flex-direction: column; gap: 4px; min-width: 0; min-height: 112px; padding: 6px; border-bottom: 1px solid var(--zoop-border-soft); border-left: 1px solid var(--zoop-border-soft); }
+.zoop-agenda-mes__dia:nth-child(7n + 1) { border-left: 0; }
+.zoop-agenda-mes__dia.is-fora { background: var(--zoop-surface-soft); }
+.zoop-agenda-mes__dia.is-today { background: var(--zoop-surface-tint); }
+.zoop-agenda-mes__numero { align-self: flex-start; min-width: 28px; height: 28px; padding: 0 7px; color: var(--zoop-ink); font: inherit; font-size: var(--zoop-text-sm); font-weight: 700; background: transparent; border: 0; border-radius: var(--zoop-radius-pill); cursor: pointer; }
+.zoop-agenda-mes__numero:hover { background: var(--zoop-lime-soft); }
+.zoop-agenda-mes__dia.is-fora .zoop-agenda-mes__numero { color: var(--zoop-muted); font-weight: 500; }
+.zoop-agenda-mes__dia.is-today .zoop-agenda-mes__numero { color: var(--zoop-surface); background: var(--zoop-lime-strong); }
+.zoop-agenda-mes__item { overflow: hidden; min-width: 0; padding: 3px 7px; font: inherit; font-size: var(--zoop-text-xs); text-align: left; text-overflow: ellipsis; white-space: nowrap; border-radius: var(--zoop-radius-sm); cursor: pointer; }
+.zoop-agenda-mes__item span { font-weight: 700; }
+.zoop-agenda-mes__item svg { display: inline-block; width: 12px; height: 12px; margin-right: 3px; vertical-align: -2px; }
+
+/* Remarcado (novo horário proposto, esperando o tutor): além do amarelo e da borda tracejada, um ícone no canto. */
+.zoop-agenda-event.has-proposta { position: relative; }
+.zoop-agenda-event__remarcado { position: absolute; top: 5px; right: 6px; width: 15px; height: 15px; color: var(--zoop-remarcado-borda); }
+.zoop-week-calendar--dia .zoop-agenda-event__remarcado { position: static; flex: none; order: -1; }
+.zoop-agenda-mes__item.has-proposta { border: 2px dashed var(--zoop-remarcado-borda); }
+.zoop-agenda-mes__item.is-cancelled { text-decoration: line-through; }
+.zoop-agenda-mes__item.is-selected { box-shadow: 0 0 0 2px var(--zoop-surface), 0 0 0 4px var(--zoop-forest); }
+.zoop-agenda-mes__mais { align-self: flex-start; padding: 0 4px; color: var(--zoop-lime-ink); font: inherit; font-size: var(--zoop-text-xs); font-weight: 600; background: none; border: 0; cursor: pointer; }
+.zoop-agenda-mes__vazio { margin: 0; padding: 14px; color: var(--zoop-muted); font-size: .85rem; text-align: center; }
+
+/* Legenda das cores, no rodapé da agenda. */
+.zoop-agenda-legenda { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 12px 16px; color: var(--zoop-muted); font-size: var(--zoop-text-xs); list-style: none; border-top: 1px solid var(--zoop-border-soft); }
+.zoop-agenda-legenda li { display: flex; align-items: center; gap: 6px; }
+.zoop-agenda-legenda i { flex: none; width: 14px; height: 14px; border-radius: 4px; }
+.zoop-agenda-legenda i.has-proposta { border: 2px dashed var(--zoop-remarcado-borda); }
+.zoop-agenda-legenda svg { width: 14px; height: 14px; margin-left: -2px; color: var(--zoop-remarcado-borda); }
+
+@media (max-width: 960px) {
+  .zoop-agenda-mes__dia { min-height: 92px; padding: 5px 4px; }
+  .zoop-agenda-mes__item { padding: 2px 5px; font-size: var(--zoop-text-2xs); }
+}
+/* Celular: no "Hoje" a coluna da hora volta aos 46px e o status sai da caixa (já aparece nos detalhes); no mês, os
+   atendimentos viram bolinhas com a cor forte do status e o dia inteiro é o botão que abre o dia. */
+@media (max-width: 700px) {
+  .zoop-agenda-visoes { margin-right: 0; }
+  .zoop-week-calendar--dia .zoop-week-calendar__body { grid-template-columns: 46px minmax(0, 1fr); }
+  .zoop-week-calendar--dia .zoop-agenda-event em { display: none; }
+  .zoop-week-calendar--dia .zoop-agenda-event__remarcado { position: absolute; }
+  .zoop-agenda-mes__semana span { padding: 10px 0; }
+  .zoop-agenda-mes__dia { flex-flow: row wrap; justify-content: center; align-content: flex-start; gap: 3px; min-height: 58px; padding: 4px 2px 6px; }
+  .zoop-agenda-mes__numero { width: 100%; min-width: 0; height: 26px; padding: 0; }
+  .zoop-agenda-mes__numero::after { position: absolute; inset: 0; content: ""; }
+  .zoop-agenda-mes__dia.is-today .zoop-agenda-mes__numero { width: 26px; margin-inline: calc(50% - 13px); }
+  /* Bolinhas com a cor forte do status; a do remarcado é vazada (anel amarelo), para mostrar que mudou. */
+  .zoop-agenda-mes__item { width: 8px; height: 8px; padding: 0; font-size: 0; background: var(--zoop-confirmado-forte); border: 0; border-radius: 50%; pointer-events: none; }
+  .zoop-agenda-mes__item svg { display: none; }
+  .zoop-agenda-mes__item.zoop-agenda-event--warning { background: var(--zoop-aguardando-forte); border: 1px solid var(--zoop-aguardando-contorno); }
+  .zoop-agenda-mes__item.zoop-agenda-event--warning.has-proposta { background: var(--zoop-surface); border: 2px solid var(--zoop-aguardando-contorno); }
+  .zoop-agenda-mes__item.zoop-agenda-event--success { background: var(--zoop-concluido-forte); }
+  .zoop-agenda-mes__item.zoop-agenda-event--danger { background: var(--zoop-cancelado-bg); }
+  .zoop-agenda-mes__mais { display: none; }
 }
 .zoop-week-calendar__header > div.sem-atendimento:not(.is-today) { color: var(--zoop-muted); }
 .zoop-week-calendar__header > div.sem-atendimento strong { font-weight: 500; }

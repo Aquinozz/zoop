@@ -119,7 +119,6 @@
 
 .zoop-agenda-toolbar > button svg { width: 18px; height: 18px; }
 .zoop-agenda-toolbar strong { font-size: .92rem; }
-.zoop-agenda-toolbar .zoop-secondary-button { min-height: 38px; margin-left: 7px; }
 
 .zoop-agenda-layout {
   display: grid;
@@ -194,8 +193,6 @@
   padding: 7px 8px;
   color: var(--zoop-ink-soft);
   text-align: left;
-  background: var(--zoop-success-bg);
-  border: 1px solid #c9dfbf;
   border-radius: var(--zoop-radius-sm);
   cursor: pointer;
   box-shadow: 0 5px 12px rgba(0,63,56,.05);
@@ -203,13 +200,15 @@
 }
 
 .zoop-agenda-event:hover { z-index: 4; transform: translateY(-2px) scale(1.02); box-shadow: 0 10px 20px rgba(0,63,56,.12); }
-.zoop-agenda-event.is-selected { border-color: var(--zoop-lime); box-shadow: 0 0 0 3px rgba(93,170,42,.17), 0 10px 20px rgba(0,63,56,.1); }
-/* Cor da caixa pelo status: fundo clarinho e borda no mesmo tom; o texto fica sempre escuro para ler bem.
-   Verde confirmado é a base; amarelo aguardando ou novo horário; dourado concluído; vermelho cancelado. */
-.zoop-agenda-event { color: var(--zoop-ink); }
-.zoop-agenda-event--warning { background: var(--zoop-warning-bg); border-color: #f0d58d; }
-.zoop-agenda-event--gold { background: var(--zoop-gold-bg) var(--zoop-gold-shine); border-color: var(--zoop-gold-border); }
-.zoop-agenda-event--danger { background: var(--zoop-danger-bg); border-color: var(--zoop-danger-border); }
+/* Selecionado: anel escuro por fora (com um respiro branco), que aparece em cima de qualquer cor de status. */
+.zoop-agenda-event.is-selected { box-shadow: 0 0 0 2px var(--zoop-surface), 0 0 0 4px var(--zoop-forest), 0 10px 20px rgba(0,63,56,.12); }
+/* Cor cheia da caixa pelo status, com o texto na cor que contrasta com ela (tokens em 00-tokens.css). Azul confirmado
+   é a base; amarelo aguardando (e remarcado, que ainda ganha borda tracejada e um ícone); verde concluído; vermelho
+   cancelado. Vale também para os atendimentos da visão do mês e para os quadradinhos da legenda. */
+.zoop-agenda-event, .zoop-agenda-mes__item, .zoop-agenda-cor { color: var(--zoop-confirmado-texto); background: var(--zoop-confirmado-bg); border: 1px solid var(--zoop-confirmado-borda); }
+.zoop-agenda-event--warning { color: var(--zoop-aguardando-texto); background: var(--zoop-aguardando-bg); border-color: var(--zoop-aguardando-borda); }
+.zoop-agenda-event--success { color: var(--zoop-concluido-texto); background: var(--zoop-concluido-bg); border-color: var(--zoop-concluido-borda); }
+.zoop-agenda-event--danger { color: var(--zoop-cancelado-texto); background: var(--zoop-cancelado-bg); border-color: var(--zoop-cancelado-borda); }
 .zoop-agenda-event span, .zoop-agenda-event small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--zoop-text-2xs); }
 .zoop-agenda-event strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--zoop-text-2xs); }
 
