@@ -32,3 +32,14 @@
 @media (max-width: 760px) {
   .zoop-notificacoes__painel { position: fixed; top: 84px; right: 14px; left: 14px; width: auto; }
 }
+
+/* Avisos de atendimento: ícone em bolinha com a cor do status (azul confirmação, amarelo pedido ou mudança de horário,
+   verde concluído, vermelho cancelamento; os outros avisos, cinza), com o ícone na cor que contrasta; o texto do aviso
+   continua escuro. */
+.zoop-aviso-icone { display: grid; flex: none; place-items: center; width: 30px; height: 30px; margin: 10px 0 0 8px; border: 1px solid; border-radius: 50%; }
+.zoop-aviso-icone svg { width: 16px; height: 16px; }
+.zoop-aviso-icone--info { color: var(--zoop-confirmado-texto); background: var(--zoop-confirmado-bg); border-color: var(--zoop-confirmado-borda); }
+.zoop-aviso-icone--warning { color: var(--zoop-aguardando-texto); background: var(--zoop-aguardando-bg); border-color: var(--zoop-aguardando-borda); }
+.zoop-aviso-icone--success { color: var(--zoop-concluido-texto); background: var(--zoop-concluido-bg); border-color: var(--zoop-concluido-borda); }
+.zoop-aviso-icone--danger { color: var(--zoop-cancelado-texto); background: var(--zoop-cancelado-bg); border-color: var(--zoop-cancelado-borda); }
+.zoop-aviso-icone--neutral { color: var(--zoop-neutral-ink); background: var(--zoop-neutral-bg); border-color: var(--zoop-neutral-border); }

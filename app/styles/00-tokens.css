@@ -52,6 +52,34 @@
   --zoop-gold-bg: #f6ebcd;
   --zoop-gold-border: #d8b25a;
   --zoop-gold-shine: linear-gradient(135deg, #fbf3dc 0%, #efdba4 100%);
+  /* Atendimento pintado pelo status em cor cheia (agenda do profissional, visão do mês, legenda, etiquetas e avisos):
+     amarelo de aviso = aguardando confirmação ou remarcado; azul = confirmado; verde = concluído; vermelho = cancelado.
+     Cada uma com a cor de texto que dá pelo menos 4,5:1 em cima dela (branco no azul, no verde e no vermelho; quase
+     preto no amarelo). */
+  --zoop-aguardando-bg: #ffcc1a;
+  --zoop-aguardando-borda: #d9a300;
+  --zoop-aguardando-texto: #1f1a0a;
+  --zoop-confirmado-bg: #2563b0;
+  --zoop-confirmado-borda: #1b4c8a;
+  --zoop-confirmado-texto: #ffffff;
+  --zoop-concluido-bg: #2e7d32;
+  --zoop-concluido-borda: #1f5a23;
+  --zoop-concluido-texto: #ffffff;
+  --zoop-cancelado-bg: #c0392b;
+  --zoop-cancelado-borda: #962d22;
+  --zoop-cancelado-texto: #ffffff;
+  /* Remarcado: borda tracejada escura em volta do amarelo. */
+  --zoop-remarcado-borda: #5c4500;
+  /* Versão clara das mesmas cores, para os cartões grandes de "Meus agendamentos" do tutor (texto escuro em cima). */
+  --zoop-aguardando-suave: #ffe98a;
+  --zoop-confirmado-suave: #d7e6fc;
+  --zoop-concluido-suave: #d6efd7;
+  /* Bolinhas (celular e calendário do tutor). Azul e verde têm contraste de pelo menos 3:1 sobre branco; o amarelo
+     vivo não chega a isso, então a bolinha dele leva o contorno escuro (--zoop-aguardando-contorno). */
+  --zoop-aguardando-forte: #ffcc1a;
+  --zoop-aguardando-contorno: #a37b00;
+  --zoop-confirmado-forte: #2563b0;
+  --zoop-concluido-forte: #2e7d32;
 
   /* Raios */
   --zoop-radius-sm: 8px;

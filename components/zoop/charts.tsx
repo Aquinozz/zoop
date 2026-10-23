@@ -6,15 +6,15 @@ import type { AppointmentStatus } from "@/lib/types";
 
 /**
  * Gráficos dos relatórios, em HTML/CSS (sem biblioteca).
- * Usam as mesmas cores de status do site (amarelo aguardando, verde confirmado, dourado concluído, vermelho cancelado),
- * em tons mais fortes que os das etiquetas: todos com contraste de pelo menos 3:1 sobre fundo claro e com claridades
- * diferentes entre si (dourado claro, vermelho médio, verde escuro) para continuarem distinguíveis no daltonismo.
+ * Usam as mesmas cores de status do site (amarelo aguardando, azul confirmado, verde concluído, vermelho cancelado),
+ * em cor cheia. O vermelho é mais claro que o verde, para os dois não se confundirem no daltonismo. O amarelo vivo
+ * fica abaixo de 3:1 sobre branco (um amarelo mais escuro parecia mostarda), mas toda barra tem o número ao lado.
  */
 export const CORES_STATUS: Record<AppointmentStatus, string> = {
-  AGENDADO: "#c08b00",
-  CONFIRMADO: "#2f6a12",
-  FINALIZADO: "#b08a32",
-  CANCELADO: "#b9504e",
+  AGENDADO: "#f5b800",
+  CONFIRMADO: "#2563b0",
+  FINALIZADO: "#2e7d32",
+  CANCELADO: "#d9665b",
 };
 
 export const SERIES = [

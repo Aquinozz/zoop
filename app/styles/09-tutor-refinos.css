@@ -1,9 +1,11 @@
 /* ===== Pets ===== */
 /* Garante a cor dos status mesmo dentro de blocos que estilizam "span" genericamente */
-span.zoop-status { color: var(--zoop-success-ink); font-size: var(--zoop-text-xs); }
-span.zoop-status--warning { color: var(--zoop-warning-ink); }
-span.zoop-status--info { color: var(--zoop-info-ink); }
+span.zoop-status { color: var(--zoop-concluido-texto); font-size: var(--zoop-text-xs); }
+span.zoop-status--warning { color: var(--zoop-aguardando-texto); }
+span.zoop-status--info { color: var(--zoop-confirmado-texto); }
 span.zoop-status--neutral { color: var(--zoop-neutral-ink); }
+span.zoop-status--danger { color: var(--zoop-cancelado-texto); }
+span.zoop-status--gold { color: var(--zoop-gold-ink); }
 
 .zoop-pet-profile-grid--single { grid-template-columns: 1fr; }
 .zoop-pet-switcher { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -66,10 +68,10 @@ span.zoop-status--neutral { color: var(--zoop-neutral-ink); }
 }
 
 /* Calendário de "Meus agendamentos": o ponto do dia usa as mesmas cores dos cartões. Atendimentos em aberto pulsam
-   de leve (amarelo = aguardando confirmação ou novo horário; verde = confirmado); concluído fica dourado e parado. */
-.zoop-calendar__days .sinal-pendente, .zoop-calendar__legend span.sinal-pendente { --sinal: var(--zoop-gold); }
-.zoop-calendar__days .sinal-confirmado, .zoop-calendar__legend span.sinal-confirmado { --sinal: var(--zoop-lime); }
-.zoop-calendar__days .sinal-concluido, .zoop-calendar__legend span.sinal-concluido { --sinal: #b8923a; }
+   de leve (amarelo = aguardando confirmação ou novo horário; azul = confirmado); concluído fica verde e parado. */
+.zoop-calendar__days .sinal-pendente, .zoop-calendar__legend span.sinal-pendente { --sinal: var(--zoop-aguardando-forte); }
+.zoop-calendar__days .sinal-confirmado, .zoop-calendar__legend span.sinal-confirmado { --sinal: var(--zoop-confirmado-forte); }
+.zoop-calendar__days .sinal-concluido, .zoop-calendar__legend span.sinal-concluido { --sinal: var(--zoop-concluido-forte); }
 .zoop-calendar__days [class*="sinal-"]::after { background: var(--sinal); }
 .zoop-calendar__days .sinal-pendente::before, .zoop-calendar__days .sinal-confirmado::before { position: absolute; bottom: 2px; width: 5px; height: 5px; content: ""; background: var(--sinal); border-radius: 50%; animation: zoop-sinal-pulso 2.4s ease-out infinite; }
 .zoop-calendar__days .is-selected[class*="sinal-"]::before { background: var(--zoop-surface); }
@@ -82,11 +84,24 @@ span.zoop-status--neutral { color: var(--zoop-neutral-ink); }
   .zoop-calendar__days [class*="sinal-"]::before { display: none; }
 }
 
-/* Cartões de "Meus agendamentos" pintados de leve pela cor do status (verde, amarelo, dourado, vermelho). */
-.zoop-appointment-card--success { background: var(--zoop-success-bg); border-color: var(--zoop-success-border); }
-.zoop-appointment-card--warning { background: var(--zoop-warning-bg); border-color: var(--zoop-warning-border); }
-.zoop-appointment-card--gold { background: var(--zoop-gold-bg) var(--zoop-gold-shine); border-color: var(--zoop-gold-border); }
+/* Cartões de "Meus agendamentos" pintados pela cor do status, as mesmas da agenda do profissional, no tom claro (o
+   cartão tem texto escuro e botões verdes) e com a borda na cor cheia (azul confirmado,
+   amarelo aguardando ou remarcado, verde concluído, vermelho cancelado). */
+.zoop-appointment-card--info { background: var(--zoop-confirmado-suave); border-color: var(--zoop-confirmado-bg); }
+.zoop-appointment-card--warning { background: var(--zoop-aguardando-suave); border-color: var(--zoop-aguardando-borda); }
+.zoop-appointment-card--success { background: var(--zoop-concluido-suave); border-color: var(--zoop-concluido-bg); }
 .zoop-appointment-card--danger { background: var(--zoop-danger-bg); border-color: var(--zoop-danger-border); }
 .zoop-appointment-card--warning > .zoop-proposta { background: rgba(255, 255, 255, .7); }
-/* Dentro do cartão pintado, a etiqueta de status fica com fundo branco para não sumir na cor do cartão. */
-.zoop-appointment-card[class*="zoop-appointment-card--"] .zoop-status { background: var(--zoop-surface); }
+/* Cor forte no cartão: borda de 2px e a faixa do mês na data com a cor cheia do status (o quadradinho da data fica
+   branco para destacar). */
+.zoop-appointment-card[class*="zoop-appointment-card--"] { border-width: 2px; }
+.zoop-appointment-card[class*="zoop-appointment-card--"] > time { background: var(--zoop-surface); }
+.zoop-appointment-card--danger { border-color: var(--zoop-cancelado-bg); }
+.zoop-appointment-card--info > time { border-color: var(--zoop-confirmado-bg); }
+.zoop-appointment-card--info > time span { color: var(--zoop-confirmado-texto); background: var(--zoop-confirmado-bg); }
+.zoop-appointment-card--warning > time { border-color: var(--zoop-aguardando-borda); }
+.zoop-appointment-card--warning > time span { color: var(--zoop-aguardando-texto); background: var(--zoop-aguardando-bg); }
+.zoop-appointment-card--success > time { border-color: var(--zoop-concluido-bg); }
+.zoop-appointment-card--success > time span { color: var(--zoop-concluido-texto); background: var(--zoop-concluido-bg); }
+.zoop-appointment-card--danger > time { border-color: var(--zoop-cancelado-bg); }
+.zoop-appointment-card--danger > time span { color: var(--zoop-cancelado-texto); background: var(--zoop-cancelado-bg); }

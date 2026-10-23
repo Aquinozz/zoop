@@ -22,17 +22,17 @@ test("statusLabel e statusTone cobrem os quatro status e toleram valores desconh
   assert.equal(format.statusLabel("FINALIZADO"), "Concluído");
   assert.equal(format.statusLabel("CANCELADO"), "Cancelado");
   assert.equal(format.statusTone("AGENDADO"), "warning");
-  assert.equal(format.statusTone("CONFIRMADO"), "success");
-  assert.equal(format.statusTone("FINALIZADO"), "gold");
+  assert.equal(format.statusTone("CONFIRMADO"), "info");
+  assert.equal(format.statusTone("FINALIZADO"), "success");
   assert.equal(format.statusTone("CANCELADO"), "danger");
   assert.equal(format.statusLabel("OUTRO"), "OUTRO");
   assert.equal(format.statusTone("OUTRO"), "neutral");
 });
 
 test("tomDoAgendamento fica amarelo enquanto um novo horário proposto espera resposta", () => {
-  assert.equal(format.tomDoAgendamento({ status: "CONFIRMADO" }), "success");
+  assert.equal(format.tomDoAgendamento({ status: "CONFIRMADO" }), "info");
   assert.equal(format.tomDoAgendamento({ status: "CONFIRMADO", dataHoraProposta: "2026-10-28T15:00:00" }), "warning");
-  assert.equal(format.tomDoAgendamento({ status: "FINALIZADO", dataHoraProposta: "2026-10-28T15:00:00" }), "gold");
+  assert.equal(format.tomDoAgendamento({ status: "FINALIZADO", dataHoraProposta: "2026-10-28T15:00:00" }), "success");
   assert.equal(format.temPropostaAberta({ status: "CANCELADO", dataHoraProposta: "2026-10-28T15:00:00" }), false);
 });
 

@@ -274,17 +274,6 @@
   transition: color 180ms ease, background 180ms ease, transform 180ms ease;
 }
 
-.zoop-sidebar nav a::before {
-  content: "";
-  position: absolute;
-  inset: 7px auto 7px 0;
-  width: 4px;
-  background: var(--zoop-lime);
-  border-radius: 0 6px 6px 0;
-  transform: scaleY(0);
-  transition: transform 220ms cubic-bezier(.2,.8,.2,1);
-}
-
 .zoop-sidebar nav a:hover,
 .zoop-sidebar > button:hover {
   color: var(--zoop-lime-ink);
@@ -292,14 +281,11 @@
   transform: translateX(3px);
 }
 
+/* Página aberta: o item inteiro fica verde (o mesmo dos botões principais), com texto e ícone brancos. */
 .zoop-sidebar nav a.is-active {
-  color: var(--zoop-lime-ink);
-  background: linear-gradient(90deg, var(--zoop-surface-tint), var(--zoop-surface-soft));
-  box-shadow: inset 0 0 0 1px var(--zoop-success-border);
-}
-
-.zoop-sidebar nav a.is-active::before {
-  transform: scaleY(1);
+  color: var(--zoop-surface);
+  background: linear-gradient(135deg, var(--zoop-lime-strong), var(--zoop-lime-ink) 58%, var(--zoop-lime-strong));
+  box-shadow: 0 8px 18px rgba(65, 133, 22, .22);
 }
 
 .zoop-sidebar nav svg,
@@ -512,6 +498,8 @@
   stroke-width: 1.8;
 }
 
+/* Etiqueta de status em cor cheia, com o texto na cor que contrasta com ela (nunca texto da mesma cor do fundo):
+   verde (padrão e concluído), amarelo aguardando, azul confirmado, vermelho cancelado; cinza neutro. */
 .zoop-status {
   width: max-content;
   max-width: 100%;
@@ -519,9 +507,9 @@
   align-items: center;
   gap: 5px;
   padding: 6px 10px;
-  color: var(--zoop-success-ink);
-  background: var(--zoop-success-bg);
-  border: 1px solid var(--zoop-success-border);
+  color: var(--zoop-concluido-texto);
+  background: var(--zoop-concluido-bg);
+  border: 1px solid var(--zoop-concluido-borda);
   border-radius: var(--zoop-radius-pill);
   font-size: var(--zoop-text-xs);
   font-weight: 700;
@@ -534,15 +522,15 @@
 }
 
 .zoop-status--warning {
-  color: var(--zoop-warning-ink);
-  background: var(--zoop-warning-bg);
-  border-color: var(--zoop-warning-border);
+  color: var(--zoop-aguardando-texto);
+  background: var(--zoop-aguardando-bg);
+  border-color: var(--zoop-aguardando-borda);
 }
 
 .zoop-status--info {
-  color: var(--zoop-info-ink);
-  background: var(--zoop-info-bg);
-  border-color: var(--zoop-info-border);
+  color: var(--zoop-confirmado-texto);
+  background: var(--zoop-confirmado-bg);
+  border-color: var(--zoop-confirmado-borda);
 }
 
 .zoop-status--neutral {
@@ -558,9 +546,9 @@
 }
 
 .zoop-status--danger {
-  color: var(--zoop-danger-ink);
-  background: var(--zoop-danger-bg);
-  border-color: var(--zoop-danger-border);
+  color: var(--zoop-cancelado-texto);
+  background: var(--zoop-cancelado-bg);
+  border-color: var(--zoop-cancelado-borda);
 }
 
 .zoop-avatar {

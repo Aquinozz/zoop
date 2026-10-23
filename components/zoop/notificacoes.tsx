@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Trash2, X } from "lucide-react";
+import { Bell, CalendarCheck, CalendarClock, CalendarX, CheckCheck, Trash2, X } from "lucide-react";
 
 import { formatDateTime } from "@/lib/format";
 import { notificacaoService } from "@/lib/services";
@@ -11,10 +11,25 @@ import type { Notificacao } from "@/lib/types";
 
 const INTERVALO = 30000;
 
+/**
+ * Cor do aviso de atendimento, a mesma dos status: azul confirmação, amarelo pedido ou mudança de horário, verde
+ * concluído, vermelho cancelamento. O servidor manda só o texto, então a cor sai das frases que ele usa.
+ */
+const AVISOS = [
+  { tom: "danger", icone: CalendarX, frase: / cancelou / },
+  { tom: "info", icone: CalendarCheck, frase: / confirmou | aceitou o novo horário/ },
+  { tom: "success", icone: CheckCheck, frase: / concluiu / },
+  { tom: "warning", icone: CalendarClock, frase: / pediu um agendamento | remarcou | propôs mudar / },
+] as const;
+/** Os outros avisos (avaliação, comunidade, conta) levam um sino neutro, para o texto de todos ficar alinhado. */
+const AVISO_NEUTRO = { tom: "neutral", icone: Bell } as const;
+
 /** Um aviso com link para o assunto e botão de apagar; usado no sino e em /notificacoes. */
 export function ItemNotificacao({ item, onAbrir, onApagar }: { item: Notificacao; onAbrir?: () => void; onApagar: (item: Notificacao) => void }) {
+  const aviso = AVISOS.find(({ frase }) => frase.test(item.texto)) ?? AVISO_NEUTRO;
   return (
     <li className={item.lida ? "" : "is-nova"}>
+      <i className={`zoop-aviso-icone zoop-aviso-icone--${aviso.tom}`} aria-hidden="true"><aviso.icone /></i>
       <Link href={item.link} onClick={onAbrir}>
         <span>{item.texto}</span>
         <small>{formatDateTime(item.criadaEm)}</small>

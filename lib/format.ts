@@ -28,11 +28,11 @@ export function initialsOf(name?: string | null): string {
 
 export type StatusTone = "success" | "warning" | "info" | "neutral" | "gold" | "danger";
 
-/** Mesmas cores no tutor e no prestador: amarelo aguardando, verde confirmado, dourado concluído, vermelho cancelado. */
+/** Mesmas cores no tutor e no prestador: amarelo aguardando, azul confirmado, verde concluído, vermelho cancelado. */
 export const statusMeta: Record<AppointmentStatus, { label: string; tone: StatusTone }> = {
   AGENDADO: { label: "Aguardando confirmação", tone: "warning" },
-  CONFIRMADO: { label: "Confirmado", tone: "success" },
-  FINALIZADO: { label: "Concluído", tone: "gold" },
+  CONFIRMADO: { label: "Confirmado", tone: "info" },
+  FINALIZADO: { label: "Concluído", tone: "success" },
   CANCELADO: { label: "Cancelado", tone: "danger" },
 };
 
