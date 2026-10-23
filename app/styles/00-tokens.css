@@ -37,9 +37,9 @@
   --zoop-warning-ink: #946600;
   --zoop-warning-bg: #fff5d8;
   --zoop-warning-border: #f3e3a8;
-  --zoop-info-ink: #1662a7;
-  --zoop-info-bg: #e8f3ff;
-  --zoop-info-border: #d5e8fa;
+  --zoop-info-ink: #1f5e52;
+  --zoop-info-bg: #e6f2ef;
+  --zoop-info-border: #cde4de;
   --zoop-neutral-ink: #55635f;
   --zoop-neutral-bg: #f0f3f1;
   --zoop-neutral-border: #e2e7e3;
@@ -53,14 +53,14 @@
   --zoop-gold-border: #d8b25a;
   --zoop-gold-shine: linear-gradient(135deg, #fbf3dc 0%, #efdba4 100%);
   /* Atendimento pintado pelo status em cor cheia (agenda do profissional, visão do mês, legenda, etiquetas e avisos):
-     amarelo de aviso = aguardando confirmação ou remarcado; azul = confirmado; verde = concluído; vermelho = cancelado.
-     Cada uma com a cor de texto que dá pelo menos 4,5:1 em cima dela (branco no azul, no verde e no vermelho; quase
+     amarelo de aviso = aguardando confirmação ou remarcado; verde-escuro = confirmado; verde = concluído; vermelho = cancelado.
+     Cada uma com a cor de texto que dá pelo menos 4,5:1 em cima dela (branco no verde-escuro, no verde e no vermelho; quase
      preto no amarelo). */
   --zoop-aguardando-bg: #ffcc1a;
   --zoop-aguardando-borda: #d9a300;
   --zoop-aguardando-texto: #1f1a0a;
-  --zoop-confirmado-bg: #2563b0;
-  --zoop-confirmado-borda: #1b4c8a;
+  --zoop-confirmado-bg: #0b4f45;
+  --zoop-confirmado-borda: #063a33;
   --zoop-confirmado-texto: #ffffff;
   --zoop-concluido-bg: #2e7d32;
   --zoop-concluido-borda: #1f5a23;
@@ -72,13 +72,13 @@
   --zoop-remarcado-borda: #5c4500;
   /* Versão clara das mesmas cores, para os cartões grandes de "Meus agendamentos" do tutor (texto escuro em cima). */
   --zoop-aguardando-suave: #ffe98a;
-  --zoop-confirmado-suave: #d7e6fc;
+  --zoop-confirmado-suave: #cfe3dd;
   --zoop-concluido-suave: #d6efd7;
-  /* Bolinhas (celular e calendário do tutor). Azul e verde têm contraste de pelo menos 3:1 sobre branco; o amarelo
+  /* Bolinhas (celular e calendário do tutor). Verde-escuro e verde têm contraste de pelo menos 3:1 sobre branco; o amarelo
      vivo não chega a isso, então a bolinha dele leva o contorno escuro (--zoop-aguardando-contorno). */
   --zoop-aguardando-forte: #ffcc1a;
   --zoop-aguardando-contorno: #a37b00;
-  --zoop-confirmado-forte: #2563b0;
+  --zoop-confirmado-forte: #0b4f45;
   --zoop-concluido-forte: #2e7d32;
 
   /* Raios */

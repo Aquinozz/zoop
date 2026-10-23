@@ -499,7 +499,7 @@
 }
 
 /* Etiqueta de status em cor cheia, com o texto na cor que contrasta com ela (nunca texto da mesma cor do fundo):
-   verde (padrão e concluído), amarelo aguardando, azul confirmado, vermelho cancelado; cinza neutro. */
+   verde (padrão e concluído), amarelo aguardando, verde-escuro confirmado, vermelho cancelado; cinza neutro. */
 .zoop-status {
   width: max-content;
   max-width: 100%;

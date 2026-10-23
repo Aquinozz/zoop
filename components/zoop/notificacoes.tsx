@@ -12,7 +12,7 @@ import type { Notificacao, NotificacaoTipo } from "@/lib/types";
 const INTERVALO = 30000;
 
 /**
- * Ícone e cor de cada tipo de aviso, os mesmos dos status: amarelo pedido ou mudança de horário, azul confirmação,
+ * Ícone e cor de cada tipo de aviso, os mesmos dos status: amarelo pedido ou mudança de horário, verde-escuro confirmação,
  * verde concluído, vermelho cancelamento. Os outros avisos (avaliação, comunidade, conta) levam um sino neutro, para
  * o texto de todos ficar alinhado.
  */

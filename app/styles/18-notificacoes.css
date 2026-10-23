@@ -33,7 +33,7 @@
   .zoop-notificacoes__painel { position: fixed; top: 84px; right: 14px; left: 14px; width: auto; }
 }
 
-/* Avisos: ícone em bolinha com a cor do tipo do aviso (azul confirmação, amarelo pedido ou mudança de horário,
+/* Avisos: ícone em bolinha com a cor do tipo do aviso (verde-escuro confirmação, amarelo pedido ou mudança de horário,
    verde concluído, vermelho cancelamento; os outros avisos, cinza), com o ícone na cor que contrasta; o texto do aviso
    continua escuro. */
 .zoop-aviso-icone { display: grid; flex: none; place-items: center; width: 30px; height: 30px; margin: 10px 0 0 8px; border: 1px solid; border-radius: 50%; }

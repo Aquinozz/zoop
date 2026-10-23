@@ -68,7 +68,7 @@ span.zoop-status--gold { color: var(--zoop-gold-ink); }
 }
 
 /* Calendário de "Meus agendamentos": o ponto do dia usa as mesmas cores dos cartões. Atendimentos em aberto pulsam
-   de leve (amarelo = aguardando confirmação ou novo horário; azul = confirmado); concluído fica verde e parado. */
+   de leve (amarelo = aguardando confirmação ou novo horário; verde-escuro = confirmado); concluído fica verde e parado. */
 .zoop-calendar__days .sinal-pendente, .zoop-calendar__legend span.sinal-pendente { --sinal: var(--zoop-aguardando-forte); }
 .zoop-calendar__days .sinal-confirmado, .zoop-calendar__legend span.sinal-confirmado { --sinal: var(--zoop-confirmado-forte); }
 .zoop-calendar__days .sinal-concluido, .zoop-calendar__legend span.sinal-concluido { --sinal: var(--zoop-concluido-forte); }
@@ -85,7 +85,7 @@ span.zoop-status--gold { color: var(--zoop-gold-ink); }
 }
 
 /* Cartões de "Meus agendamentos" pintados pela cor do status, as mesmas da agenda do profissional, no tom claro (o
-   cartão tem texto escuro e botões verdes) e com a borda na cor cheia (azul confirmado,
+   cartão tem texto escuro e botões verdes) e com a borda na cor cheia (verde-escuro confirmado,
    amarelo aguardando ou remarcado, verde concluído, vermelho cancelado). */
 .zoop-appointment-card--info { background: var(--zoop-confirmado-suave); border-color: var(--zoop-confirmado-bg); }
 .zoop-appointment-card--warning { background: var(--zoop-aguardando-suave); border-color: var(--zoop-aguardando-borda); }

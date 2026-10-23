@@ -203,10 +203,10 @@
 /* Selecionado: sem anel em volta; a caixa fica mais brilhante e ganha um brilho da própria cor por fora. O brilho é
    pouco (8%) para o texto branco continuar com contraste (acima de 4.5:1 em todas as cores). */
 .zoop-agenda-event.is-selected { filter: brightness(1.08); box-shadow: 0 0 14px 2px var(--zoop-agenda-brilho), 0 10px 20px rgba(0,63,56,.16); }
-/* Cor cheia da caixa pelo status, com o texto na cor que contrasta com ela (tokens em 00-tokens.css). Azul confirmado
+/* Cor cheia da caixa pelo status, com o texto na cor que contrasta com ela (tokens em 00-tokens.css). Verde-escuro confirmado
    é a base; amarelo aguardando (e remarcado, que ainda ganha borda tracejada e um ícone); verde concluído; vermelho
    cancelado. Vale também para os atendimentos da visão do mês e para os quadradinhos da legenda. */
-.zoop-agenda-event, .zoop-agenda-mes__item, .zoop-agenda-cor { --zoop-agenda-brilho: rgba(37,99,176,.55); color: var(--zoop-confirmado-texto); background: var(--zoop-confirmado-bg); border: 1px solid var(--zoop-confirmado-borda); }
+.zoop-agenda-event, .zoop-agenda-mes__item, .zoop-agenda-cor { --zoop-agenda-brilho: rgba(11,79,69,.55); color: var(--zoop-confirmado-texto); background: var(--zoop-confirmado-bg); border: 1px solid var(--zoop-confirmado-borda); }
 .zoop-agenda-event--warning { --zoop-agenda-brilho: rgba(255,204,26,.8); color: var(--zoop-aguardando-texto); background: var(--zoop-aguardando-bg); border-color: var(--zoop-aguardando-borda); }
 .zoop-agenda-event--success { --zoop-agenda-brilho: rgba(46,125,50,.55); color: var(--zoop-concluido-texto); background: var(--zoop-concluido-bg); border-color: var(--zoop-concluido-borda); }
 .zoop-agenda-event--danger { --zoop-agenda-brilho: rgba(192,57,43,.55); color: var(--zoop-cancelado-texto); background: var(--zoop-cancelado-bg); border-color: var(--zoop-cancelado-borda); }
