@@ -10,6 +10,7 @@ import pet_link.dtos.AppointmentRequestDTO;
 import pet_link.dtos.AppointmentResponseDTO;
 import pet_link.dtos.PropostaHorarioDTO;
 import pet_link.enums.AppointmentStatus;
+import pet_link.enums.NotificacaoTipo;
 import pet_link.exceptions.BadRequestException;
 import pet_link.exceptions.ForbiddenException;
 import pet_link.models.AppointmentModel;
@@ -208,7 +209,7 @@ class AppointmentServiceTest {
         AppointmentResponseDTO result = service.criar(dto, tutor.getEmail());
 
         assertThat(result.getAtendimentoDomiciliar()).isTrue();
-        verify(notificacaoService).notificar(eq(prestador), contains("pediu um agendamento de Consulta"), eq("/profissional/agenda"));
+        verify(notificacaoService).notificar(eq(prestador), eq(NotificacaoTipo.PEDIDO), contains("pediu um agendamento de Consulta"), eq("/profissional/agenda"));
         assertThat(result.getEnderecoAtendimento()).isEqualTo("Rua das Flores, 123 - Centro");
         assertThat(result.getLatitudeAtendimento()).isEqualTo(-12.9714);
         assertThat(result.getLongitudeAtendimento()).isEqualTo(-38.5014);
@@ -286,7 +287,7 @@ class AppointmentServiceTest {
 
         assertThat(result.getStatus()).isEqualTo("CONFIRMADO");
         // Quem agiu foi o profissional, então o aviso vai para o tutor.
-        verify(notificacaoService).notificar(eq(tutor), contains("confirmou"), eq("/tutor/agendamentos"));
+        verify(notificacaoService).notificar(eq(tutor), eq(NotificacaoTipo.CONFIRMACAO), contains("confirmou"), eq("/tutor/agendamentos"));
     }
 
     @Test
@@ -310,8 +311,8 @@ class AppointmentServiceTest {
 
         assertThat(result.getStatus()).isEqualTo("CANCELADO");
         // O tutor cancelou: o aviso vai para o profissional, não para ele mesmo.
-        verify(notificacaoService).notificar(eq(prestador), contains("cancelou"), eq("/profissional/agenda"));
-        verify(notificacaoService, never()).notificar(eq(tutor), anyString(), anyString());
+        verify(notificacaoService).notificar(eq(prestador), eq(NotificacaoTipo.CANCELAMENTO), contains("cancelou"), eq("/profissional/agenda"));
+        verify(notificacaoService, never()).notificar(eq(tutor), any(NotificacaoTipo.class), anyString(), anyString());
     }
 
     @Test
@@ -338,7 +339,7 @@ class AppointmentServiceTest {
         AppointmentResponseDTO result = service.atualizarStatus(1L, "FINALIZADO", prestador.getEmail());
 
         assertThat(result.getStatus()).isEqualTo("FINALIZADO");
-        verify(notificacaoService).notificar(eq(tutor), contains("concluiu"), eq("/tutor/historico"));
+        verify(notificacaoService).notificar(eq(tutor), eq(NotificacaoTipo.CONCLUSAO), contains("concluiu"), eq("/tutor/historico"));
     }
 
     @Test
@@ -415,7 +416,7 @@ class AppointmentServiceTest {
         assertThat(result.getDataHoraProposta()).isEqualTo(dto.getDataHora());
         assertThat(result.getMotivoProposta()).isEqualTo("Imprevisto na clínica");
         verify(repository).existeConflito(eq(prestador.getId()), any(), any(), any(), eq(app.getId()));
-        verify(notificacaoService).notificar(eq(tutor), contains("propôs mudar"), eq("/tutor/agendamentos"));
+        verify(notificacaoService).notificar(eq(tutor), eq(NotificacaoTipo.REMARCACAO), contains("propôs mudar"), eq("/tutor/agendamentos"));
     }
 
     @Test
@@ -467,7 +468,7 @@ class AppointmentServiceTest {
         assertThat(result.getDataHora()).isEqualTo(proposta);
         assertThat(result.getStatus()).isEqualTo("CONFIRMADO");
         assertThat(result.getDataHoraProposta()).isNull();
-        verify(notificacaoService).notificar(eq(prestador), contains("aceitou o novo horário"), eq("/profissional/agenda"));
+        verify(notificacaoService).notificar(eq(prestador), eq(NotificacaoTipo.CONFIRMACAO), contains("aceitou o novo horário"), eq("/profissional/agenda"));
     }
 
     @Test

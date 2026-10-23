@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pet_link.dtos.*;
 import pet_link.enums.AppointmentStatus;
+import pet_link.enums.NotificacaoTipo;
 import pet_link.enums.UserRole;
 import pet_link.exceptions.BadRequestException;
 import pet_link.exceptions.ForbiddenException;
@@ -143,7 +144,7 @@ public class AppointmentService {
 
         AppointmentModel salvo = repository.save(appointment);
         log.info("Agendamento criado com sucesso. ID: {}", salvo.getId());
-        notificacaoService.notificar(prestador,
+        notificacaoService.notificar(prestador, NotificacaoTipo.PEDIDO,
                 tutor.getNome() + " pediu um agendamento de " + servicoDe(salvo) + " para " + quando(salvo) + ".", "/profissional/agenda");
 
         return converterParaDTO(salvo);
@@ -258,7 +259,7 @@ public class AppointmentService {
         AppointmentModel salvo = repository.save(appointment);
         log.info("Agendamento ID {} atualizado com sucesso.", salvo.getId());
         if (dto.getDataHora() != null && salvo.getTutor() != null) {
-            notificacaoService.notificar(salvo.getPrestador(),
+            notificacaoService.notificar(salvo.getPrestador(), NotificacaoTipo.REMARCACAO,
                     salvo.getTutor().getNome() + " remarcou " + servicoDe(salvo) + " para " + quando(salvo) + ".", "/profissional/agenda");
         }
 
@@ -326,7 +327,7 @@ public class AppointmentService {
         AppointmentModel salvo = repository.save(appointment);
         log.info("Novo horário proposto para o agendamento ID {}", id);
         if (salvo.getTutor() != null) {
-            notificacaoService.notificar(salvo.getTutor(),
+            notificacaoService.notificar(salvo.getTutor(), NotificacaoTipo.REMARCACAO,
                     nomeDoPrestador(salvo.getPrestador()) + " propôs mudar " + servicoDe(salvo) + " de " + quando(salvo)
                             + " para " + quando(novoHorario) + ". Aceite ou escolha outro horário.", "/tutor/agendamentos");
         }
@@ -360,7 +361,7 @@ public class AppointmentService {
         AppointmentModel salvo = repository.save(appointment);
         log.info("Novo horário aceito no agendamento ID {}", id);
         if (salvo.getTutor() != null) {
-            notificacaoService.notificar(salvo.getPrestador(),
+            notificacaoService.notificar(salvo.getPrestador(), NotificacaoTipo.CONFIRMACAO,
                     salvo.getTutor().getNome() + " aceitou o novo horário: " + servicoDe(salvo) + " em " + quando(salvo) + ".", "/profissional/agenda");
         }
 
@@ -391,11 +392,11 @@ public class AppointmentService {
         String oQue = servicoDe(agendamento) + " de " + quando(agendamento);
         boolean foiOTutor = autor.getId().equals(tutor.getId());
         switch (status) {
-            case CONFIRMADO -> notificacaoService.notificar(tutor, nomePrestador + " confirmou " + oQue + ".", "/tutor/agendamentos");
-            case FINALIZADO -> notificacaoService.notificar(tutor, nomePrestador + " concluiu " + oQue + ". Que tal avaliar o atendimento?", "/tutor/historico");
+            case CONFIRMADO -> notificacaoService.notificar(tutor, NotificacaoTipo.CONFIRMACAO, nomePrestador + " confirmou " + oQue + ".", "/tutor/agendamentos");
+            case FINALIZADO -> notificacaoService.notificar(tutor, NotificacaoTipo.CONCLUSAO, nomePrestador + " concluiu " + oQue + ". Que tal avaliar o atendimento?", "/tutor/historico");
             case CANCELADO -> {
-                if (foiOTutor) notificacaoService.notificar(prestador, tutor.getNome() + " cancelou " + oQue + ".", "/profissional/agenda");
-                else notificacaoService.notificar(tutor, nomePrestador + " cancelou " + oQue + ".", "/tutor/agendamentos");
+                if (foiOTutor) notificacaoService.notificar(prestador, NotificacaoTipo.CANCELAMENTO, tutor.getNome() + " cancelou " + oQue + ".", "/profissional/agenda");
+                else notificacaoService.notificar(tutor, NotificacaoTipo.CANCELAMENTO, nomePrestador + " cancelou " + oQue + ".", "/tutor/agendamentos");
             }
             default -> { }
         }

@@ -3,6 +3,7 @@ package pet_link.models;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import pet_link.enums.NotificacaoTipo;
 
 import java.time.LocalDateTime;
 
@@ -20,6 +21,11 @@ public class NotificacaoModel {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "destinatario_id", nullable = false)
     private Users destinatario;
+
+    /** Assunto do aviso; a tela usa para a cor. */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private NotificacaoTipo tipo = NotificacaoTipo.OUTRO;
 
     @Column(nullable = false, length = 300)
     private String texto;

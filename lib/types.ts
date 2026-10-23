@@ -375,8 +375,12 @@ export interface NovoPrestadorDto {
   bairro: string;
 }
 
+/** Assunto do aviso (a cor do ícone sai dele). */
+export type NotificacaoTipo = "PEDIDO" | "REMARCACAO" | "CONFIRMACAO" | "CONCLUSAO" | "CANCELAMENTO" | "OUTRO";
+
 export interface Notificacao {
   id: number;
+  tipo: NotificacaoTipo;
   texto: string;
   /** Página do site que mostra o assunto do aviso. */
   link: string;

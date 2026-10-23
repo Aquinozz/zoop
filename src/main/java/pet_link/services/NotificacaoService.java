@@ -7,6 +7,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import pet_link.dtos.NotificacaoDTO;
 import pet_link.dtos.PaginaDTO;
+import pet_link.enums.NotificacaoTipo;
 import pet_link.exceptions.ResourceNotFoundException;
 import pet_link.models.NotificacaoModel;
 import pet_link.models.Users;
@@ -27,12 +28,19 @@ public class NotificacaoService {
     private final NotificacaoRepository repository;
     private final UserRepository userRepository;
 
-    /** Participa da transação de quem chama: se a ação for desfeita, o aviso também é. */
+    /** Aviso que não é de atendimento (senha, comunidade, assinatura, avaliação): tipo OUTRO. */
     @Transactional
     public void notificar(Users destinatario, String texto, String link) {
+        notificar(destinatario, NotificacaoTipo.OUTRO, texto, link);
+    }
+
+    /** Participa da transação de quem chama: se a ação for desfeita, o aviso também é. */
+    @Transactional
+    public void notificar(Users destinatario, NotificacaoTipo tipo, String texto, String link) {
         if (destinatario == null) return;
         NotificacaoModel notificacao = new NotificacaoModel();
         notificacao.setDestinatario(destinatario);
+        notificacao.setTipo(tipo == null ? NotificacaoTipo.OUTRO : tipo);
         notificacao.setTexto(texto.length() > MAX_TEXTO ? texto.substring(0, MAX_TEXTO - 1) + "…" : texto);
         notificacao.setLink(link);
         notificacao.setCriadaEm(LocalDateTime.now());

@@ -7,26 +7,28 @@ import { Bell, CalendarCheck, CalendarClock, CalendarX, CheckCheck, Trash2, X } 
 
 import { formatDateTime } from "@/lib/format";
 import { notificacaoService } from "@/lib/services";
-import type { Notificacao } from "@/lib/types";
+import type { Notificacao, NotificacaoTipo } from "@/lib/types";
 
 const INTERVALO = 30000;
 
 /**
- * Cor do aviso de atendimento, a mesma dos status: azul confirmação, amarelo pedido ou mudança de horário, verde
- * concluído, vermelho cancelamento. O servidor manda só o texto, então a cor sai das frases que ele usa.
+ * Ícone e cor de cada tipo de aviso, os mesmos dos status: amarelo pedido ou mudança de horário, azul confirmação,
+ * verde concluído, vermelho cancelamento. Os outros avisos (avaliação, comunidade, conta) levam um sino neutro, para
+ * o texto de todos ficar alinhado.
  */
-const AVISOS = [
-  { tom: "danger", icone: CalendarX, frase: / cancelou / },
-  { tom: "info", icone: CalendarCheck, frase: / confirmou | aceitou o novo horário/ },
-  { tom: "success", icone: CheckCheck, frase: / concluiu / },
-  { tom: "warning", icone: CalendarClock, frase: / pediu um agendamento | remarcou | propôs mudar / },
-] as const;
-/** Os outros avisos (avaliação, comunidade, conta) levam um sino neutro, para o texto de todos ficar alinhado. */
-const AVISO_NEUTRO = { tom: "neutral", icone: Bell } as const;
+const AVISOS: Record<NotificacaoTipo, { tom: string; icone: typeof Bell }> = {
+  PEDIDO: { tom: "warning", icone: CalendarClock },
+  REMARCACAO: { tom: "warning", icone: CalendarClock },
+  CONFIRMACAO: { tom: "info", icone: CalendarCheck },
+  CONCLUSAO: { tom: "success", icone: CheckCheck },
+  CANCELAMENTO: { tom: "danger", icone: CalendarX },
+  OUTRO: { tom: "neutral", icone: Bell },
+};
 
 /** Um aviso com link para o assunto e botão de apagar; usado no sino e em /notificacoes. */
 export function ItemNotificacao({ item, onAbrir, onApagar }: { item: Notificacao; onAbrir?: () => void; onApagar: (item: Notificacao) => void }) {
-  const aviso = AVISOS.find(({ frase }) => frase.test(item.texto)) ?? AVISO_NEUTRO;
+  // Tipo desconhecido (ou ausente) fica com o sino neutro.
+  const aviso = AVISOS[item.tipo] ?? AVISOS.OUTRO;
   return (
     <li className={item.lida ? "" : "is-nova"}>
       <i className={`zoop-aviso-icone zoop-aviso-icone--${aviso.tom}`} aria-hidden="true"><aviso.icone /></i>
