@@ -46,6 +46,9 @@ const SINAIS: { id: SinalDoDia; rotulo: string }[] = [
   { id: "concluido", rotulo: "Concluído" },
 ];
 
+/** Ordem em que a legenda aparece (a lista acima é a prioridade da bolinha do dia, do mais urgente). */
+const ORDEM_DA_LEGENDA: SinalDoDia[] = ["concluido", "confirmado", "pendente"];
+
 function sinalDe(item: AgendamentoResponseDto): SinalDoDia | null {
   if (item.status === "FINALIZADO") return "concluido";
   if (!isOpen(item)) return null;
@@ -279,8 +282,8 @@ export default function AppointmentsPage() {
           </div>
           <div className="zoop-calendar__legend">
             <span><i /> {monthAppointments.length} {monthAppointments.length === 1 ? "agendamento" : "agendamentos"} no mês</span>
-            {SINAIS.filter((sinal) => [...sinaisDoMes.values()].includes(sinal.id)).map((sinal) => (
-              <span className={`sinal-${sinal.id}`} key={sinal.id}><i /> {sinal.rotulo}</span>
+            {ORDEM_DA_LEGENDA.filter((id) => [...sinaisDoMes.values()].includes(id)).map((id) => (
+              <span className={`sinal-${id}`} key={id}><i /> {SINAIS.find((sinal) => sinal.id === id)?.rotulo}</span>
             ))}
           </div>
           <div className="zoop-calendar__next">

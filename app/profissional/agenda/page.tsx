@@ -9,7 +9,7 @@ import { MapaLocal } from "@/components/zoop/map";
 import { EmptyState, ErrorState, LoadingState, Modal, PageIntro, PersonAvatar, PetAvatar, StatusPill } from "@/components/zoop/ui";
 import { isTaken, isoDay, slotsFor } from "@/lib/agenda";
 import { agendamentoService, chatService, prestadorService } from "@/lib/services";
-import { anos, capitalize, errorMessage, formatDateTime, formatTime, initialsOf, parseBackendDate, sameDay, statusLabel, statusTone, toBackendDateTime, tomDoAgendamento } from "@/lib/format";
+import { anos, capitalize, errorMessage, formatDateTime, formatTime, initialsOf, parseBackendDate, sameDay, statusLabel, statusTone, temPropostaAberta, toBackendDateTime, tomDoAgendamento } from "@/lib/format";
 import type { AgendamentoResponseDto, AppointmentStatus, PrestadorResponseDto } from "@/lib/types";
 
 const FIRST_HOUR = 7;
@@ -29,8 +29,8 @@ const TEXTOS: Record<Visao, { anterior: string; proximo: string; vazio: string; 
   semana: { anterior: "Semana anterior", proximo: "Próxima semana", vazio: "Nenhum atendimento nesta semana.", livre: "Semana livre" },
   mes: { anterior: "Mês anterior", proximo: "Próximo mês", vazio: "Nenhum atendimento neste mês.", livre: "Mês livre" },
 };
-/** Ordem da legenda de cores (a mesma do andamento do atendimento). */
-const LEGENDA: AppointmentStatus[] = ["AGENDADO", "CONFIRMADO", "FINALIZADO", "CANCELADO"];
+/** Ordem da legenda de cores: concluído, confirmado, aguardando (e depois remarcado e cancelado). */
+const LEGENDA: AppointmentStatus[] = ["FINALIZADO", "CONFIRMADO", "AGENDADO"];
 
 /** No celular a agenda mostra um dia por vez (mesmo ponto de quebra do CSS). */
 const CELULAR = "(max-width: 700px)";
@@ -364,20 +364,27 @@ export default function ProfessionalAgenda() {
                     style={{ gridColumn: group[0].column + 2, gridRow: `${linhas.indexOf(group[0].row) + 1} / span 1` }}
                     key={`${group[0].column}-${group[0].row}`}
                   >
-                    {group.map(({ item }) => (
+                    {group.map(({ item, row }) => {
+                      // A linha da grade já diz a hora: a caixa só repete o horário quando ele é outro (10:30 na linha
+                      // das 10:00, por exemplo). Para leitor de tela a hora vai junto com o status.
+                      const hora = formatTime(item.dataHora);
+                      const horaNaCaixa = hora !== hours[row];
+                      return (
                       <button
                         type="button"
                         className={`zoop-agenda-event zoop-agenda-event--${tomDoAgendamento(item)} ${item.status === "CANCELADO" ? "is-cancelled" : ""} ${selected?.id === item.id ? "is-selected" : ""} ${emAberto(item) && item.dataHoraProposta ? "has-proposta" : ""}`}
                         onClick={() => selecionar(item.id)}
                         data-status={item.status}
                         key={item.id}
-                        title={`${formatTime(item.dataHora)} · ${item.servico || "Atendimento"} · ${item.pet.nome} (tutor(a): ${item.tutor.nome})${emAberto(item) && item.dataHoraProposta ? " · novo horário proposto" : ""}`}
+                        title={`${hora} · ${item.servico || "Atendimento"} · ${item.pet.nome} (tutor(a): ${item.tutor.nome}) · ${emAberto(item) && item.dataHoraProposta ? "novo horário proposto" : statusLabel(item.status)}`}
                       >
-                        <span>{formatTime(item.dataHora)}</span><strong>{item.servico || "Atendimento"}</strong><small>{item.pet.nome} · {item.tutor.nome}</small>
+                        {horaNaCaixa && <span>{hora}</span>}<strong>{item.servico || "Atendimento"}</strong><small>{item.pet.nome} · {item.tutor.nome}</small>
                         {emAberto(item) && item.dataHoraProposta && <CalendarClock className="zoop-agenda-event__remarcado" aria-hidden="true" />}
-                        {visao === "dia" && <em>{emAberto(item) && item.dataHoraProposta ? `Novo horário proposto: ${formatDateTime(item.dataHoraProposta)}` : statusLabel(item.status)}</em>}
+                        {/* O status vem pela cor da caixa; o texto fica só para leitor de tela (e no title, ao passar o mouse). */}
+                        <span className="sr-only">{horaNaCaixa ? "" : `${hora} · `}{emAberto(item) && item.dataHoraProposta ? "Novo horário proposto" : statusLabel(item.status)}</span>
                       </button>
-                    ))}
+                      );
+                    })}
                   </div>
                 ))}
                 {!eventosVisiveis.length && <div className="zoop-agenda-empty">{avisoVazio}</div>}
@@ -387,10 +394,11 @@ export default function ProfessionalAgenda() {
           {/* A legenda só aparece quando há atendimentos na tela. */}
           {!error && !carregando && (visao === "mes" ? doPeriodo.length > 0 : !semGrade) && (
             <ul className="zoop-agenda-legenda" aria-label="O que cada cor significa">
-              {LEGENDA.filter((status) => showCancelled || status !== "CANCELADO").map((status) => (
+              {LEGENDA.map((status) => (
                 <li key={status}><i className={`zoop-agenda-cor zoop-agenda-event--${statusTone(status)}`} aria-hidden="true" />{statusLabel(status)}</li>
               ))}
               <li><i className="zoop-agenda-cor zoop-agenda-event--warning has-proposta" aria-hidden="true" /><CalendarClock aria-hidden="true" />Remarcado<span className="zoop-agenda-legenda__extra">&nbsp;(novo horário proposto)</span></li>
+              {showCancelled && <li><i className="zoop-agenda-cor zoop-agenda-event--danger" aria-hidden="true" />{statusLabel("CANCELADO")}</li>}
             </ul>
           )}
         </section>
@@ -417,7 +425,8 @@ export default function ProfessionalAgenda() {
                   </div>
                 )}
               </div>
-              <StatusPill tone={statusTone(selected.status)}>{statusLabel(selected.status)}</StatusPill>
+              {/* Mesma cor da caixa na agenda (e mesmo texto da tela do tutor): amarelo enquanto o novo horário espera resposta. */}
+              <StatusPill tone={tomDoAgendamento(selected)}>{temPropostaAberta(selected) ? "Novo horário proposto" : statusLabel(selected.status)}</StatusPill>
               {emAberto(selected) && selected.dataHoraProposta && (
                 <div className="zoop-proposta">
                   <CalendarClock />

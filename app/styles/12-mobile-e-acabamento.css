@@ -71,7 +71,7 @@ html:has(.zoop-modal-layer) { overflow: hidden; overscroll-behavior: none; }
   .zoop-week-calendar[data-day="3"] .zoop-agenda-slot[data-col="3"],
   .zoop-week-calendar[data-day="4"] .zoop-agenda-slot[data-col="4"],
   .zoop-week-calendar[data-day="5"] .zoop-agenda-slot[data-col="5"],
-  .zoop-week-calendar[data-day="6"] .zoop-agenda-slot[data-col="6"] { display: flex; flex-direction: row; padding: 3px 6px; }
+  .zoop-week-calendar[data-day="6"] .zoop-agenda-slot[data-col="6"] { display: flex; padding: 3px 6px; }
   .zoop-agenda-slot .zoop-agenda-event,
   .zoop-agenda-slot:not([data-count="1"]) .zoop-agenda-event {
     display: grid;
@@ -84,6 +84,8 @@ html:has(.zoop-modal-layer) { overflow: hidden; overscroll-behavior: none; }
   .zoop-agenda-slot:not([data-count="1"]) .zoop-agenda-event small { display: block; grid-column: 1 / -1; font-size: .7rem; }
   .zoop-agenda-slot .zoop-agenda-event span { font-size: .72rem; }
   .zoop-agenda-slot .zoop-agenda-event strong { font-size: .8rem; }
+  /* Sem o horário na caixa (a linha já diz a hora), o nome do serviço ocupa a largura toda. */
+  .zoop-agenda-slot .zoop-agenda-event strong:first-child { grid-column: 1 / -1; }
   /* "Agenda de hoje" vira lista de cartões (sem rolagem lateral) */
   .zoop-schedule-table { overflow: visible; }
   .zoop-schedule-table .zoop-table-head { display: none; }
@@ -117,15 +119,11 @@ html:has(.zoop-modal-layer) .zoop-sidebar { z-index: 0; }
 }
 
 /* Vários atendimentos no mesmo horário (01/10/2026): antes ficavam um em cima do outro e só aparecia um.
-   Agora cada dia/hora tem um .zoop-agenda-slot que divide o espaço, na ordem em que foram marcados. */
-.zoop-agenda-slot { z-index: 2; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 3px; padding: 2px 3px; }
-.zoop-agenda-slot .zoop-agenda-event { flex: 1 1 0; min-width: 0; min-height: 0; margin: 0; }
-@media (min-width: 701px) {
-  .zoop-agenda-slot:not([data-count="1"]) .zoop-agenda-event { display: flex; align-items: center; gap: 5px; padding: 0 6px; }
-  .zoop-agenda-slot:not([data-count="1"]) .zoop-agenda-event span { flex: none; }
-  .zoop-agenda-slot:not([data-count="1"]) .zoop-agenda-event strong { flex: 1 1 auto; min-width: 0; }
-  .zoop-agenda-slot:not([data-count="1"]) .zoop-agenda-event small { display: none; }
-}
+   Agora cada dia/hora tem um .zoop-agenda-slot, na ordem em que foram marcados. Revisto em 23/10/2026: em vez de
+   dividir a altura de uma linha (ficavam espremidos, sem o pet), cada caixa tem o tamanho do seu conteúdo, uma embaixo
+   da outra, e a linha da hora cresce para caber todas (ver a grade em 10-profissional-refinos.css). */
+.zoop-agenda-slot { z-index: 2; min-width: 0; display: flex; flex-direction: column; gap: 3px; padding: 2px 3px; }
+.zoop-agenda-slot .zoop-agenda-event { flex: 1 0 auto; min-width: 0; margin: 0; }
 
 /* ===== Acabamento desktop (01/10/2026) =====
    Tudo aqui é para telas > 700/960px ou não altera o layout do celular. */

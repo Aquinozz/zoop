@@ -115,22 +115,20 @@
 }
 
 /* Agenda compacta: a grade tem só as linhas das horas com atendimento (--linhas vem da página; no celular, do dia
-   aberto). Cada hora tem no mínimo 56px no celular e no tablet e 76px no computador, e não estica até a altura dos
-   detalhes quando há poucas horas; "Mostrar horários vazios" volta às 14 linhas, com rolagem. */
-.zoop-week-calendar__body { grid-template-rows: repeat(var(--linhas, 14), minmax(56px, 1fr)); height: auto; max-height: 560px; }
-.zoop-week-calendar__times, .zoop-week-calendar__grid { grid-template-rows: repeat(var(--linhas, 14), minmax(0, 1fr)); }
+   aberto). Cada hora tem no mínimo 56px no celular e no tablet e 76px no computador, e cresce sozinha quando tem
+   vários atendimentos; as outras horas não mudam. A coluna das horas e as linhas do fundo usam subgrid, então
+   acompanham a altura de cada hora. "Mostrar horários vazios" volta às 14 linhas, com rolagem. */
+.zoop-week-calendar__body { grid-template-rows: repeat(var(--linhas, 14), minmax(56px, auto)); height: auto; max-height: 560px; }
+.zoop-week-calendar__times, .zoop-week-calendar__grid { grid-template-rows: repeat(var(--linhas, 14), minmax(0, 1fr)); grid-template-rows: subgrid; }
 @media (min-width: 961px) {
-  .zoop-week-calendar__body { grid-template-rows: repeat(var(--linhas, 14), minmax(76px, 1fr)); max-height: 640px; }
+  .zoop-week-calendar__body { grid-template-rows: repeat(var(--linhas, 14), minmax(76px, auto)); max-height: 640px; }
   .zoop-week-calendar__header > div { min-height: 70px; font-size: var(--zoop-text-xs); }
   .zoop-week-calendar__times { font-size: var(--zoop-text-xs); }
   .zoop-week-calendar .zoop-agenda-event { padding: 8px 10px; }
   .zoop-week-calendar .zoop-agenda-event span, .zoop-week-calendar .zoop-agenda-event small { font-size: var(--zoop-text-xs); }
   .zoop-week-calendar .zoop-agenda-event strong { font-size: var(--zoop-text-sm); }
-  /* O nome do serviço quebra em até duas linhas em vez de cortar ("Banho e To…"), e a linha da hora cresce para
-     caber (as caixas tinham min-height: 0 e escondiam a segunda linha). */
-  .zoop-week-calendar--semana .zoop-agenda-slot[data-count="1"] .zoop-agenda-event strong { display: -webkit-box; white-space: normal; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-  .zoop-week-calendar--semana .zoop-agenda-slot[data-count="1"] { min-height: auto; }
-  .zoop-week-calendar--semana .zoop-agenda-slot[data-count="1"] .zoop-agenda-event { flex: 1 0 auto; min-height: auto; }
+  /* O nome do serviço quebra em até duas linhas em vez de cortar ("Banho e To…"). */
+  .zoop-week-calendar--semana .zoop-agenda-event strong { display: -webkit-box; white-space: normal; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 }
 /* No tablet e no celular os detalhes ficam embaixo da agenda: ao tocar num atendimento a página rola até eles
    (o scroll-margin desconta o cabeçalho fixo). */
@@ -144,14 +142,13 @@
    (centralizado, os dias com contador subiam e ficavam desalinhados dos outros). */
 .zoop-week-calendar__header > div { align-content: start; padding-top: 12px; }
 
-/* Visão "Hoje": uma coluna só (sem cabeçalho, a data está na barra de cima), com caixas largas que mostram também o
-   status. Caixa larga não cresce ao passar o mouse (o scale de 2% a fazia sair da coluna). */
+/* Visão "Hoje": uma coluna só (sem cabeçalho, a data está na barra de cima), com caixas largas. O status é só a cor
+   da caixa, sem etiqueta dentro. Caixa larga não cresce ao passar o mouse (o scale de 2% a fazia sair da coluna). */
 .zoop-week-calendar--dia .zoop-week-calendar__body { grid-template-columns: 58px minmax(0, 1fr); }
 .zoop-week-calendar--dia .zoop-week-calendar__grid { grid-template-columns: minmax(0, 1fr); }
 .zoop-week-calendar--dia .zoop-agenda-event { display: flex; align-items: center; gap: 14px; padding: 8px 14px; }
 .zoop-week-calendar--dia .zoop-agenda-event:hover { transform: none; }
 .zoop-week-calendar--dia .zoop-agenda-event small { flex: 1 1 auto; min-width: 0; }
-.zoop-week-calendar--dia .zoop-agenda-event em { flex: none; padding: 3px 10px; color: var(--zoop-ink); font-size: var(--zoop-text-xs); font-style: normal; font-weight: 600; background: var(--zoop-surface); border-radius: var(--zoop-radius-pill); }
 
 /* Visão do mês: semanas inteiras, de segunda a domingo; o dia de hoje fica destacado. */
 .zoop-agenda-mes__semana, .zoop-agenda-mes__dias { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
@@ -173,9 +170,12 @@
 .zoop-agenda-event.has-proposta { position: relative; }
 .zoop-agenda-event__remarcado { position: absolute; top: 5px; right: 6px; width: 15px; height: 15px; color: var(--zoop-remarcado-borda); }
 .zoop-week-calendar--dia .zoop-agenda-event__remarcado { position: static; flex: none; order: -1; }
+/* O nome do serviço fica na primeira linha da caixa (a hora não se repete): deixa espaço para o ícone do canto. No
+   "Hoje" do computador o ícone fica antes do texto, então não precisa. */
+.zoop-agenda-event.has-proposta strong { padding-right: 16px; }
 .zoop-agenda-mes__item.has-proposta { border: 2px dashed var(--zoop-remarcado-borda); }
 .zoop-agenda-mes__item.is-cancelled { text-decoration: line-through; }
-.zoop-agenda-mes__item.is-selected { box-shadow: 0 0 0 2px var(--zoop-surface), 0 0 0 4px var(--zoop-forest); }
+.zoop-agenda-mes__item.is-selected { filter: brightness(1.08); box-shadow: 0 0 10px 1px var(--zoop-agenda-brilho); }
 .zoop-agenda-mes__mais { align-self: flex-start; padding: 0 4px; color: var(--zoop-lime-ink); font: inherit; font-size: var(--zoop-text-xs); font-weight: 600; background: none; border: 0; cursor: pointer; }
 .zoop-agenda-mes__vazio { margin: 0; padding: 14px; color: var(--zoop-muted); font-size: .85rem; text-align: center; }
 
@@ -186,16 +186,20 @@
 .zoop-agenda-legenda i.has-proposta { border: 2px dashed var(--zoop-remarcado-borda); }
 .zoop-agenda-legenda svg { width: 14px; height: 14px; margin-left: -2px; color: var(--zoop-remarcado-borda); }
 
+@media (min-width: 701px) {
+  .zoop-week-calendar--dia .zoop-agenda-event.has-proposta strong { padding-right: 0; }
+}
 @media (max-width: 960px) {
   .zoop-agenda-mes__dia { min-height: 92px; padding: 5px 4px; }
   .zoop-agenda-mes__item { padding: 2px 5px; font-size: var(--zoop-text-2xs); }
 }
-/* Celular: no "Hoje" a coluna da hora volta aos 46px e o status sai da caixa (já aparece nos detalhes); no mês, os
+/* Celular: no "Hoje" a coluna da hora volta aos 46px; no mês, os
    atendimentos viram bolinhas com a cor forte do status e o dia inteiro é o botão que abre o dia. */
 @media (max-width: 700px) {
   .zoop-agenda-visoes { margin-right: 0; }
   .zoop-week-calendar--dia .zoop-week-calendar__body { grid-template-columns: 46px minmax(0, 1fr); }
-  .zoop-week-calendar--dia .zoop-agenda-event em { display: none; }
+  /* No celular a caixa empilha serviço e pet; o espaço de 14px do computador (itens lado a lado) separava os dois. */
+  .zoop-week-calendar--dia .zoop-agenda-event { row-gap: 1px; }
   .zoop-week-calendar--dia .zoop-agenda-event__remarcado { position: absolute; }
   .zoop-agenda-mes__semana span { padding: 10px 0; }
   .zoop-agenda-mes__dia { flex-flow: row wrap; justify-content: center; align-content: flex-start; gap: 3px; min-height: 58px; padding: 4px 2px 6px; }
