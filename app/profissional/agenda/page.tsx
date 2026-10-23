@@ -87,7 +87,8 @@ function startOfDay(date: Date) {
 export default function ProfessionalAgenda() {
   const notice = useZoopNotice();
   const router = useRouter();
-  const [appointments, setAppointments] = useState<AgendamentoResponseDto[] | null>(null);
+  // Atendimentos junto com o período a que pertencem: enquanto não forem do período na tela, ela mostra "Carregando".
+  const [appointments, setAppointments] = useState<{ de: string; ate: string; lista: AgendamentoResponseDto[] } | null>(null);
   const [error, setError] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [today] = useState(() => new Date());
@@ -125,13 +126,17 @@ export default function ProfessionalAgenda() {
   const de = isoDay(periodo.de);
   const ate = isoDay(periodo.ate);
 
+  // Só o período exibido é pedido ao servidor. Trocando de período rápido, vale só a resposta do último pedido.
+  const ultimoPedido = useRef(0);
   const load = useCallback(() => {
-    // Só o período exibido é pedido ao servidor.
+    const pedido = ++ultimoPedido.current;
     agendamentoService
       .listar({ de, ate })
-      .then((data) => { setAppointments(data); setError(false); })
-      .catch(() => setError(true));
+      .then((data) => { if (pedido === ultimoPedido.current) { setAppointments({ de, ate, lista: data }); setError(false); } })
+      .catch(() => { if (pedido === ultimoPedido.current) setError(true); });
   }, [de, ate]);
+  // Tocar na visão que já está aberta (ex.: "Semana" na semana atual) não muda o período: os dados continuam valendo.
+  const carregando = !appointments || appointments.de !== de || appointments.ate !== ate;
 
   useEffect(load, [load]);
 
@@ -147,7 +152,7 @@ export default function ProfessionalAgenda() {
   const doPeriodo = useMemo(() => {
     const end = new Date(periodo.ate);
     end.setHours(23, 59, 59, 999);
-    return (appointments ?? [])
+    return (appointments?.lista ?? [])
       .filter((item) => {
         const date = parseBackendDate(item.dataHora);
         return date >= periodo.de && date <= end && (showCancelled || item.status !== "CANCELADO");
@@ -181,7 +186,11 @@ export default function ProfessionalAgenda() {
   const compacta = !mostrarVazios && eventosVisiveis.length > 0;
   // Sem atendimento no que está na tela, a grade vazia dá lugar a um aviso (a não ser com "Mostrar horários vazios").
   const semGrade = !mostrarVazios && !eventosVisiveis.length;
-  const avisoVazio = celular && visao === "semana" && events.length ? TEXTOS.dia.vazio : TEXTOS[visao].vazio;
+  // No celular a semana mostra um dia por vez: o aviso diz qual dia está aberto (o cabeçalho some quando ele está vazio).
+  const diaDoCelular = weekDays[mobileDay];
+  const avisoVazio = celular && visao === "semana"
+    ? `Nenhum atendimento ${mobileDay >= 5 ? "no" : "na"} ${diaDoCelular.name.toLowerCase()}, ${diaDoCelular.date.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}.`
+    : TEXTOS[visao].vazio;
   const linhas = useMemo(
     () => (compacta ? [...new Set(eventosVisiveis.map((event) => event.row))].sort((a, b) => a - b) : hours.map((_, linha) => linha)),
     [compacta, eventosVisiveis],
@@ -191,11 +200,14 @@ export default function ProfessionalAgenda() {
     [colunas, events],
   );
 
-  // Sem nada escolhido, os detalhes mostram o primeiro atendimento do que está na tela (no celular, do dia aberto).
-  const selected = useMemo(
-    () => doPeriodo.find((item) => item.id === selectedId) ?? eventosVisiveis[0]?.item ?? doPeriodo[0] ?? null,
-    [doPeriodo, eventosVisiveis, selectedId],
-  );
+  // Sem nada escolhido, os detalhes mostram o primeiro atendimento do que está na tela. No celular, só do dia aberto:
+  // dia vazio fica "Dia livre" (mostrar o de outro dia parecia que a tela não tinha mudado).
+  const selected = useMemo(() => {
+    const escolhido = doPeriodo.find((item) => item.id === selectedId);
+    if (escolhido) return escolhido;
+    if (celular && visao === "semana") return eventosVisiveis[0]?.item ?? null;
+    return eventosVisiveis[0]?.item ?? doPeriodo[0] ?? null;
+  }, [celular, doPeriodo, eventosVisiveis, selectedId, visao]);
 
   /** `diaDoCelular`: dia aberto na semana do celular (padrão: o próprio dia de referência). */
   function irPara(novaVisao: Visao, dia: Date, diaDoCelular = (dia.getDay() + 6) % 7) {
@@ -203,7 +215,6 @@ export default function ProfessionalAgenda() {
     setReferencia(startOfDay(dia));
     if (novaVisao === "semana") setMobileDay(diaDoCelular);
     setSelectedId(null);
-    setAppointments(null);
   }
 
   // Ao sair do mês, volta para a semana de hoje se ele estiver no mês exibido; senão, para a primeira semana dele.
@@ -224,9 +235,10 @@ export default function ProfessionalAgenda() {
 
   function selecionar(id: number) {
     setSelectedId(id);
-    // Quando os detalhes ficam embaixo da agenda (notebook, tablet e celular), rola até eles se estiverem fora da tela.
+    // Quando os detalhes ficam embaixo da agenda (tablet e celular), rola até eles se começarem na metade de baixo da
+    // tela (aparecia só o título, sem as informações e os botões).
     const detalhes = detalhesRef.current;
-    if (detalhes && detalhes.getBoundingClientRect().top > window.innerHeight - 120) {
+    if (detalhes && detalhes.getBoundingClientRect().top > window.innerHeight / 2) {
       const semMovimento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       detalhes.scrollIntoView({ behavior: semMovimento ? "auto" : "smooth", block: "start" });
     }
@@ -310,7 +322,7 @@ export default function ProfessionalAgenda() {
         <section className={`zoop-panel zoop-week-calendar zoop-week-calendar--${visao} zoop-reveal`} data-day={visao === "dia" ? 0 : mobileDay}>
           {error ? (
             <ErrorState message="Não foi possível carregar a agenda." onRetry={load} />
-          ) : appointments === null ? (
+          ) : carregando ? (
             <LoadingState label="Carregando agenda..." />
           ) : visao === "mes" ? (
             <AgendaDoMes
@@ -373,12 +385,12 @@ export default function ProfessionalAgenda() {
             </div>
           )}
           {/* A legenda só aparece quando há atendimentos na tela. */}
-          {!error && appointments !== null && (visao === "mes" ? doPeriodo.length > 0 : !semGrade) && (
+          {!error && !carregando && (visao === "mes" ? doPeriodo.length > 0 : !semGrade) && (
             <ul className="zoop-agenda-legenda" aria-label="O que cada cor significa">
               {LEGENDA.filter((status) => showCancelled || status !== "CANCELADO").map((status) => (
                 <li key={status}><i className={`zoop-agenda-cor zoop-agenda-event--${statusTone(status)}`} aria-hidden="true" />{statusLabel(status)}</li>
               ))}
-              <li><i className="zoop-agenda-cor zoop-agenda-event--warning has-proposta" aria-hidden="true" /><CalendarClock aria-hidden="true" />Remarcado (novo horário proposto)</li>
+              <li><i className="zoop-agenda-cor zoop-agenda-event--warning has-proposta" aria-hidden="true" /><CalendarClock aria-hidden="true" />Remarcado<span className="zoop-agenda-legenda__extra">&nbsp;(novo horário proposto)</span></li>
             </ul>
           )}
         </section>
@@ -447,7 +459,7 @@ export default function ProfessionalAgenda() {
               )}
             </>
           ) : (
-            <EmptyState title={TEXTOS[visao].livre} description="Escolha outro período ou aguarde novas solicitações." />
+            <EmptyState title={celular && visao === "semana" ? TEXTOS.dia.livre : TEXTOS[visao].livre} description="Escolha outro período ou aguarde novas solicitações." />
           )}
         </aside>
       </div>

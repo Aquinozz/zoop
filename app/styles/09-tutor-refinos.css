@@ -105,3 +105,8 @@ span.zoop-status--gold { color: var(--zoop-gold-ink); }
 .zoop-appointment-card--success > time span { color: var(--zoop-concluido-texto); background: var(--zoop-concluido-bg); }
 .zoop-appointment-card--danger > time { border-color: var(--zoop-cancelado-bg); }
 .zoop-appointment-card--danger > time span { color: var(--zoop-cancelado-texto); background: var(--zoop-cancelado-bg); }
+@media (max-width: 700px) {
+  /* Cartão no celular: a foto do pet (66px) passava da coluna de 52px e ficava por cima da data; agora cabe nela. */
+  .zoop-appointment-card { grid-template-columns: 62px 44px minmax(0, 1fr); }
+  .zoop-appointment-card > .zoop-pet-avatar { width: 44px; height: 44px; }
+}

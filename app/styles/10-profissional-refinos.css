@@ -210,6 +210,11 @@
   .zoop-agenda-mes__item.zoop-agenda-event--success { background: var(--zoop-concluido-forte); }
   .zoop-agenda-mes__item.zoop-agenda-event--danger { background: var(--zoop-cancelado-bg); }
   .zoop-agenda-mes__mais { display: none; }
+  /* Legenda em duas colunas alinhadas e letra menor (em linha corrida ela quebrava em lugares diferentes). */
+  .zoop-agenda-legenda { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; padding: 10px 12px; font-size: var(--zoop-text-2xs); }
+  .zoop-agenda-legenda i { width: 12px; height: 12px; }
+  .zoop-agenda-legenda svg { width: 12px; height: 12px; }
+  .zoop-agenda-legenda__extra { display: none; }
 }
 .zoop-week-calendar__header > div.sem-atendimento:not(.is-today) { color: var(--zoop-muted); }
 .zoop-week-calendar__header > div.sem-atendimento strong { font-weight: 500; }
