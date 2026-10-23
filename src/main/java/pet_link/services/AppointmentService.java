@@ -433,6 +433,13 @@ public class AppointmentService {
             return;
         }
 
+        // O profissional finaliza no dia do atendimento (no balcão, ao fim do dia). Depois do dia só dá para cancelar ou
+        // propor outro horário; se alguém esqueceu de finalizar, a equipe (admin) corrige.
+        if (novo == AppointmentStatus.FINALIZADO && !appointment.getDataHora().toLocalDate().equals(LocalDate.now())) {
+            throw new BadRequestException("Só é possível finalizar no dia do atendimento (" + quando(appointment)
+                    + "). Depois do dia, cancele ou proponha outro horário.");
+        }
+
         boolean ehPrestadorDono = ehPrestadorDono(appointment, current);
         boolean ehTutorDono = temRole(current, UserRole.ROLE_TUTOR)
                 && appointment.getTutor() != null

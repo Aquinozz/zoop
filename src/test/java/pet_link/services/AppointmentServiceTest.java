@@ -21,6 +21,7 @@ import pet_link.repositories.AppointmentRepository;
 import pet_link.repositories.PetRepository;
 import pet_link.repositories.UserRepository;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -328,7 +329,8 @@ class AppointmentServiceTest {
     @Test
     void atualizarStatus_prestadorPodeFinalizarDepoisDoHorario() {
         AppointmentModel app = agendamento(AppointmentStatus.CONFIRMADO);
-        app.setDataHora(LocalDateTime.now().minusHours(1));
+        // Começo de hoje: já passou e é sempre o mesmo dia (uma hora atrás vira ontem quando o teste roda de madrugada).
+        app.setDataHora(LocalDate.now().atStartOfDay());
         when(userRepository.findByEmail(prestador.getEmail())).thenReturn(Optional.of(prestador));
         when(repository.findById(app.getId())).thenReturn(Optional.of(app));
         when(repository.save(any(AppointmentModel.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -337,6 +339,46 @@ class AppointmentServiceTest {
 
         assertThat(result.getStatus()).isEqualTo("FINALIZADO");
         verify(notificacaoService).notificar(eq(tutor), contains("concluiu"), eq("/tutor/historico"));
+    }
+
+    @Test
+    void atualizarStatus_prestadorNaoFinalizaDepoisDoDia_lancaBadRequest() {
+        AppointmentModel app = agendamento(AppointmentStatus.CONFIRMADO);
+        app.setDataHora(LocalDate.now().minusDays(1).atTime(10, 0));
+        when(userRepository.findByEmail(prestador.getEmail())).thenReturn(Optional.of(prestador));
+        when(repository.findById(app.getId())).thenReturn(Optional.of(app));
+
+        assertThatThrownBy(() -> service.atualizarStatus(1L, "FINALIZADO", prestador.getEmail()))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("no dia do atendimento");
+        verify(repository, never()).save(any(AppointmentModel.class));
+    }
+
+    @Test
+    void atualizarStatus_prestadorAindaCancelaDepoisDoDia() {
+        AppointmentModel app = agendamento(AppointmentStatus.CONFIRMADO);
+        app.setDataHora(LocalDate.now().minusDays(1).atTime(10, 0));
+        when(userRepository.findByEmail(prestador.getEmail())).thenReturn(Optional.of(prestador));
+        when(repository.findById(app.getId())).thenReturn(Optional.of(app));
+        when(repository.save(any(AppointmentModel.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        AppointmentResponseDTO result = service.atualizarStatus(1L, "CANCELADO", prestador.getEmail());
+
+        assertThat(result.getStatus()).isEqualTo("CANCELADO");
+    }
+
+    @Test
+    void atualizarStatus_adminFinalizaDepoisDoDia() {
+        AppointmentModel app = agendamento(AppointmentStatus.CONFIRMADO);
+        app.setDataHora(LocalDate.now().minusDays(1).atTime(10, 0));
+        Users admin = usuario(1L, "ROLE_ADMIN");
+        when(userRepository.findByEmail(admin.getEmail())).thenReturn(Optional.of(admin));
+        when(repository.findById(app.getId())).thenReturn(Optional.of(app));
+        when(repository.save(any(AppointmentModel.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        AppointmentResponseDTO result = service.atualizarStatus(1L, "FINALIZADO", admin.getEmail());
+
+        assertThat(result.getStatus()).isEqualTo("FINALIZADO");
     }
 
     @Test
