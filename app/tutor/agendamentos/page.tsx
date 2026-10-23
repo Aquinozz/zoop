@@ -367,6 +367,7 @@ function RescheduleModal({
   // A semana e as datas bloqueadas só vêm no perfil individual do profissional.
   const [agenda, setAgenda] = useState<PrestadorResponseDto>(appointment.prestador);
   const [ocupados, setOcupados] = useState<{ dia: string; lista: string[] }>({ dia: "", lista: [] });
+  const [confirmados, setConfirmados] = useState<{ dia: string; lista: string[] }>({ dia: "", lista: [] });
   const [petId, setPetId] = useState(appointment.pet?.id ?? pets[0]?.id);
   const [domiciliar, setDomiciliar] = useState(!!appointment.atendimentoDomiciliar);
   const [endereco, setEndereco] = useState(appointment.enderecoAtendimento ?? "");
@@ -390,13 +391,16 @@ function RescheduleModal({
     };
   }, [appointment.prestador.id]);
 
-  // Horários já ocupados do profissional no dia escolhido.
+  // Horários já ocupados do profissional no dia escolhido (os confirmados nem aparecem na lista).
   useEffect(() => {
     if (!date) return;
     let cancelado = false;
     prestadorService.horariosOcupados(appointment.prestador.id, date)
       .then((lista) => { if (!cancelado) setOcupados({ dia: date, lista }); })
       .catch(() => { if (!cancelado) setOcupados({ dia: date, lista: [] }); });
+    prestadorService.horariosConfirmados(appointment.prestador.id, date)
+      .then((lista) => { if (!cancelado) setConfirmados({ dia: date, lista }); })
+      .catch(() => { if (!cancelado) setConfirmados({ dia: date, lista: [] }); });
     return () => {
       cancelado = true;
     };
@@ -411,9 +415,11 @@ function RescheduleModal({
   const proposta = appointment.dataHoraProposta ? parseBackendDate(appointment.dataHoraProposta) : null;
   const dataProposta = proposta ? `${proposta.getFullYear()}-${pad(proposta.getMonth() + 1)}-${pad(proposta.getDate())}` : "";
   const horaProposta = proposta ? `${pad(proposta.getHours())}:${pad(proposta.getMinutes())}` : "";
-  const outros = (ocupados.dia === date ? ocupados.lista : []).filter((hora) =>
-    !(date === dataOriginal && hora === horaOriginal) && !(date === dataProposta && hora === horaProposta));
-  const horaValida = slots.includes(time) && !isTaken(time, outros);
+  const deste = (hora: string) => (date === dataOriginal && hora === horaOriginal) || (date === dataProposta && hora === horaProposta);
+  const outros = (ocupados.dia === date ? ocupados.lista : []).filter((hora) => !deste(hora));
+  // Confirmados de outros atendimentos somem da lista; os outros ocupados aparecem como "(ocupado)".
+  const horarios = slots.filter((hora) => !isTaken(hora, (confirmados.dia === date ? confirmados.lista : []).filter((c) => !deste(c))));
+  const horaValida = horarios.includes(time) && !isTaken(time, outros);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -458,9 +464,9 @@ function RescheduleModal({
         <label><span>Data</span><input type="date" min={minDate} value={date} onChange={(event) => setDate(event.target.value)} required /></label>
         <label>
           <span>Horário</span>
-          <select value={horaValida ? time : ""} onChange={(event) => setTime(event.target.value)} disabled={slots.length === 0} required>
-            <option value="" disabled>{slots.length ? "Escolha um horário" : "Sem horários nesse dia"}</option>
-            {slots.map((hora) => {
+          <select value={horaValida ? time : ""} onChange={(event) => setTime(event.target.value)} disabled={horarios.length === 0} required>
+            <option value="" disabled>{horarios.length ? "Escolha um horário" : slots.length ? "Sem horários livres nesse dia" : "Sem horários nesse dia"}</option>
+            {horarios.map((hora) => {
               const ocupado = isTaken(hora, outros);
               return <option key={hora} value={hora} disabled={ocupado}>{hora}{ocupado ? " (ocupado)" : ""}</option>;
             })}

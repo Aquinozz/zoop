@@ -79,6 +79,17 @@ public class AppointmentService {
                 .toList();
     }
 
+    /**
+     * Horários (HH:mm) já confirmados pelo profissional em um dia. A tela de agendamento nem mostra esses; os outros
+     * ocupados (aguardando confirmação ou propostos) aparecem cinza. Não expõe dados de quem agendou.
+     */
+    public List<String> horariosConfirmados(Long prestadorId, LocalDate dia) {
+        return repository.horariosOcupados(prestadorId, List.of(AppointmentStatus.CONFIRMADO), dia.atStartOfDay(), dia.plusDays(1).atStartOfDay())
+                .stream()
+                .map(dataHora -> dataHora.toLocalTime().format(DateTimeFormatter.ofPattern("HH:mm")))
+                .toList();
+    }
+
     private Users usuarioAtual(String email) {
         return userRepository.findByEmail(email)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado."));

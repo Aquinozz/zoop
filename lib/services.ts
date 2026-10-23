@@ -116,6 +116,9 @@ export const prestadorService = {
   /** Horários (HH:mm) já ocupados do prestador no dia (yyyy-MM-dd). */
   horariosOcupados: (id: number, dia: string) =>
     api.get<string[]>(`/prestadores/${id}/horarios-ocupados?data=${dia}`).then((r) => r.data),
+  /** Horários (HH:mm) já confirmados pelo prestador no dia: a tela de agendamento nem mostra esses. */
+  horariosConfirmados: (id: number, dia: string) =>
+    api.get<string[]>(`/prestadores/${id}/horarios-confirmados?data=${dia}`).then((r) => r.data),
   uploadFoto: (file: File) => uploadArquivo("/prestadores/upload-foto", file),
   uploadBanner: (file: File) => uploadArquivo("/prestadores/upload-banner", file),
   removerBanner: () =>

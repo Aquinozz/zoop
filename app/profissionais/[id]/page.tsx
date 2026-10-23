@@ -107,9 +107,11 @@ export default function ProfessionalProfilePage() {
   }, [id]);
 
   const [busy, setBusy] = useState<string[]>([]);
+  const [confirmados, setConfirmados] = useState<string[]>([]);
   const [busyVersion, setBusyVersion] = useState(0);
 
   // Horários já ocupados do profissional no dia escolhido (recarrega após agendar ou em caso de conflito).
+  // Os confirmados nem aparecem; os outros ocupados (aguardando confirmação ou propostos) ficam cinza.
   useEffect(() => {
     if (!day || !id) return;
     let cancelled = false;
@@ -117,8 +119,13 @@ export default function ProfessionalProfilePage() {
       .horariosOcupados(id, isoDay(day))
       .then((list) => { if (!cancelled) setBusy(list); })
       .catch(() => { if (!cancelled) setBusy([]); });
+    prestadorService
+      .horariosConfirmados(id, isoDay(day))
+      .then((list) => { if (!cancelled) setConfirmados(list); })
+      .catch(() => { if (!cancelled) setConfirmados([]); });
     return () => { cancelled = true; };
   }, [day, id, busyVersion]);
+  const horarios = slots.filter((value) => !isTaken(value, confirmados));
 
   // No celular e no tablet o formulário fica no fim da página: o atalho fixo some quando ele aparece na tela.
   const bookingRef = useRef<HTMLElement>(null);
@@ -340,9 +347,9 @@ export default function ProfessionalProfilePage() {
                 {(prestador.horarios?.length || prestador.diasBloqueados?.length) ? <p className="zoop-booking-hint">Os dias apagados estão fora do atendimento deste profissional.</p> : null}
                 <fieldset>
                   <legend>{day ? `Horários em ${day.toLocaleDateString("pt-BR", { day: "2-digit", month: "long" })}` : "Escolha um dia para ver os horários"}</legend>
-                  {day && (slots.length ? (
+                  {day && (horarios.length ? (
                     <div className="zoop-time-grid">
-                      {slots.map((value) => {
+                      {horarios.map((value) => {
                         const taken = isTaken(value, busy);
                         return (
                           <button className={taken ? "is-taken" : time === value ? "is-selected" : ""} type="button" disabled={taken} onClick={() => setTime(value)} key={value} aria-label={taken ? `${value} — ocupado` : value} title={taken ? "Horário ocupado" : undefined}>

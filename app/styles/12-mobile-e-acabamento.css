@@ -157,4 +157,5 @@ html:has(.zoop-modal-layer) .zoop-sidebar { z-index: 0; }
    (Segunda…Domingo) ficava desalinhado; os dois reservam o mesmo espaço agora. */
 .zoop-week-calendar__header { overflow: hidden; scrollbar-gutter: stable; scrollbar-width: thin; }
 .zoop-week-calendar__body { scrollbar-gutter: stable; }
-.zoop-time-grid button.is-taken, .zoop-time-grid button:disabled { color: #a9b5af; background: var(--zoop-neutral-bg); border-color: var(--zoop-neutral-border); text-decoration: line-through; cursor: not-allowed; }
+/* Horário ocupado aguardando confirmação: só o número em cinza, sem risco (os já confirmados nem aparecem). */
+.zoop-time-grid button.is-taken, .zoop-time-grid button:disabled { color: #a9b5af; background: var(--zoop-neutral-bg); border-color: var(--zoop-neutral-border); cursor: not-allowed; }

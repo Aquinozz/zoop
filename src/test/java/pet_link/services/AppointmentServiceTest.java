@@ -547,6 +547,16 @@ class AppointmentServiceTest {
     }
 
     @Test
+    void horariosConfirmados_buscaSoOsConfirmadosDoDia() {
+        java.time.LocalDate dia = java.time.LocalDate.of(2026, 11, 10);
+        when(repository.horariosOcupados(prestador.getId(), List.of(AppointmentStatus.CONFIRMADO), dia.atStartOfDay(), dia.plusDays(1).atStartOfDay()))
+                .thenReturn(List.of(dia.atTime(9, 0), dia.atTime(14, 30)));
+
+        assertThat(service.horariosConfirmados(prestador.getId(), dia)).containsExactly("09:00", "14:30");
+        verify(repository, never()).horariosPropostos(any(), any(), any(), any());
+    }
+
+    @Test
     void atualizarStatus_transicaoInvalida_lancaBadRequest() {
         AppointmentModel app = agendamento(AppointmentStatus.AGENDADO);
         Users admin = usuario(1L, "ROLE_ADMIN");

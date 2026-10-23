@@ -147,4 +147,14 @@ class PrestadorControllerTest {
                 .andExpect(jsonPath("$[0]").value("09:00"))
                 .andExpect(jsonPath("$[1]").value("14:30"));
     }
+
+    @Test
+    void horariosConfirmados_ehPublicoERetornaLista() throws Exception {
+        when(appointmentService.horariosConfirmados(1L, java.time.LocalDate.of(2026, 10, 12))).thenReturn(java.util.List.of("10:00"));
+
+        mockMvc.perform(get("/prestadores/1/horarios-confirmados").param("data", "2026-10-12"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0]").value("10:00"))
+                .andExpect(jsonPath("$.length()").value(1));
+    }
 }

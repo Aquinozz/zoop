@@ -138,6 +138,18 @@ public class PrestadorController {
         return ResponseEntity.ok(appointmentService.horariosOcupados(id, data));
     }
 
+    @GetMapping("/{id}/horarios-confirmados")
+    @Operation(summary = "Horários já confirmados do prestador em um dia",
+            description = "Retorna os horários (HH:mm) com agendamento confirmado, sem dados de quem agendou. "
+                    + "A tela de agendamento não oferece esses horários; os outros ocupados aparecem indisponíveis.")
+    public ResponseEntity<List<String>> horariosConfirmados(
+            @Parameter(description = "ID do prestador", example = "1")
+            @PathVariable Long id,
+            @Parameter(description = "Dia no formato ISO", example = "2026-10-12")
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate data) {
+        return ResponseEntity.ok(appointmentService.horariosConfirmados(id, data));
+    }
+
     @PatchMapping("/meu-perfil")
     @Operation(summary = "Atualizar perfil do prestador logado",
             description = "Permite que o prestador atualize seus serviços, descrição, telefone, cidade e bairro.")
