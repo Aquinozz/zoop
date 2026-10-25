@@ -213,8 +213,8 @@ public class DataInitializer implements CommandLineRunner {
             prestadorRepository.save(prestador);
         }
 
-        // Atendimento de demonstração que já aconteceu e está confirmado, para mostrar o fluxo de finalizar e avaliar:
-        // só dá para finalizar a partir do horário marcado, e um agendamento novo é sempre no futuro.
+        // Atendimento de demonstração de ontem, confirmado e não finalizado: o profissional só finaliza no dia, então
+        // este mostra o caso que a equipe (admin) corrige. O fluxo de finalizar e avaliar usa o de hoje, logo abaixo.
         // Recriado a cada inicialização enquanto não houver outro assim (o anterior foi finalizado ou cancelado).
         // Fica no primeiro horário livre de ontem: sempre às 10h, o novo caía em cima do anterior a cada reinício e a
         // clínica ficava com vários atendimentos no mesmo horário. Com o dia cheio, não cria.
@@ -240,8 +240,9 @@ public class DataInitializer implements CommandLineRunner {
                     }));
         }
 
-        // Atendimento confirmado para hoje, para o resumo "Hoje" do painel do profissional não abrir zerado.
-        // Recriado a cada inicialização enquanto a clínica não tiver nenhum atendimento no dia.
+        // Atendimento confirmado para hoje, para o resumo "Hoje" do painel não abrir zerado e para mostrar o fluxo de
+        // finalizar e avaliar a qualquer hora: fica na hora cheia anterior à inicialização (já passou, então dá para
+        // finalizar; meia-noite se o servidor subir antes da 1h). Recriado enquanto a clínica não tiver atendimento no dia.
         LocalDateTime inicioDeHoje = LocalDate.now().atStartOfDay();
         if (tutorDemo != null && clinicaDemo != null && appointmentRepository
                 .findByPrestador_IdAndDataHoraGreaterThanEqualAndDataHoraLessThan(clinicaDemo.getId(), inicioDeHoje, inicioDeHoje.plusDays(1))
@@ -252,7 +253,7 @@ public class DataInitializer implements CommandLineRunner {
                 hoje.setPrestador(clinicaDemo);
                 hoje.setPet(pet);
                 hoje.setServico("Vacinação");
-                hoje.setDataHora(inicioDeHoje.withHour(17));
+                hoje.setDataHora(inicioDeHoje.withHour(Math.max(0, LocalDateTime.now().getHour() - 1)));
                 hoje.setStatus(AppointmentStatus.CONFIRMADO);
                 hoje.setAtendimentoDomiciliar(false);
                 appointmentRepository.save(hoje);

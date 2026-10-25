@@ -120,6 +120,8 @@ class DataInitializerTest {
                 .toList();
         assertThat(deHoje).hasSize(1);
         assertThat(deHoje.get(0).getStatus()).isEqualTo(AppointmentStatus.CONFIRMADO);
+        // Já passou: o profissional pode finalizar na hora (só no dia e a partir do horário marcado).
+        assertThat(deHoje.get(0).getDataHora()).isBefore(java.time.LocalDateTime.now());
         assertThat(deHoje.get(0).getPrestador().getEmail()).isEqualTo("clinica@petfeliz.com");
     }
 }
