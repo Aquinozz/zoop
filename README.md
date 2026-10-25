@@ -220,7 +220,7 @@ Os caminhos abaixo são os do backend; pelo Nginx ou pelo Vite eles ficam sob `/
 | GET | `/prestadores/{id}/avaliacoes` | Avaliações do profissional (paginadas) | Público |
 | GET | `/prestadores/{id}/horarios-ocupados` | Horários ocupados em um dia (`servico` opcional: no prestador que atende serviços diferentes juntos, só os do mesmo serviço) | Público |
 | GET | `/prestadores/{id}/horarios-confirmados` | Horários já confirmados em um dia (mesmo `servico` opcional) | Público |
-| PATCH | `/prestadores/meu-perfil` | Atualiza o próprio perfil, a semana de atendimento (`horarios`), o horário próprio de cada serviço (`horariosPorServico`), se atende serviços diferentes no mesmo horário (`atendeServicosJuntos`) e as datas bloqueadas (`diasBloqueados`) | Profissional |
+| PATCH | `/prestadores/meu-perfil` | Atualiza o próprio perfil, a semana de atendimento (`horarios`), o horário próprio de cada serviço (`horariosPorServico`), se atende serviços diferentes no mesmo horário (`atendeServicosJuntos`), o preço de cada serviço (`precos`; sem preço = "A combinar") e as datas bloqueadas (`diasBloqueados`) | Profissional |
 | POST | `/prestadores/upload-foto`, `/upload-banner` | Foto e banner do profissional | Profissional |
 | POST | `/prestadores` | Cadastra um profissional com e-mail e senha de acesso | Admin |
 | GET | `/admin/resumo` | Números gerais da plataforma | Admin |

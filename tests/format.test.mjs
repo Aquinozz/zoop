@@ -71,3 +71,13 @@ test("errorMessage usa a mensagem da API ou o texto padrão", () => {
   assert.equal(format.errorMessage({ response: { data: { message: "Horário ocupado" } } }, "padrão"), "Horário ocupado");
   assert.equal(format.errorMessage(new Error("rede"), "padrão"), "padrão");
 });
+
+test("formatPreco escreve em reais ou A combinar, e precoDoServico acha o serviço sem diferenciar maiúsculas", () => {
+  assert.equal(format.formatPreco(60).replace(/\s/g, " "), "R$ 60,00");
+  assert.equal(format.formatPreco(1250.5).replace(/\s/g, " "), "R$ 1.250,50");
+  assert.equal(format.formatPreco(undefined), "A combinar");
+  assert.equal(format.formatPreco(null), "A combinar");
+  const precos = [{ servico: "Banho e Tosa", preco: 60 }];
+  assert.equal(format.precoDoServico(precos, " banho e tosa "), 60);
+  assert.equal(format.precoDoServico(precos, "Consulta"), undefined);
+});

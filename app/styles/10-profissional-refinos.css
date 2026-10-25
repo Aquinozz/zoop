@@ -55,6 +55,17 @@
 .zoop-service-chips button { width: 22px; height: 22px; display: grid; place-items: center; color: var(--zoop-muted); background: transparent; border: 0; border-radius: 50%; cursor: pointer; }
 .zoop-service-chips button:hover { color: var(--zoop-danger-ink); background: var(--zoop-danger-bg); }
 .zoop-service-chips svg { width: 13px; height: 13px; }
+/* Serviços com o preço de cada um (em branco = "A combinar"). */
+.zoop-servico-precos { display: grid; gap: 8px; margin: 0 0 8px; padding: 0; list-style: none; }
+.zoop-servico-precos li { display: grid; grid-template-columns: minmax(0, 1fr) 150px auto; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; background: var(--zoop-surface-tint); border: 1px solid var(--zoop-border-lime); border-radius: var(--zoop-radius-md); }
+.zoop-servico-precos strong { overflow: hidden; color: var(--zoop-ink); font-size: .85rem; text-overflow: ellipsis; white-space: nowrap; }
+.zoop-servico-precos label { display: flex; align-items: center; gap: 6px; height: 38px; padding: 0 10px; color: var(--zoop-muted); font-size: .8rem; background: var(--zoop-surface); border: 1px solid var(--zoop-border); border-radius: var(--zoop-radius-sm); }
+.zoop-servico-precos label:focus-within { border-color: var(--zoop-lime); box-shadow: 0 0 0 3px rgba(93,170,42,.13); }
+.zoop-servico-precos input { width: 100%; min-width: 0; color: var(--zoop-ink); font: inherit; background: transparent; border: 0; outline: 0; }
+.zoop-servico-precos button { width: 30px; height: 30px; display: grid; place-items: center; color: var(--zoop-muted); background: transparent; border: 0; border-radius: 50%; cursor: pointer; }
+.zoop-servico-precos button:hover { color: var(--zoop-danger-ink); background: var(--zoop-danger-bg); }
+.zoop-servico-precos svg { width: 14px; height: 14px; }
+@media (max-width: 420px) { .zoop-servico-precos li { grid-template-columns: minmax(0, 1fr) 118px auto; gap: 6px; } }
 .zoop-service-add { display: flex; flex-wrap: wrap; gap: 8px; }
 .zoop-service-add input { flex: 1 1 220px; height: 44px; padding: 0 12px; color: var(--zoop-ink); border: 1px solid var(--zoop-border); border-radius: var(--zoop-radius-md); outline: 0; }
 .zoop-service-add input:focus { border-color: var(--zoop-lime); box-shadow: 0 0 0 3px rgba(93,170,42,.13); }

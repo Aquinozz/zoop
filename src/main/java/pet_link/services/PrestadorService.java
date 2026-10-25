@@ -20,6 +20,7 @@ import pet_link.exceptions.BadRequestException;
 import pet_link.exceptions.ResourceNotFoundException;
 import pet_link.models.HorarioDia;
 import pet_link.models.HorarioServico;
+import pet_link.models.PrecoServico;
 import pet_link.models.PrestadorModel;
 import pet_link.models.RolesEntity;
 import pet_link.models.Users;
@@ -212,6 +213,16 @@ public class PrestadorService {
             List<String> servicos = Disponibilidade.servicos(prestador);
             prestador.getHorariosPorServico().removeIf(horario -> servicos.stream().noneMatch(servico -> servico.equalsIgnoreCase(horario.getServico())));
         }
+        if (dto.getPrecos() != null) {
+            List<PrecoServico> precos = Disponibilidade.validarPrecos(dto.getPrecos(), Disponibilidade.servicos(prestador));
+            prestador.getPrecos().clear();
+            prestador.getPrecos().addAll(precos);
+        } else if (dto.getServicos() != null) {
+            // Serviço tirado da lista leva junto o preço dele.
+            List<String> servicos = Disponibilidade.servicos(prestador);
+            prestador.getPrecos().removeIf(preco -> servicos.stream().noneMatch(servico -> servico.equalsIgnoreCase(preco.getServico())));
+        }
+        prestador.setPrecoMinimo(Disponibilidade.precoMinimo(prestador.getPrecos()));
         if (dto.getDiasBloqueados() != null) {
             Set<LocalDate> bloqueios = Disponibilidade.validarBloqueios(dto.getDiasBloqueados());
             prestador.getDiasBloqueados().clear();

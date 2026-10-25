@@ -4,8 +4,11 @@ import lombok.experimental.UtilityClass;
 import pet_link.exceptions.BadRequestException;
 import pet_link.models.HorarioDia;
 import pet_link.models.HorarioServico;
+import pet_link.models.PrecoServico;
 import pet_link.models.PrestadorModel;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -143,6 +146,36 @@ public class Disponibilidade {
             }
         });
         return validados;
+    }
+
+    private static final BigDecimal PRECO_MAXIMO = new BigDecimal("99999.99");
+
+    /**
+     * Preço de cada serviço, em reais com centavos: maior que zero, até R$ 99.999,99 e um por serviço. O nome fica na
+     * grafia da lista de serviços; serviço fora da lista é recusado.
+     */
+    public static List<PrecoServico> validarPrecos(List<PrecoServico> precos, List<String> servicos) {
+        Map<String, PrecoServico> porServico = new LinkedHashMap<>();
+        for (PrecoServico preco : precos) {
+            if (preco.getServico() == null || preco.getServico().isBlank() || preco.getPreco() == null) {
+                throw new BadRequestException("Informe o serviço e o preço.");
+            }
+            String nome = servicos.stream().filter(servico -> servico.equalsIgnoreCase(preco.getServico().trim())).findFirst()
+                    .orElseThrow(() -> new BadRequestException("\"" + preco.getServico().trim() + "\" não está entre os serviços oferecidos."));
+            BigDecimal valor = preco.getPreco().setScale(2, RoundingMode.HALF_UP);
+            if (valor.signum() <= 0 || valor.compareTo(PRECO_MAXIMO) > 0) {
+                throw new BadRequestException(nome + ": o preço deve ser maior que zero e até R$ 99.999,99.");
+            }
+            if (porServico.put(nome.toLowerCase(), new PrecoServico(nome, valor)) != null) {
+                throw new BadRequestException(nome + ": informe um preço só.");
+            }
+        }
+        return new ArrayList<>(porServico.values());
+    }
+
+    /** Menor preço da lista, para o "a partir de" das listagens; nulo sem preço. */
+    public static BigDecimal precoMinimo(Collection<PrecoServico> precos) {
+        return precos.stream().map(PrecoServico::getPreco).min(Comparator.naturalOrder()).orElse(null);
     }
 
     /**

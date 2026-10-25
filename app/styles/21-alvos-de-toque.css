@@ -6,11 +6,13 @@
   /* Ícones: lixeira da notificação, "×" do serviço e mostrar senha. */
   .zoop-notificacoes-lista button,
   .zoop-service-chips button,
+  .zoop-servico-precos button,
   .zoop-auth-field button { position: relative; }
 
   /* O "trocar foto" já fica posicionado sobre o avatar; a área extra vem só do ::after. */
   .zoop-notificacoes-lista button::after,
   .zoop-service-chips button::after,
+  .zoop-servico-precos button::after,
   .zoop-auth-field button::after,
   .zoop-profile-media__avatar button::after {
     position: absolute;

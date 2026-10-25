@@ -11,7 +11,7 @@ import { EmptyState, LoadingState, Modal, PersonAvatar, PetAvatar, StarRating, S
 import { agendamentoService, chatService, petService, prestadorService } from "@/lib/services";
 import { agendaDoServico, diaDisponivel, isoDay, isTaken, slotsFor } from "@/lib/agenda";
 import { useAuth } from "@/lib/auth";
-import { capitalize, errorMessage, formatPrestadorType, formatRating, formatShortDate, initialsOf, sameDay, splitServicos, toBackendDateTime } from "@/lib/format";
+import { capitalize, errorMessage, formatPrestadorType, formatPreco, formatRating, formatShortDate, initialsOf, precoDoServico, sameDay, splitServicos, toBackendDateTime } from "@/lib/format";
 import type { PetResponseDto, PrestadorResponseDto, ReviewResponseDto } from "@/lib/types";
 
 const WEEKDAYS = ["D", "S", "T", "Q", "Q", "S", "S"];
@@ -287,7 +287,7 @@ export default function ProfessionalProfilePage() {
                 <hr />
                 <h3>Sobre</h3>
                 <p>{prestador.descricao || "Profissional da rede Zoop."}</p>
-                {services.length > 0 && <div className="zoop-profile-tags">{services.map((tag) => <span key={tag}>{tag}</span>)}</div>}
+                {services.length > 0 && <div className="zoop-profile-tags">{services.map((tag) => <span key={tag}>{tag} <b>{formatPreco(precoDoServico(prestador.precos, tag))}</b></span>)}</div>}
               </div>
             </article>
 
@@ -333,7 +333,7 @@ export default function ProfessionalProfilePage() {
                     <span>Serviço</span>
                     <select value={servico} onChange={(event) => pickServico(event.target.value)}>
                       <option value="">Escolha o serviço (opcional)</option>
-                      {services.map((tag) => <option key={tag} value={tag}>{tag}</option>)}
+                      {services.map((tag) => <option key={tag} value={tag}>{tag} — {formatPreco(precoDoServico(prestador.precos, tag))}</option>)}
                     </select>
                   </label>
                 )}

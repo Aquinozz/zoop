@@ -89,6 +89,19 @@ export function formatRating(value?: number | null): string {
   return value.toFixed(1).replace(".", ",");
 }
 
+const reais = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+
+/** "R$ 60,00"; sem preço, "A combinar". */
+export function formatPreco(valor?: number | null): string {
+  return valor == null ? "A combinar" : reais.format(valor);
+}
+
+/** Preço do serviço na lista do profissional (sem diferenciar maiúsculas e espaços). */
+export function precoDoServico(precos: { servico: string; preco: number }[] | undefined, servico: string): number | undefined {
+  const nome = servico.trim().toLowerCase();
+  return precos?.find((item) => item.servico.trim().toLowerCase() === nome)?.preco;
+}
+
 export function splitServicos(servicos?: string | null): string[] {
   return (servicos ?? "")
     .split(",")

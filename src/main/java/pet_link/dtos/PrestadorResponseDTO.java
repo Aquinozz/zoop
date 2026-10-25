@@ -7,9 +7,11 @@ import pet_link.enums.AssinaturaStatus;
 import pet_link.enums.PrestadorType;
 import pet_link.models.HorarioDia;
 import pet_link.models.HorarioServico;
+import pet_link.models.PrecoServico;
 import pet_link.models.PrestadorModel;
 import pet_link.models.Users;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
@@ -37,10 +39,14 @@ public class PrestadorResponseDTO {
     private Integer tempoCarroMin;
     private String fotoUrl;
     private String bannerUrl;
+    /** Menor preço dos serviços, para o "a partir de" da busca; nulo = tudo a combinar. */
+    private BigDecimal precoMinimo;
     /** Só vêm preenchidos no perfil individual (ver comDisponibilidade), não nas listagens. */
     private List<HorarioDia> horarios;
     private List<HorarioServico> horariosPorServico;
     private Boolean atendeServicosJuntos;
+    /** Preço de cada serviço; o que não aparece é "A combinar". */
+    private List<PrecoServico> precos;
     private List<LocalDate> diasBloqueados;
     /** Falso quando a mensalidade não está em dia: o perfil abre, mas não aceita agendamento nem mensagem. */
     private boolean disponivel = true;
@@ -70,6 +76,7 @@ public class PrestadorResponseDTO {
                 this.bannerUrl = prestador.getPrestador().getBannerUrl();
                 this.disponivel = prestador.getPrestador().recebeAtendimentos();
                 this.verificado = !Boolean.FALSE.equals(prestador.getPrestador().getVerificado());
+                this.precoMinimo = prestador.getPrestador().getPrecoMinimo();
             } else {
                 this.avaliacaoMedia = 0.0;
             }
@@ -86,6 +93,7 @@ public class PrestadorResponseDTO {
                 .sorted(Comparator.comparing(HorarioServico::getServico).thenComparing(HorarioServico::getDia).thenComparing(HorarioServico::getAbre))
                 .toList();
         this.atendeServicosJuntos = prestador.isAtendeServicosJuntos();
+        this.precos = prestador.getPrecos().stream().sorted(Comparator.comparing(PrecoServico::getServico)).toList();
         this.diasBloqueados = prestador.getDiasBloqueados().stream().filter(dia -> !dia.isBefore(LocalDate.now())).sorted().toList();
         return this;
     }

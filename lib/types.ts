@@ -82,6 +82,12 @@ export interface HorarioServico extends HorarioDia {
   servico: string;
 }
 
+/** Preço de um serviço, em reais. O serviço sem preço é "A combinar". */
+export interface PrecoServico {
+  servico: string;
+  preco: number;
+}
+
 export interface PrestadorResponseDto {
   id: number;
   nomePrestador: string;
@@ -100,6 +106,10 @@ export interface PrestadorResponseDto {
   horariosPorServico?: HorarioServico[];
   /** Aceita serviços diferentes no mesmo horário (o mesmo serviço, nunca); só vem no perfil individual. */
   atendeServicosJuntos?: boolean;
+  /** Preço de cada serviço; só vem no perfil individual. O que não aparece é "A combinar". */
+  precos?: PrecoServico[];
+  /** Menor preço dos serviços (vem também nas listagens); ausente = tudo a combinar. */
+  precoMinimo?: number | null;
   /** Datas (yyyy-MM-dd) em que o profissional não atende. */
   diasBloqueados?: string[];
   latitude?: number;
@@ -127,6 +137,7 @@ export interface AtualizarPerfilDto {
   horarios?: HorarioDia[];
   horariosPorServico?: HorarioServico[];
   atendeServicosJuntos?: boolean;
+  precos?: PrecoServico[];
   diasBloqueados?: string[];
   latitude?: number;
   longitude?: number;

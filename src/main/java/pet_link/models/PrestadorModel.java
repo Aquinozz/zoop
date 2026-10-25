@@ -6,6 +6,7 @@ import lombok.Setter;
 import pet_link.enums.AssinaturaStatus;
 import pet_link.enums.PrestadorType;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -60,6 +61,15 @@ public class PrestadorModel {
     /** Aceita serviços diferentes no mesmo horário (o mesmo serviço, nunca). Falso: um atendimento por vez. */
     @Column(nullable = false)
     private boolean atendeServicosJuntos;
+
+    /** Preço de alguns serviços. O serviço que não aparece aqui é "A combinar". */
+    @ElementCollection
+    @CollectionTable(name = "prestador_precos_servico", joinColumns = @JoinColumn(name = "prestador_id"))
+    private List<PrecoServico> precos = new ArrayList<>();
+
+    /** Menor preço da lista acima (nulo sem nenhum preço), guardado para o "a partir de" das listagens. */
+    @Column(precision = 10, scale = 2)
+    private BigDecimal precoMinimo;
 
     /** Datas em que o profissional não atende (folga, feriado, férias). */
     @ElementCollection

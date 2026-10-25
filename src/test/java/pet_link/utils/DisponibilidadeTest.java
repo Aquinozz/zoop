@@ -4,8 +4,10 @@ import org.junit.jupiter.api.Test;
 import pet_link.exceptions.BadRequestException;
 import pet_link.models.HorarioDia;
 import pet_link.models.HorarioServico;
+import pet_link.models.PrecoServico;
 import pet_link.models.PrestadorModel;
 
+import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -156,5 +158,29 @@ class DisponibilidadeTest {
         assertThat(Disponibilidade.servicoOferecido(prestador, " BANHO E TOSA ")).contains("Banho e Tosa");
         assertThat(Disponibilidade.servicoOferecido(prestador, "Cirurgia")).isEmpty();
         assertThat(Disponibilidade.servicos(prestador)).containsExactly("Consulta", "Banho e Tosa");
+    }
+
+    @Test
+    void validarPrecos_usaAGrafiaDoServico_arredondaCentavos_eRecusaOInvalido() {
+        List<String> servicos = List.of("Consulta", "Banho e Tosa");
+        var precos = Disponibilidade.validarPrecos(
+                List.of(new PrecoServico(" banho e tosa ", new BigDecimal("59.999")), new PrecoServico("Consulta", new BigDecimal("150"))),
+                servicos);
+
+        assertThat(precos).containsExactly(
+                new PrecoServico("Banho e Tosa", new BigDecimal("60.00")),
+                new PrecoServico("Consulta", new BigDecimal("150.00")));
+        assertThat(Disponibilidade.precoMinimo(precos)).isEqualByComparingTo("60");
+        assertThat(Disponibilidade.precoMinimo(List.of())).isNull();
+
+        assertThatThrownBy(() -> Disponibilidade.validarPrecos(List.of(new PrecoServico("Cirurgia", BigDecimal.TEN)), servicos))
+                .isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> Disponibilidade.validarPrecos(List.of(new PrecoServico("Consulta", BigDecimal.ZERO)), servicos))
+                .isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> Disponibilidade.validarPrecos(List.of(new PrecoServico("Consulta", new BigDecimal("100000"))), servicos))
+                .isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> Disponibilidade.validarPrecos(
+                List.of(new PrecoServico("Consulta", BigDecimal.TEN), new PrecoServico("consulta", BigDecimal.ONE)), servicos))
+                .isInstanceOf(BadRequestException.class);
     }
 }

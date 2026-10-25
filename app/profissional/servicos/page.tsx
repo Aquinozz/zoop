@@ -11,7 +11,7 @@ import { ErrorState, LoadingState, PageIntro, PersonAvatar } from "@/components/
 import { agendamentoService, authService, prestadorService } from "@/lib/services";
 import { isoDay } from "@/lib/agenda";
 import { errorMessage, formatPrestadorType, initialsOf, splitServicos } from "@/lib/format";
-import type { DiaSemana, HorarioDia, HorarioServico, PrestadorResponseDto } from "@/lib/types";
+import type { DiaSemana, HorarioDia, HorarioServico, PrecoServico, PrestadorResponseDto } from "@/lib/types";
 
 type Form = {
   telefone: string;
@@ -112,6 +112,18 @@ function EditorDaSemana({ semana, onChange, rotulo = "" }: { semana: Semana; onC
 }
 
 /** "2026-10-12" → "12 de out. de 2026", sem passar por UTC (que mudaria o dia no fuso do Brasil). */
+/** Preços como o profissional digita ("60", "60,5" ou "1.250,00"), por serviço. */
+function toPrecos(precos?: PrecoServico[]): Record<string, string> {
+  return Object.fromEntries((precos ?? []).map(({ servico, preco }) => [servico, preco.toFixed(2).replace(".", ",")]));
+}
+
+/** "1.250,50" e "60.5" viram número; vazio vira null ("A combinar"); texto inválido vira NaN. */
+function lerPreco(texto: string): number | null {
+  const limpo = texto.trim().replace(/^R\$\s*/i, "");
+  if (!limpo) return null;
+  return Number(limpo.includes(",") ? limpo.replace(/\./g, "").replace(",", ".") : limpo);
+}
+
 function formatarDia(iso: string) {
   const [ano, mes, dia] = iso.split("-").map(Number);
   return new Date(ano, mes - 1, dia).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "short", year: "numeric" });
@@ -142,6 +154,7 @@ export default function ProfessionalProfilePage() {
   // Serviços com horário próprio (os outros seguem a semana de atendimento) e se atende serviços diferentes juntos.
   const [proprios, setProprios] = useState<Record<string, Semana>>({});
   const [juntos, setJuntos] = useState(false);
+  const [precos, setPrecos] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
   const [uploading, setUploading] = useState<"foto" | "banner" | null>(null);
@@ -157,6 +170,7 @@ export default function ProfessionalProfilePage() {
     setServices(splitServicos(data.servicos));
     setProprios(toProprios(data.horariosPorServico));
     setJuntos(Boolean(data.atendeServicosJuntos));
+    setPrecos(toPrecos(data.precos));
   }, []);
 
   const load = useCallback(() => {
@@ -202,10 +216,15 @@ export default function ProfessionalProfilePage() {
     });
   }
 
-  // Tirar o serviço da lista leva junto o horário próprio dele.
+  // Tirar o serviço da lista leva junto o horário próprio e o preço dele.
   function removeService(service: string) {
     setServices((current) => current.filter((item) => item !== service));
     alternarProprio(service, false);
+    setPrecos((atual) => {
+      const novo = { ...atual };
+      delete novo[service];
+      return novo;
+    });
   }
 
   // Bloquear uma data não cancela o que já está marcado nela: avisa para o profissional resolver na agenda.
@@ -244,6 +263,12 @@ export default function ProfessionalProfilePage() {
       setFormError(erro);
       return;
     }
+    const comPreco = services.map((servico) => ({ servico, preco: lerPreco(precos[servico] ?? "") }));
+    const precoInvalido = comPreco.find(({ preco }) => preco !== null && !(preco > 0 && preco <= 99999.99));
+    if (precoInvalido) {
+      setFormError(`Preço de ${precoInvalido.servico}: use um valor maior que zero (ex.: 60 ou 60,50) ou deixe em branco para "A combinar".`);
+      return;
+    }
     const horarios = periodosDe(semana);
     const horariosPorServico = comHorarioProprio.flatMap(([servico, semanaDoServico]) => periodosDe(semanaDoServico).map((periodo) => ({ servico, ...periodo })));
     setSaving(true);
@@ -256,6 +281,7 @@ export default function ProfessionalProfilePage() {
         horarios,
         horariosPorServico,
         atendeServicosJuntos: juntos,
+        precos: comPreco.filter((item): item is PrecoServico => item.preco !== null),
         diasBloqueados: bloqueados,
         servicos: services.join(", "),
       });
@@ -429,15 +455,27 @@ export default function ProfessionalProfilePage() {
 
         <section className="zoop-panel">
           <div className="zoop-panel__heading"><h2>Serviços oferecidos</h2><span className="zoop-form-count">{services.length}</span></div>
-          <div className="zoop-service-chips">
-            {services.map((service) => (
-              <span key={service}>
-                {service}
-                <button type="button" onClick={() => removeService(service)} aria-label={`Remover ${service}`}><X /></button>
-              </span>
-            ))}
-            {!services.length && <p className="zoop-form-hint">Nenhum serviço adicionado.</p>}
-          </div>
+          {services.length ? (
+            <ul className="zoop-servico-precos">
+              {services.map((service) => (
+                <li key={service}>
+                  <strong>{service}</strong>
+                  <label>
+                    <span>R$</span>
+                    <input
+                      value={precos[service] ?? ""}
+                      onChange={(event) => setPrecos((atual) => ({ ...atual, [service]: event.target.value }))}
+                      inputMode="decimal"
+                      placeholder="A combinar"
+                      aria-label={`Preço de ${service}`}
+                    />
+                  </label>
+                  <button type="button" onClick={() => removeService(service)} aria-label={`Remover ${service}`}><X /></button>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="zoop-form-hint">Nenhum serviço adicionado.</p>}
+          {services.length > 0 && <p className="zoop-form-hint">Deixe o preço em branco para mostrar “A combinar” aos tutores.</p>}
           <div className="zoop-service-add">
             <input
               value={newService}

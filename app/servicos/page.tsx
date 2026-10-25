@@ -10,7 +10,7 @@ import { PublicShell } from "@/components/zoop/public-header";
 import { EmptyState, ErrorState, LoadingState, PersonAvatar } from "@/components/zoop/ui";
 import { prestadorService } from "@/lib/services";
 import { serviceCategories } from "@/lib/categories";
-import { formatPrestadorType, formatRating, initialsOf, placeOf, splitServicos } from "@/lib/format";
+import { formatPrestadorType, formatPreco, formatRating, initialsOf, placeOf, splitServicos } from "@/lib/format";
 import { loadLocais, type Suggestion } from "@/lib/search-index";
 import type { LocalDto, Pagina, PrestadorResponseDto } from "@/lib/types";
 
@@ -308,6 +308,7 @@ function ServicesContent() {
                   <h3>{item.nomePrestador}</h3>
                   <p>{formatPrestadorType(item.type)}</p>
                   <span><Star fill="currentColor" /> {formatRating(item.avaliacaoMedia)} <b>•</b> <MapPin /> {placeOf(item)}</span>
+                  <small className="zoop-preco">{item.precoMinimo != null ? `A partir de ${formatPreco(item.precoMinimo)}` : "Preços a combinar"}</small>
                   {item.distanciaKm != null && (
                     <small className="zoop-distance">
                       {item.tempoCarroMin != null

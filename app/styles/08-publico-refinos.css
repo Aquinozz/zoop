@@ -8,6 +8,9 @@
 .zoop-nearby-banner.is-active { border-color: #c9dfbf; background: linear-gradient(135deg, var(--zoop-surface-soft), var(--zoop-surface)); }
 .zoop-select { height: 36px; padding: 0 10px; color: var(--zoop-ink); background: var(--zoop-surface); border: 1px solid var(--zoop-border); border-radius: var(--zoop-radius-md); font-size: var(--zoop-text-xs); cursor: pointer; }
 .zoop-select:focus { outline: 0; border-color: var(--zoop-lime); box-shadow: 0 0 0 3px rgba(93,170,42,.13); }
+.zoop-preco { display: block; margin-top: 4px; color: var(--zoop-ink-soft); font-size: var(--zoop-text-xs); font-weight: 600; }
+/* Preço ao lado do nome do serviço no perfil público. */
+.zoop-profile-tags span b { margin-left: 4px; color: var(--zoop-lime-ink); font-weight: 700; }
 .zoop-distance { display: block; margin-top: 4px; color: var(--zoop-lime-ink); font-size: var(--zoop-text-xs); font-weight: 700; }
 
 /* ===== Perfil do profissional ===== */
