@@ -27,6 +27,11 @@ public class UploadsController {
     @Operation(summary = "Entrega uma imagem enviada")
     public ResponseEntity<byte[]> ler(HttpServletRequest request) {
         String caminho = URLDecoder.decode(request.getRequestURI().substring(ArquivoService.PREFIXO_URL.length()), StandardCharsets.UTF_8);
+        // Defesa em profundidade: as pastas privadas já são barradas no SecurityConfiguration; aqui garantimos que
+        // esta rota pública nunca as entregue, mesmo que um matcher mude. Chat e comunidade usam suas rotas /midia.
+        if (caminho.startsWith("comunidade/") || caminho.startsWith("chat/")) {
+            return ResponseEntity.notFound().build();
+        }
         return arquivoService.ler(caminho)
                 .map(arquivo -> ResponseEntity.ok()
                         .contentType(MediaType.parseMediaType(arquivo.getContentType()))
