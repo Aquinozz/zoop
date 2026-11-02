@@ -13,6 +13,7 @@ import pet_link.models.AppointmentModel;
 import pet_link.models.HorarioDia;
 import pet_link.models.PetModel;
 import pet_link.models.PostModel;
+import pet_link.models.PrecoServico;
 import pet_link.models.PrestadorModel;
 import pet_link.models.RolesEntity;
 import pet_link.models.Users;
@@ -24,14 +25,18 @@ import pet_link.repositories.RolesRepository;
 import pet_link.repositories.UserRepository;
 import pet_link.utils.Disponibilidade;
 
+import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 
 import static java.time.DayOfWeek.FRIDAY;
 import static java.time.DayOfWeek.MONDAY;
@@ -134,6 +139,30 @@ public class DataInitializer implements CommandLineRunner {
                     "Banho, Tosa na tesoura, Tosa máquina, Hidratação", 3.8, "71 91111-9999", -12.9500, -38.4500,
                     p -> atende(p, MONDAY, SATURDAY, 8, 18)));
 
+    /** Preço de exemplo de cada serviço dos demonstrativos, em reais. Serviço fora daqui fica "A combinar". */
+    private static final Map<String, Integer> PRECOS_DEMO = Map.ofEntries(
+            Map.entry("Consulta", 150), Map.entry("Vacinação", 90), Map.entry("Cirurgia", 800), Map.entry("Check-up", 220),
+            Map.entry("Exames", 120), Map.entry("Exames laboratoriais", 140), Map.entry("Dermatologia", 180),
+            Map.entry("Emergência 24h", 250), Map.entry("Internação", 300), Map.entry("UTI", 600),
+            Map.entry("Banho e Tosa", 90), Map.entry("Banho", 60), Map.entry("Tosa", 70), Map.entry("Tosa na tesoura", 90),
+            Map.entry("Tosa máquina", 65), Map.entry("Hidratação", 50), Map.entry("Perfumaria Pet", 20), Map.entry("Spa", 120),
+            Map.entry("Hospedagem", 110), Map.entry("Hospedagem diária", 90), Map.entry("Creche", 70),
+            Map.entry("Passeio", 40), Map.entry("Passeio individual", 45), Map.entry("Passeio em grupo", 30),
+            Map.entry("Adestramento", 130), Map.entry("Adestramento básico", 120), Map.entry("Transporte", 35),
+            Map.entry("Visitas domiciliares", 70), Map.entry("Alimentação", 30), Map.entry("Alimentação especial", 30),
+            Map.entry("Medicação", 25), Map.entry("Companhia", 60), Map.entry("Acessórios", 25), Map.entry("Brinquedos", 20),
+            Map.entry("Ração Premium", 120), Map.entry("Ração natural", 110), Map.entry("Suplementos", 60),
+            Map.entry("Farmácia Pet", 30));
+
+    private static void definirPrecosDemo(PrestadorModel prestador) {
+        List<PrecoServico> precos = Disponibilidade.servicos(prestador).stream()
+                .filter(PRECOS_DEMO::containsKey)
+                .map(servico -> new PrecoServico(servico, BigDecimal.valueOf(PRECOS_DEMO.get(servico))))
+                .collect(Collectors.toCollection(ArrayList::new));
+        prestador.setPrecos(precos);
+        prestador.setPrecoMinimo(Disponibilidade.precoMinimo(precos));
+    }
+
     @Override
     public void run(String... args) {
         // O login compara o e-mail em minúsculas.
@@ -189,7 +218,16 @@ public class DataInitializer implements CommandLineRunner {
         }
 
         for (Demo demo : PROFISSIONAIS_DEMO) {
-            if (userRepository.findByEmail(demo.email()).isPresent()) continue;
+            Optional<Users> existente = userRepository.findByEmail(demo.email());
+            if (existente.isPresent()) {
+                // Demonstrativos criados antes dos preços: recebem os de exemplo, desde que ninguém tenha posto preço ainda.
+                PrestadorModel prestador = existente.get().getPrestador();
+                if (prestador != null && prestador.getPrecoMinimo() == null) {
+                    definirPrecosDemo(prestador);
+                    prestadorRepository.save(prestador);
+                }
+                continue;
+            }
             Users usuario = new Users();
             usuario.setNome(demo.nome());
             usuario.setEmail(demo.email());
@@ -207,6 +245,7 @@ public class DataInitializer implements CommandLineRunner {
             prestador.setAvaliacaoMedia(demo.nota());
             prestador.setTelefone(demo.telefone());
             demo.agenda().accept(prestador);
+            definirPrecosDemo(prestador);
             prestador.setUser(usuario);
             prestador.setLatitude(demo.latitude());
             prestador.setLongitude(demo.longitude());
