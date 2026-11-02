@@ -5,7 +5,7 @@ services:
     repo: https://github.com/Aquinozz/zoop.git
     plan: free
     dockerfilePath: ./Dockerfile.combined
-    healthCheckPath: /
+    healthCheckPath: /api/
     envVars:
       - key: SPRING_DATASOURCE_URL
         value: jdbc:postgresql://ep-restless-base-acgmcejn-pooler.sa-east-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require
