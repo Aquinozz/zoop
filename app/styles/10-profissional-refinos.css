@@ -66,7 +66,11 @@
 .zoop-servico-precos button { width: 30px; height: 30px; display: grid; place-items: center; color: var(--zoop-muted); background: transparent; border: 0; border-radius: 50%; cursor: pointer; }
 .zoop-servico-precos button:hover { color: var(--zoop-danger-ink); background: var(--zoop-danger-bg); }
 .zoop-servico-precos svg { width: 14px; height: 14px; }
-@media (max-width: 420px) { .zoop-servico-precos li { grid-template-columns: minmax(0, 1fr) 96px auto auto; gap: 6px; } }
+@media (max-width: 420px) {
+  /* No celular o nome fica na linha de cima, e o preço, a cobrança e o remover embaixo. */
+  .zoop-servico-precos li { grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; padding: 8px 6px 6px 12px; }
+  .zoop-servico-precos strong { grid-column: 1 / -1; }
+}
 .zoop-service-add { display: flex; flex-wrap: wrap; gap: 8px; }
 .zoop-service-add input { flex: 1 1 220px; height: 44px; padding: 0 12px; color: var(--zoop-ink); border: 1px solid var(--zoop-border); border-radius: var(--zoop-radius-md); outline: 0; }
 .zoop-service-add input:focus { border-color: var(--zoop-lime); box-shadow: 0 0 0 3px rgba(93,170,42,.13); }
