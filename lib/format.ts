@@ -96,10 +96,32 @@ export function formatPreco(valor?: number | null): string {
   return valor == null ? "A combinar" : reais.format(valor);
 }
 
-/** Preço do serviço na lista do profissional (sem diferenciar maiúsculas e espaços). */
-export function precoDoServico(precos: { servico: string; preco: number }[] | undefined, servico: string): number | undefined {
+type Preco = { servico: string; preco: number; porHora?: boolean };
+
+/** Preço do serviço na lista do profissional, sem diferenciar maiúsculas e espaços. */
+export function itemDePreco<T extends Preco>(precos: T[] | undefined, servico: string): T | undefined {
   const nome = servico.trim().toLowerCase();
-  return precos?.find((item) => item.servico.trim().toLowerCase() === nome)?.preco;
+  return precos?.find((preco) => preco.servico.trim().toLowerCase() === nome);
+}
+
+/** "R$ 60,00", "R$ 40,00/h" ou "A combinar". */
+export function precoDoServico(precos: Preco[] | undefined, servico: string): string {
+  const item = itemDePreco(precos, servico);
+  return formatPreco(item?.preco) + (item?.porHora ? "/h" : "");
+}
+
+/** 30 → "30 min", 60 → "1h", 90 → "1h30". */
+export function formatDuracao(minutos: number): string {
+  const horas = Math.floor(minutos / 60);
+  const resto = minutos % 60;
+  if (!horas) return `${resto} min`;
+  return resto ? `${horas}h${String(resto).padStart(2, "0")}` : `${horas}h`;
+}
+
+/** "Passeio · 2h" quando o atendimento passa dos 30 minutos de sempre; senão, só o serviço. */
+export function servicoEDuracao(item: { servico?: string; duracaoMinutos?: number }): string {
+  const servico = item.servico || "Atendimento";
+  return item.duracaoMinutos && item.duracaoMinutos > 30 ? `${servico} · ${formatDuracao(item.duracaoMinutos)}` : servico;
 }
 
 export function splitServicos(servicos?: string | null): string[] {

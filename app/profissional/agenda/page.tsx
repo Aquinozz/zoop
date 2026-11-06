@@ -7,9 +7,9 @@ import { CalendarClock, CalendarDays, Check, CheckCheck, ChevronLeft, ChevronRig
 import { useZoopNotice } from "@/components/zoop/app-shell";
 import { MapaLocal } from "@/components/zoop/map";
 import { EmptyState, ErrorState, LoadingState, Modal, PageIntro, PersonAvatar, PetAvatar, StatusPill } from "@/components/zoop/ui";
-import { agendaDoServico, isTaken, isoDay, slotsFor } from "@/lib/agenda";
+import { agendaDoServico, cobre, isTaken, isoDay, SLOT_MINUTES, slotsFor } from "@/lib/agenda";
 import { agendamentoService, chatService, prestadorService } from "@/lib/services";
-import { anos, capitalize, errorMessage, formatDateTime, formatTime, initialsOf, parseBackendDate, sameDay, statusLabel, statusTone, temPropostaAberta, toBackendDateTime, tomDoAgendamento } from "@/lib/format";
+import { anos, capitalize, errorMessage, formatDateTime, formatTime, initialsOf, parseBackendDate, sameDay, servicoEDuracao, statusLabel, statusTone, temPropostaAberta, toBackendDateTime, tomDoAgendamento } from "@/lib/format";
 import type { AgendamentoResponseDto, AppointmentStatus, PrestadorResponseDto } from "@/lib/types";
 
 const FIRST_HOUR = 7;
@@ -376,9 +376,9 @@ export default function ProfessionalAgenda() {
                         onClick={() => selecionar(item.id)}
                         data-status={item.status}
                         key={item.id}
-                        title={`${hora} · ${item.servico || "Atendimento"} · ${item.pet.nome} (tutor(a): ${item.tutor.nome}) · ${emAberto(item) && item.dataHoraProposta ? "novo horário proposto" : statusLabel(item.status)}`}
+                        title={`${hora} · ${servicoEDuracao(item)} · ${item.pet.nome} (tutor(a): ${item.tutor.nome}) · ${emAberto(item) && item.dataHoraProposta ? "novo horário proposto" : statusLabel(item.status)}`}
                       >
-                        {horaNaCaixa && <span>{hora}</span>}<strong>{item.servico || "Atendimento"}</strong><small>{item.pet.nome} · {item.tutor.nome}</small>
+                        {horaNaCaixa && <span>{hora}</span>}<strong>{servicoEDuracao(item)}</strong><small>{item.pet.nome} · {item.tutor.nome}</small>
                         {emAberto(item) && item.dataHoraProposta && <CalendarClock className="zoop-agenda-event__remarcado" aria-hidden="true" />}
                         {/* O status vem pela cor da caixa; o texto fica só para leitor de tela (e no title, ao passar o mouse). */}
                         <span className="sr-only">{horaNaCaixa ? "" : `${hora} · `}{emAberto(item) && item.dataHoraProposta ? "Novo horário proposto" : statusLabel(item.status)}</span>
@@ -562,11 +562,11 @@ function AgendaDoMes({
                   className={`zoop-agenda-mes__item zoop-agenda-event--${tomDoAgendamento(item)} ${item.status === "CANCELADO" ? "is-cancelled" : ""} ${selecionado === item.id ? "is-selected" : ""} ${emAberto(item) && item.dataHoraProposta ? "has-proposta" : ""}`}
                   onClick={() => onAtendimento(item.id)}
                   data-status={item.status}
-                  title={`${formatTime(item.dataHora)} · ${item.servico || "Atendimento"} · ${item.pet.nome} (tutor(a): ${item.tutor.nome}) · ${emAberto(item) && item.dataHoraProposta ? "novo horário proposto" : statusLabel(item.status)}`}
+                  title={`${formatTime(item.dataHora)} · ${servicoEDuracao(item)} · ${item.pet.nome} (tutor(a): ${item.tutor.nome}) · ${emAberto(item) && item.dataHoraProposta ? "novo horário proposto" : statusLabel(item.status)}`}
                   key={item.id}
                 >
                   {emAberto(item) && item.dataHoraProposta && <CalendarClock aria-hidden="true" />}
-                  <span>{formatTime(item.dataHora)}</span> {item.servico || "Atendimento"}
+                  <span>{formatTime(item.dataHora)}</span> {servicoEDuracao(item)}
                 </button>
               ))}
               {lista.length > 3 && <button type="button" className="zoop-agenda-mes__mais" onClick={() => onDia(dia)}>+{lista.length - 3} mais</button>}
@@ -625,15 +625,17 @@ function ProposeModal({
   // Horário próprio do serviço, se ele tiver; senão, a semana de atendimento.
   const agendaDoAtendimento = agendaDoServico(agenda, appointment.servico);
   const [ano, mes, dia] = date.split("-").map(Number);
-  const slots = date ? slotsFor(new Date(ano, mes - 1, dia), agendaDoAtendimento) : [];
+  const duracao = appointment.duracaoMinutos ?? SLOT_MINUTES;
+  const slots = date ? slotsFor(new Date(ano, mes - 1, dia), agendaDoAtendimento, undefined, duracao) : [];
   // Dia sem horários: ou o profissional não atende nele, ou (hoje) os horários dele já passaram.
-  const semHorarios = date && slotsFor(new Date(ano, mes - 1, dia), agendaDoAtendimento, new Date(0)).length
+  const semHorarios = date && slotsFor(new Date(ano, mes - 1, dia), agendaDoAtendimento, new Date(0), duracao).length
     ? "Os horários desse dia já passaram. Escolha outra data."
     : agendaDoAtendimento !== agenda ? `${appointment.servico} não é atendido nesse dia. Escolha outra data.` : "Você não atende nesse dia. Escolha outra data.";
   const horaAtual = isoDay(atual) === date ? hhmm(atual) : null;
-  // A proposta anterior deste mesmo atendimento pode ser trocada, então não conta como ocupada.
-  const outros = (ocupados.dia === date ? ocupados.lista : []).filter((hora) => !(anterior && isoDay(anterior) === date && hora === hhmm(anterior)));
-  const horaValida = slots.includes(time) && time !== horaAtual && !isTaken(time, outros);
+  // O horário atual e a proposta anterior são deste mesmo atendimento (podem ser trocados), então não contam como ocupados.
+  const deste = (hora: string) => (!!horaAtual && cobre(horaAtual, duracao, hora)) || (!!anterior && isoDay(anterior) === date && cobre(hhmm(anterior), duracao, hora));
+  const outros = (ocupados.dia === date ? ocupados.lista : []).filter((hora) => !deste(hora));
+  const horaValida = slots.includes(time) && time !== horaAtual && !isTaken(time, outros, duracao);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -671,7 +673,7 @@ function ProposeModal({
             <option value="" disabled>{slots.length ? "Escolha um horário" : "Sem horários nesse dia"}</option>
             {slots.map((hora) => {
               const ehAtual = hora === horaAtual;
-              const ocupado = ehAtual || isTaken(hora, outros);
+              const ocupado = ehAtual || isTaken(hora, outros, duracao);
               return <option key={hora} value={hora} disabled={ocupado}>{hora}{ehAtual ? " (horário atual)" : ocupado ? " (ocupado)" : ""}</option>;
             })}
           </select>

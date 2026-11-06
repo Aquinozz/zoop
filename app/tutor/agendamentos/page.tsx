@@ -7,7 +7,7 @@ import { CalendarClock, CalendarDays, Check, ChevronLeft, ChevronRight, Home, Ma
 import { useZoopNotice } from "@/components/zoop/app-shell";
 import { MapaLocal, type Ponto } from "@/components/zoop/map";
 import { EmptyState, ErrorState, LoadingState, Modal, PageIntro, PetAvatar, StatusPill } from "@/components/zoop/ui";
-import { agendaDoServico, isTaken, slotsFor } from "@/lib/agenda";
+import { agendaDoServico, cobre, isTaken, SLOT_MINUTES, slotsFor } from "@/lib/agenda";
 import { agendamentoService, petService, prestadorService } from "@/lib/services";
 import {
   capitalize,
@@ -17,6 +17,7 @@ import {
   parseBackendDate,
   placeOf,
   sameDay,
+  servicoEDuracao,
   statusLabel,
   temPropostaAberta,
   toBackendDateTime,
@@ -211,7 +212,7 @@ export default function AppointmentsPage() {
                   <time><span>{date.toLocaleDateString("pt-BR", { month: "short" }).toUpperCase().replace(".", "")}</span><strong>{pad(date.getDate())}</strong><small>{date.toLocaleDateString("pt-BR", { weekday: "short" }).toUpperCase().replace(".", "")}</small></time>
                   <PetAvatar size="md" name={appointment.pet?.nome} photoUrl={appointment.pet?.fotoUrl} />
                   <div className="zoop-appointment-card__copy">
-                    <h2>{appointment.servico || "Atendimento"} · {appointment.pet?.nome}</h2>
+                    <h2>{servicoEDuracao(appointment)} · {appointment.pet?.nome}</h2>
                     <p><Stethoscope /> {appointment.prestador?.nomePrestador}</p>
                     <span>{formatPrestadorType(appointment.prestador?.type)}</span>
                     <small><CalendarDays /> {formatDateTime(appointment.dataHora)}</small>
@@ -413,18 +414,19 @@ function RescheduleModal({
   // Mesmos horários oferecidos no agendamento: dentro do atendimento do profissional (ou do horário próprio do
   // serviço) e ainda livres.
   const [ano, mes, dia] = date.split("-").map(Number);
-  const slots = date ? slotsFor(new Date(ano, mes - 1, dia), agendaDoServico(agenda, appointment.servico)) : [];
+  const duracao = appointment.duracaoMinutos ?? SLOT_MINUTES;
+  const slots = date ? slotsFor(new Date(ano, mes - 1, dia), agendaDoServico(agenda, appointment.servico), undefined, duracao) : [];
   // O horário atual deste agendamento não conta como ocupado: manter o mesmo horário é permitido.
   // O horário atual deste agendamento e o que o profissional propôs para ele são reservas dele mesmo:
   // não contam como ocupados, então o tutor pode manter o atual ou escolher o proposto.
   const proposta = appointment.dataHoraProposta ? parseBackendDate(appointment.dataHoraProposta) : null;
   const dataProposta = proposta ? `${proposta.getFullYear()}-${pad(proposta.getMonth() + 1)}-${pad(proposta.getDate())}` : "";
   const horaProposta = proposta ? `${pad(proposta.getHours())}:${pad(proposta.getMinutes())}` : "";
-  const deste = (hora: string) => (date === dataOriginal && hora === horaOriginal) || (date === dataProposta && hora === horaProposta);
+  const deste = (hora: string) => (date === dataOriginal && cobre(horaOriginal, duracao, hora)) || (date === dataProposta && cobre(horaProposta, duracao, hora));
   const outros = (ocupados.dia === date ? ocupados.lista : []).filter((hora) => !deste(hora));
   // Confirmados de outros atendimentos somem da lista; os outros ocupados aparecem como "(ocupado)".
-  const horarios = slots.filter((hora) => !isTaken(hora, (confirmados.dia === date ? confirmados.lista : []).filter((c) => !deste(c))));
-  const horaValida = horarios.includes(time) && !isTaken(time, outros);
+  const horarios = slots.filter((hora) => !isTaken(hora, (confirmados.dia === date ? confirmados.lista : []).filter((c) => !deste(c)), duracao));
+  const horaValida = horarios.includes(time) && !isTaken(time, outros, duracao);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -472,7 +474,7 @@ function RescheduleModal({
           <select value={horaValida ? time : ""} onChange={(event) => setTime(event.target.value)} disabled={horarios.length === 0} required>
             <option value="" disabled>{horarios.length ? "Escolha um horário" : slots.length ? "Sem horários livres nesse dia" : "Sem horários nesse dia"}</option>
             {horarios.map((hora) => {
-              const ocupado = isTaken(hora, outros);
+              const ocupado = isTaken(hora, outros, duracao);
               return <option key={hora} value={hora} disabled={ocupado}>{hora}{ocupado ? " (ocupado)" : ""}</option>;
             })}
           </select>

@@ -35,6 +35,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
@@ -153,11 +154,12 @@ public class DataInitializer implements CommandLineRunner {
             Map.entry("Medicação", 25), Map.entry("Companhia", 60), Map.entry("Acessórios", 25), Map.entry("Brinquedos", 20),
             Map.entry("Ração Premium", 120), Map.entry("Ração natural", 110), Map.entry("Suplementos", 60),
             Map.entry("Farmácia Pet", 30));
+    private static final Set<String> POR_HORA_DEMO = Set.of("Passeio", "Passeio individual", "Passeio em grupo", "Companhia");
 
     private static void definirPrecosDemo(PrestadorModel prestador) {
         List<PrecoServico> precos = Disponibilidade.servicos(prestador).stream()
                 .filter(PRECOS_DEMO::containsKey)
-                .map(servico -> new PrecoServico(servico, BigDecimal.valueOf(PRECOS_DEMO.get(servico))))
+                .map(servico -> new PrecoServico(servico, BigDecimal.valueOf(PRECOS_DEMO.get(servico)), POR_HORA_DEMO.contains(servico)))
                 .collect(Collectors.toCollection(ArrayList::new));
         prestador.setPrecos(precos);
         prestador.setPrecoMinimo(Disponibilidade.precoMinimo(precos));

@@ -49,4 +49,19 @@ public class AppointmentModel {
 
     @Column(length = 300)
     private String motivoProposta;
+
+    /** Minutos de atendimento: 30, ou o que o tutor escolheu num serviço cobrado por hora. */
+    @Column(nullable = false)
+    private int duracaoMinutos = 30;
+
+    /** Fim do atendimento e do horário proposto, guardados para a checagem de conflito comparar intervalos. */
+    private LocalDateTime fimAtendimento;
+    private LocalDateTime fimProposta;
+
+    @PrePersist
+    @PreUpdate
+    void calcularFins() {
+        fimAtendimento = dataHora == null ? null : dataHora.plusMinutes(duracaoMinutos);
+        fimProposta = dataHoraProposta == null ? null : dataHoraProposta.plusMinutes(duracaoMinutos);
+    }
 }

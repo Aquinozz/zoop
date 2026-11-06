@@ -41,6 +41,18 @@ test("isTaken bloqueia o próprio horário e os que se sobrepõem, como o backen
   assert.equal(agenda.isTaken("10:00", []), false);
 });
 
+test("com duração escolhida, o atendimento inteiro precisa caber e estar livre", () => {
+  const agora = new Date(2026, 9, 11, 8, 0);
+  const amanha = new Date(2026, 9, 12);
+  assert.deepEqual(agenda.slotsFor(amanha, "09:00 - 11:00", agora, 90), ["09:00", "09:30"]);
+  // Atendimento das 10h às 11h chega como os blocos 10:00 e 10:30.
+  assert.equal(agenda.isTaken("09:00", ["10:00", "10:30"], 60), false);
+  assert.equal(agenda.isTaken("09:00", ["10:00", "10:30"], 90), true);
+  assert.equal(agenda.isTaken("11:00", ["10:00", "10:30"], 60), false);
+  assert.equal(agenda.cobre("10:00", 60, "10:30"), true);
+  assert.equal(agenda.cobre("10:00", 60, "11:00"), false);
+});
+
 test("isoDay formata a data local sem trocar o dia por causa do fuso", () => {
   assert.equal(agenda.isoDay(new Date(2026, 0, 3, 23, 59)), "2026-01-03");
   assert.equal(agenda.isoDay(new Date(2026, 11, 31, 0, 0)), "2026-12-31");

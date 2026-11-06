@@ -9,9 +9,9 @@ import { MapaLocal, type Ponto } from "@/components/zoop/map";
 import { PublicShell } from "@/components/zoop/public-header";
 import { EmptyState, LoadingState, Modal, PersonAvatar, PetAvatar, StarRating, StatusPill, SuccessMark } from "@/components/zoop/ui";
 import { agendamentoService, chatService, petService, prestadorService } from "@/lib/services";
-import { agendaDoServico, diaDisponivel, isoDay, isTaken, slotsFor } from "@/lib/agenda";
+import { agendaDoServico, diaDisponivel, DURACOES, isoDay, isTaken, SLOT_MINUTES, slotsFor } from "@/lib/agenda";
 import { useAuth } from "@/lib/auth";
-import { capitalize, errorMessage, formatPrestadorType, formatPreco, formatRating, formatShortDate, initialsOf, precoDoServico, sameDay, splitServicos, toBackendDateTime } from "@/lib/format";
+import { capitalize, errorMessage, formatDuracao, formatPrestadorType, formatPreco, formatRating, formatShortDate, initialsOf, itemDePreco, precoDoServico, sameDay, splitServicos, toBackendDateTime } from "@/lib/format";
 import type { PetResponseDto, PrestadorResponseDto, ReviewResponseDto } from "@/lib/types";
 
 const WEEKDAYS = ["D", "S", "T", "Q", "Q", "S", "S"];
@@ -35,6 +35,7 @@ export default function ProfessionalProfilePage() {
   const [pets, setPets] = useState<PetResponseDto[]>([]);
   const [petId, setPetId] = useState<number | null>(null);
   const [servico, setServico] = useState("");
+  const [duracaoPedida, setDuracaoPedida] = useState(60);
   const today = useMemo(() => startOfDay(new Date()), []);
   const [month, setMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
   const [day, setDay] = useState<Date | null>(null);
@@ -70,7 +71,11 @@ export default function ProfessionalProfilePage() {
   // O serviço é opcional. Escolhido, valem os dias e horários dele (se o profissional deu um horário próprio).
   const agenda = useMemo(() => agendaDoServico(prestador, servico), [prestador, servico]);
   const horarioProprio = agenda !== prestador;
-  const slots = useMemo(() => (day ? slotsFor(day, agenda) : []), [day, agenda]);
+  // Serviço cobrado por hora: o tutor escolhe a duração e vê o total. Os outros duram os 30 minutos de sempre.
+  const precoEscolhido = servico ? itemDePreco(prestador?.precos, servico) : undefined;
+  const porHora = !!precoEscolhido?.porHora;
+  const duracao = porHora ? duracaoPedida : SLOT_MINUTES;
+  const slots = useMemo(() => (day ? slotsFor(day, agenda, undefined, duracao) : []), [day, agenda, duracao]);
   const [reviews, setReviews] = useState<ReviewResponseDto[]>([]);
   const [reviewTotal, setReviewTotal] = useState(0);
   const [reviewPage, setReviewPage] = useState(0);
@@ -126,7 +131,7 @@ export default function ProfessionalProfilePage() {
       .catch(() => { if (!cancelled) setConfirmados([]); });
     return () => { cancelled = true; };
   }, [day, id, servico, busyVersion]);
-  const horarios = slots.filter((value) => !isTaken(value, confirmados));
+  const horarios = slots.filter((value) => !isTaken(value, confirmados, duracao));
 
   // No celular e no tablet o formulário fica no fim da página: o atalho fixo some quando ele aparece na tela.
   const bookingRef = useRef<HTMLElement>(null);
@@ -221,6 +226,7 @@ export default function ProfessionalProfilePage() {
         prestadorId: prestador.id,
         dataHora: toBackendDateTime(dataHora),
         servico: servico || undefined,
+        duracaoMinutos: porHora ? duracao : undefined,
         atendimentoDomiciliar: domiciliar,
         enderecoAtendimento: domiciliar ? endereco.trim() : undefined,
         latitudeAtendimento: domiciliar ? ponto?.lat : undefined,
@@ -287,7 +293,7 @@ export default function ProfessionalProfilePage() {
                 <hr />
                 <h3>Sobre</h3>
                 <p>{prestador.descricao || "Profissional da rede Zoop."}</p>
-                {services.length > 0 && <div className="zoop-profile-tags">{services.map((tag) => <span key={tag}>{tag} <b>{formatPreco(precoDoServico(prestador.precos, tag))}</b></span>)}</div>}
+                {services.length > 0 && <div className="zoop-profile-tags">{services.map((tag) => <span key={tag}>{tag} <b>{precoDoServico(prestador.precos, tag)}</b></span>)}</div>}
               </div>
             </article>
 
@@ -333,7 +339,15 @@ export default function ProfessionalProfilePage() {
                     <span>Serviço</span>
                     <select value={servico} onChange={(event) => pickServico(event.target.value)}>
                       <option value="">Escolha o serviço (opcional)</option>
-                      {services.map((tag) => <option key={tag} value={tag}>{tag} — {formatPreco(precoDoServico(prestador.precos, tag))}</option>)}
+                      {services.map((tag) => <option key={tag} value={tag}>{tag} — {precoDoServico(prestador.precos, tag)}</option>)}
+                    </select>
+                  </label>
+                )}
+                {porHora && precoEscolhido && (
+                  <label>
+                    <span>Duração</span>
+                    <select value={duracaoPedida} onChange={(event) => { setDuracaoPedida(Number(event.target.value)); setTime(""); }}>
+                      {DURACOES.map((minutos) => <option key={minutos} value={minutos}>{formatDuracao(minutos)} — {formatPreco(precoEscolhido.preco * minutos / 60)}</option>)}
                     </select>
                   </label>
                 )}
@@ -366,7 +380,7 @@ export default function ProfessionalProfilePage() {
                   {day && (horarios.length ? (
                     <div className="zoop-time-grid">
                       {horarios.map((value) => {
-                        const taken = isTaken(value, busy);
+                        const taken = isTaken(value, busy, duracao);
                         return (
                           <button className={taken ? "is-taken" : time === value ? "is-selected" : ""} type="button" disabled={taken} onClick={() => setTime(value)} key={value} aria-label={taken ? `${value} — ocupado` : value} title={taken ? "Horário ocupado" : undefined}>
                             {value}

@@ -164,12 +164,12 @@ class DisponibilidadeTest {
     void validarPrecos_usaAGrafiaDoServico_arredondaCentavos_eRecusaOInvalido() {
         List<String> servicos = List.of("Consulta", "Banho e Tosa");
         var precos = Disponibilidade.validarPrecos(
-                List.of(new PrecoServico(" banho e tosa ", new BigDecimal("59.999")), new PrecoServico("Consulta", new BigDecimal("150"))),
+                List.of(new PrecoServico(" banho e tosa ", new BigDecimal("59.999")), new PrecoServico("Consulta", new BigDecimal("150"), true)),
                 servicos);
 
         assertThat(precos).containsExactly(
                 new PrecoServico("Banho e Tosa", new BigDecimal("60.00")),
-                new PrecoServico("Consulta", new BigDecimal("150.00")));
+                new PrecoServico("Consulta", new BigDecimal("150.00"), true));
         assertThat(Disponibilidade.precoMinimo(precos)).isEqualByComparingTo("60");
         assertThat(Disponibilidade.precoMinimo(List.of())).isNull();
 

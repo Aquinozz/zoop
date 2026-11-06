@@ -22,6 +22,9 @@ public class AppointmentRequestDTO {
 
     private String servico;
 
+    @Schema(example = "60", description = "Minutos de atendimento, só para serviço cobrado por hora (30 a 480, de 30 em 30). Sem ela, 30.")
+    private Integer duracaoMinutos;
+
 
     private Boolean atendimentoDomiciliar;
 

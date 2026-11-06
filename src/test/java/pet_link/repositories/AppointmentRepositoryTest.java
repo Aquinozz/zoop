@@ -7,6 +7,7 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import pet_link.enums.AppointmentStatus;
 import pet_link.models.AppointmentModel;
 import pet_link.models.Users;
+import pet_link.utils.Intervalo;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -54,7 +55,7 @@ class AppointmentRepositoryTest {
 
     private boolean conflito(int hora, int minuto, Long ignorarId) {
         LocalDateTime inicio = DIA.atTime(hora, minuto);
-        return repository.existeConflito(prestador.getId(), ATIVOS, inicio.minusMinutes(30), inicio.plusMinutes(30), ignorarId);
+        return repository.existeConflito(prestador.getId(), ATIVOS, inicio, inicio.plusMinutes(30), ignorarId);
     }
 
     @Test
@@ -62,6 +63,9 @@ class AppointmentRepositoryTest {
         assertThat(conflito(10, 0, -1L)).isTrue();
         assertThat(conflito(15, 0, -1L)).isTrue();
         assertThat(conflito(12, 0, -1L)).isFalse();
+        // Encostado no fim (10h30) ou no começo (9h30) não cruza o atendimento das 10h.
+        assertThat(conflito(10, 30, -1L)).isFalse();
+        assertThat(conflito(9, 30, -1L)).isFalse();
         // O próprio agendamento não conflita com ele mesmo (remarcar ou aceitar a proposta).
         assertThat(conflito(15, 0, comProposta.getId())).isFalse();
         // Proposta de agendamento cancelado não ocupa o horário.
@@ -69,8 +73,23 @@ class AppointmentRepositoryTest {
     }
 
     @Test
+    void existeConflito_comparaOPeriodoInteiro() {
+        // Passeio de duas horas às 13h: as 14h estão dentro dele; um atendimento das 12h às 13h30 cruza o começo.
+        AppointmentModel passeio = new AppointmentModel();
+        passeio.setPrestador(prestador);
+        passeio.setStatus(AppointmentStatus.AGENDADO);
+        passeio.setDataHora(DIA.atTime(13, 0));
+        passeio.setDuracaoMinutos(120);
+        repository.save(passeio);
+
+        assertThat(conflito(14, 0, -1L)).isTrue();
+        assertThat(repository.existeConflito(prestador.getId(), ATIVOS, DIA.atTime(12, 0), DIA.atTime(13, 30), -1L)).isTrue();
+        assertThat(conflito(12, 30, -1L)).isFalse();
+    }
+
+    @Test
     void horariosPropostos_soDosAgendamentosAtivos() {
         assertThat(repository.horariosPropostos(prestador.getId(), ATIVOS, DIA.atStartOfDay(), DIA.plusDays(1).atStartOfDay()))
-                .containsExactly(DIA.atTime(15, 0));
+                .containsExactly(new Intervalo(DIA.atTime(15, 0), DIA.atTime(15, 30)));
     }
 }

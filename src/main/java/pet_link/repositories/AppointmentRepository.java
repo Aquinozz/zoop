@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import pet_link.enums.AppointmentStatus;
 import pet_link.models.AppointmentModel;
+import pet_link.utils.Intervalo;
 
 import java.time.LocalDateTime;
 import java.util.Collection;
@@ -101,15 +102,15 @@ public interface AppointmentRepository extends JpaRepository<AppointmentModel, L
                                     Pageable pageable);
 
     /**
-     * Existe outro agendamento ativo do prestador começando dentro da janela (inicio, fim)?
+     * Existe outro agendamento ativo do prestador cruzando o período [inicio, fim)?
      * O horário que o profissional propôs e o tutor ainda não respondeu também conta como ocupado.
      */
     @Query("""
             select count(a) > 0 from AppointmentModel a
             where a.prestador.id = :prestadorId
               and a.status in :status
-              and ((a.dataHora > :inicio and a.dataHora < :fim)
-                   or (a.dataHoraProposta > :inicio and a.dataHoraProposta < :fim))
+              and ((a.dataHora < :fim and a.fimAtendimento > :inicio)
+                   or (a.dataHoraProposta < :fim and a.fimProposta > :inicio))
               and a.id <> :ignorarId
             """)
     boolean existeConflito(@Param("prestadorId") Long prestadorId,
@@ -119,25 +120,25 @@ public interface AppointmentRepository extends JpaRepository<AppointmentModel, L
                            @Param("ignorarId") Long ignorarId);
 
     @Query("""
-            select a.dataHora from AppointmentModel a
+            select new pet_link.utils.Intervalo(a.dataHora, a.fimAtendimento) from AppointmentModel a
             where a.prestador.id = :prestadorId
               and a.status in :status
               and a.dataHora >= :inicio and a.dataHora < :fim
             order by a.dataHora
             """)
-    List<LocalDateTime> horariosOcupados(@Param("prestadorId") Long prestadorId,
+    List<Intervalo> horariosOcupados(@Param("prestadorId") Long prestadorId,
                                          @Param("status") Collection<AppointmentStatus> status,
                                          @Param("inicio") LocalDateTime inicio,
                                          @Param("fim") LocalDateTime fim);
 
     /** Horários propostos pelo profissional que aguardam a resposta do tutor (ficam reservados). */
     @Query("""
-            select a.dataHoraProposta from AppointmentModel a
+            select new pet_link.utils.Intervalo(a.dataHoraProposta, a.fimProposta) from AppointmentModel a
             where a.prestador.id = :prestadorId
               and a.status in :status
               and a.dataHoraProposta >= :inicio and a.dataHoraProposta < :fim
             """)
-    List<LocalDateTime> horariosPropostos(@Param("prestadorId") Long prestadorId,
+    List<Intervalo> horariosPropostos(@Param("prestadorId") Long prestadorId,
                                           @Param("status") Collection<AppointmentStatus> status,
                                           @Param("inicio") LocalDateTime inicio,
                                           @Param("fim") LocalDateTime fim);
@@ -151,8 +152,8 @@ public interface AppointmentRepository extends JpaRepository<AppointmentModel, L
             select count(a) > 0 from AppointmentModel a
             where a.prestador.id = :prestadorId
               and a.status in :status
-              and ((a.dataHora > :inicio and a.dataHora < :fim)
-                   or (a.dataHoraProposta > :inicio and a.dataHoraProposta < :fim))
+              and ((a.dataHora < :fim and a.fimAtendimento > :inicio)
+                   or (a.dataHoraProposta < :fim and a.fimProposta > :inicio))
               and a.id <> :ignorarId
               and (a.servico is null or trim(a.servico) = '' or lower(trim(a.servico)) = lower(:servico))
             """)
@@ -164,27 +165,27 @@ public interface AppointmentRepository extends JpaRepository<AppointmentModel, L
                                     @Param("ignorarId") Long ignorarId);
 
     @Query("""
-            select a.dataHora from AppointmentModel a
+            select new pet_link.utils.Intervalo(a.dataHora, a.fimAtendimento) from AppointmentModel a
             where a.prestador.id = :prestadorId
               and a.status in :status
               and a.dataHora >= :inicio and a.dataHora < :fim
               and (a.servico is null or trim(a.servico) = '' or lower(trim(a.servico)) = lower(:servico))
             order by a.dataHora
             """)
-    List<LocalDateTime> horariosOcupadosDoServico(@Param("prestadorId") Long prestadorId,
+    List<Intervalo> horariosOcupadosDoServico(@Param("prestadorId") Long prestadorId,
                                                   @Param("status") Collection<AppointmentStatus> status,
                                                   @Param("inicio") LocalDateTime inicio,
                                                   @Param("fim") LocalDateTime fim,
                                                   @Param("servico") String servico);
 
     @Query("""
-            select a.dataHoraProposta from AppointmentModel a
+            select new pet_link.utils.Intervalo(a.dataHoraProposta, a.fimProposta) from AppointmentModel a
             where a.prestador.id = :prestadorId
               and a.status in :status
               and a.dataHoraProposta >= :inicio and a.dataHoraProposta < :fim
               and (a.servico is null or trim(a.servico) = '' or lower(trim(a.servico)) = lower(:servico))
             """)
-    List<LocalDateTime> horariosPropostosDoServico(@Param("prestadorId") Long prestadorId,
+    List<Intervalo> horariosPropostosDoServico(@Param("prestadorId") Long prestadorId,
                                                    @Param("status") Collection<AppointmentStatus> status,
                                                    @Param("inicio") LocalDateTime inicio,
                                                    @Param("fim") LocalDateTime fim,

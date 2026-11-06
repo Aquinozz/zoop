@@ -86,6 +86,8 @@ export interface HorarioServico extends HorarioDia {
 export interface PrecoServico {
   servico: string;
   preco: number;
+  /** Valor por hora de atendimento ("R$ 40/h"); ausente = preço fixo do serviço. */
+  porHora?: boolean;
 }
 
 export interface PrestadorResponseDto {
@@ -156,6 +158,8 @@ export interface AgendamentoRequestDto {
   prestadorId: number;
   dataHora: string;
   servico?: string;
+  /** Só para serviço cobrado por hora: 30 a 480 minutos, de 30 em 30. Sem ela, 30. */
+  duracaoMinutos?: number;
   atendimentoDomiciliar?: boolean;
   enderecoAtendimento?: string;
   latitudeAtendimento?: number;
@@ -177,6 +181,8 @@ export interface AgendamentoResponseDto {
   /** Novo horário sugerido pelo profissional, aguardando a resposta do tutor. */
   dataHoraProposta?: string | null;
   motivoProposta?: string | null;
+  /** Minutos de atendimento (30, ou o que o tutor escolheu num serviço cobrado por hora). */
+  duracaoMinutos?: number;
 }
 
 export interface ReviewRequestDto {

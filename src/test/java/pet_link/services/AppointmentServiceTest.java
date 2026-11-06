@@ -16,13 +16,16 @@ import pet_link.exceptions.ForbiddenException;
 import pet_link.models.AppointmentModel;
 import pet_link.models.HorarioServico;
 import pet_link.models.PetModel;
+import pet_link.models.PrecoServico;
 import pet_link.models.PrestadorModel;
 import pet_link.models.RolesEntity;
 import pet_link.models.Users;
 import pet_link.repositories.AppointmentRepository;
 import pet_link.repositories.PetRepository;
 import pet_link.repositories.UserRepository;
+import pet_link.utils.Intervalo;
 
+import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -96,6 +99,10 @@ class AppointmentServiceTest {
         app.setDataHora(LocalDateTime.now().plusDays(2));
         app.setStatus(status);
         return app;
+    }
+
+    private static Intervalo meiaHora(LocalDateTime inicio) {
+        return new Intervalo(inicio, inicio.plusMinutes(30));
     }
 
     private AppointmentRequestDTO dto(Long petId, Long prestadorId, Long tutorId) {
@@ -180,7 +187,7 @@ class AppointmentServiceTest {
     }
 
     @Test
-    void criar_verificaConflitoNaJanelaDeTrintaMinutos() {
+    void criar_verificaConflitoNosTrintaMinutosDoAtendimento() {
         AppointmentRequestDTO dto = dto(pet.getId(), prestador.getId(), tutor.getId());
         when(userRepository.findByEmail(tutor.getEmail())).thenReturn(Optional.of(tutor));
         when(userRepository.findById(prestador.getId())).thenReturn(Optional.of(prestador));
@@ -192,9 +199,40 @@ class AppointmentServiceTest {
         verify(repository).existeConflito(
                 eq(prestador.getId()),
                 eq(List.of(AppointmentStatus.AGENDADO, AppointmentStatus.CONFIRMADO)),
-                eq(dto.getDataHora().minusMinutes(30)),
+                eq(dto.getDataHora()),
                 eq(dto.getDataHora().plusMinutes(30)),
                 eq(-1L));
+    }
+
+    @Test
+    void criar_servicoPorHora_usaADuracaoEscolhida() {
+        prestador.getPrestador().setServicos("Passeio");
+        prestador.getPrestador().setPrecos(List.of(new PrecoServico("Passeio", BigDecimal.valueOf(40), true)));
+        AppointmentRequestDTO dto = dto(pet.getId(), prestador.getId(), tutor.getId());
+        dto.setServico("passeio");
+        dto.setDuracaoMinutos(120);
+
+        criarComMocks(dto);
+
+        verify(repository).existeConflito(eq(prestador.getId()), any(), eq(dto.getDataHora()), eq(dto.getDataHora().plusMinutes(120)), eq(-1L));
+        verify(repository).save(org.mockito.ArgumentMatchers.argThat(salvo -> salvo.getDuracaoMinutos() == 120));
+    }
+
+    @Test
+    void criar_duracaoSoEmServicoPorHoraEDeMeiaEmMeiaHora() {
+        prestador.getPrestador().setServicos("Passeio, Consulta");
+        prestador.getPrestador().setPrecos(List.of(new PrecoServico("Passeio", BigDecimal.valueOf(40), true), new PrecoServico("Consulta", BigDecimal.TEN)));
+        when(userRepository.findByEmail(tutor.getEmail())).thenReturn(Optional.of(tutor));
+        when(userRepository.findById(prestador.getId())).thenReturn(Optional.of(prestador));
+        when(petRepository.findById(pet.getId())).thenReturn(Optional.of(pet));
+
+        for (var pedido : List.of(java.util.Map.entry("Consulta", 60), java.util.Map.entry("Passeio", 45), java.util.Map.entry("Passeio", 510))) {
+            AppointmentRequestDTO dto = dto(pet.getId(), prestador.getId(), tutor.getId());
+            dto.setServico(pedido.getKey());
+            dto.setDuracaoMinutos(pedido.getValue());
+            assertThatThrownBy(() -> service.criar(dto, tutor.getEmail())).isInstanceOf(BadRequestException.class);
+        }
+        verify(repository, never()).save(any(AppointmentModel.class));
     }
 
     @Test
@@ -544,17 +582,18 @@ class AppointmentServiceTest {
     @Test
     void horariosOcupados_incluiOsHorariosPropostos() {
         java.time.LocalDate dia = java.time.LocalDate.of(2026, 11, 10);
-        when(repository.horariosOcupados(eq(prestador.getId()), any(), any(), any())).thenReturn(List.of(dia.atTime(10, 0)));
-        when(repository.horariosPropostos(eq(prestador.getId()), any(), any(), any())).thenReturn(List.of(dia.atTime(9, 0)));
+        // Um passeio de uma hora às 10h ocupa os blocos das 10:00 e das 10:30.
+        when(repository.horariosOcupados(eq(prestador.getId()), any(), any(), any())).thenReturn(List.of(new Intervalo(dia.atTime(10, 0), dia.atTime(11, 0))));
+        when(repository.horariosPropostos(eq(prestador.getId()), any(), any(), any())).thenReturn(List.of(meiaHora(dia.atTime(9, 0))));
 
-        assertThat(service.horariosOcupados(prestador.getId(), dia)).containsExactly("09:00", "10:00");
+        assertThat(service.horariosOcupados(prestador.getId(), dia)).containsExactly("09:00", "10:00", "10:30");
     }
 
     @Test
     void horariosConfirmados_buscaSoOsConfirmadosDoDia() {
         java.time.LocalDate dia = java.time.LocalDate.of(2026, 11, 10);
         when(repository.horariosOcupados(prestador.getId(), List.of(AppointmentStatus.CONFIRMADO), dia.atStartOfDay(), dia.plusDays(1).atStartOfDay()))
-                .thenReturn(List.of(dia.atTime(9, 0), dia.atTime(14, 30)));
+                .thenReturn(List.of(meiaHora(dia.atTime(9, 0)), meiaHora(dia.atTime(14, 30))));
 
         assertThat(service.horariosConfirmados(prestador.getId(), dia)).containsExactly("09:00", "14:30");
         verify(repository, never()).horariosPropostos(any(), any(), any(), any());
@@ -806,7 +845,7 @@ class AppointmentServiceTest {
         atendeServicosJuntos();
         LocalDate dia = LocalDate.of(2026, 11, 10);
         when(userRepository.findById(prestador.getId())).thenReturn(Optional.of(prestador));
-        when(repository.horariosOcupadosDoServico(eq(prestador.getId()), any(), any(), any(), eq("Banho e Tosa"))).thenReturn(List.of(dia.atTime(10, 0)));
+        when(repository.horariosOcupadosDoServico(eq(prestador.getId()), any(), any(), any(), eq("Banho e Tosa"))).thenReturn(List.of(meiaHora(dia.atTime(10, 0))));
         when(repository.horariosPropostosDoServico(eq(prestador.getId()), any(), any(), any(), eq("Banho e Tosa"))).thenReturn(List.of());
 
         assertThat(service.horariosOcupados(prestador.getId(), dia, " Banho e Tosa")).containsExactly("10:00");
@@ -818,7 +857,7 @@ class AppointmentServiceTest {
         prestador.getPrestador().setServicos("Consulta, Banho e Tosa");
         LocalDate dia = LocalDate.of(2026, 11, 10);
         when(userRepository.findById(prestador.getId())).thenReturn(Optional.of(prestador));
-        when(repository.horariosOcupados(eq(prestador.getId()), any(), any(), any())).thenReturn(List.of(dia.atTime(10, 0)));
+        when(repository.horariosOcupados(eq(prestador.getId()), any(), any(), any())).thenReturn(List.of(meiaHora(dia.atTime(10, 0))));
 
         assertThat(service.horariosOcupados(prestador.getId(), dia, "Banho e Tosa")).containsExactly("10:00");
         verify(repository, never()).horariosOcupadosDoServico(any(), any(), any(), any(), any());
@@ -830,7 +869,7 @@ class AppointmentServiceTest {
         LocalDate dia = LocalDate.of(2026, 11, 10);
         when(userRepository.findById(prestador.getId())).thenReturn(Optional.of(prestador));
         when(repository.horariosOcupadosDoServico(prestador.getId(), List.of(AppointmentStatus.CONFIRMADO), dia.atStartOfDay(), dia.plusDays(1).atStartOfDay(), "Consulta"))
-                .thenReturn(List.of(dia.atTime(9, 0)));
+                .thenReturn(List.of(meiaHora(dia.atTime(9, 0))));
 
         assertThat(service.horariosConfirmados(prestador.getId(), dia, "Consulta")).containsExactly("09:00");
     }

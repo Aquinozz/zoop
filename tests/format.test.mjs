@@ -77,7 +77,17 @@ test("formatPreco escreve em reais ou A combinar, e precoDoServico acha o servi�
   assert.equal(format.formatPreco(1250.5).replace(/\s/g, " "), "R$ 1.250,50");
   assert.equal(format.formatPreco(undefined), "A combinar");
   assert.equal(format.formatPreco(null), "A combinar");
-  const precos = [{ servico: "Banho e Tosa", preco: 60 }];
-  assert.equal(format.precoDoServico(precos, " banho e tosa "), 60);
-  assert.equal(format.precoDoServico(precos, "Consulta"), undefined);
+  const precos = [{ servico: "Banho e Tosa", preco: 60 }, { servico: "Passeio", preco: 40, porHora: true }];
+  assert.equal(format.precoDoServico(precos, " banho e tosa ").replace(/\s/g, " "), "R$ 60,00");
+  assert.equal(format.precoDoServico(precos, "Passeio").replace(/\s/g, " "), "R$ 40,00/h");
+  assert.equal(format.precoDoServico(precos, "Consulta"), "A combinar");
+});
+
+test("formatDuracao e servicoEDuracao mostram a duração só quando passa dos 30 minutos", () => {
+  assert.equal(format.formatDuracao(30), "30 min");
+  assert.equal(format.formatDuracao(60), "1h");
+  assert.equal(format.formatDuracao(90), "1h30");
+  assert.equal(format.servicoEDuracao({ servico: "Passeio", duracaoMinutos: 120 }), "Passeio · 2h");
+  assert.equal(format.servicoEDuracao({ servico: "Consulta", duracaoMinutos: 30 }), "Consulta");
+  assert.equal(format.servicoEDuracao({}), "Atendimento");
 });

@@ -166,7 +166,7 @@ public class Disponibilidade {
             if (valor.signum() <= 0 || valor.compareTo(PRECO_MAXIMO) > 0) {
                 throw new BadRequestException(nome + ": o preço deve ser maior que zero e até R$ 99.999,99.");
             }
-            if (porServico.put(nome.toLowerCase(), new PrecoServico(nome, valor)) != null) {
+            if (porServico.put(nome.toLowerCase(), new PrecoServico(nome, valor, preco.isPorHora())) != null) {
                 throw new BadRequestException(nome + ": informe um preço só.");
             }
         }

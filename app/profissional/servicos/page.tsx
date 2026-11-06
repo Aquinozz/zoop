@@ -155,6 +155,7 @@ export default function ProfessionalProfilePage() {
   const [proprios, setProprios] = useState<Record<string, Semana>>({});
   const [juntos, setJuntos] = useState(false);
   const [precos, setPrecos] = useState<Record<string, string>>({});
+  const [porHora, setPorHora] = useState<Record<string, boolean>>({});
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
   const [uploading, setUploading] = useState<"foto" | "banner" | null>(null);
@@ -171,6 +172,7 @@ export default function ProfessionalProfilePage() {
     setProprios(toProprios(data.horariosPorServico));
     setJuntos(Boolean(data.atendeServicosJuntos));
     setPrecos(toPrecos(data.precos));
+    setPorHora(Object.fromEntries((data.precos ?? []).map(({ servico, porHora }) => [servico, !!porHora])));
   }, []);
 
   const load = useCallback(() => {
@@ -263,7 +265,7 @@ export default function ProfessionalProfilePage() {
       setFormError(erro);
       return;
     }
-    const comPreco = services.map((servico) => ({ servico, preco: lerPreco(precos[servico] ?? "") }));
+    const comPreco = services.map((servico) => ({ servico, preco: lerPreco(precos[servico] ?? ""), porHora: !!porHora[servico] }));
     const precoInvalido = comPreco.find(({ preco }) => preco !== null && !(preco > 0 && preco <= 99999.99));
     if (precoInvalido) {
       setFormError(`Preço de ${precoInvalido.servico}: use um valor maior que zero (ex.: 60 ou 60,50) ou deixe em branco para "A combinar".`);
@@ -281,7 +283,7 @@ export default function ProfessionalProfilePage() {
         horarios,
         horariosPorServico,
         atendeServicosJuntos: juntos,
-        precos: comPreco.filter((item): item is PrecoServico => item.preco !== null),
+        precos: comPreco.filter((item): item is Required<PrecoServico> => item.preco !== null),
         diasBloqueados: bloqueados,
         servicos: services.join(", "),
       });
@@ -470,12 +472,20 @@ export default function ProfessionalProfilePage() {
                       aria-label={`Preço de ${service}`}
                     />
                   </label>
+                  <select
+                    value={porHora[service] ? "hora" : "fixo"}
+                    onChange={(event) => setPorHora((atual) => ({ ...atual, [service]: event.target.value === "hora" }))}
+                    aria-label={`Cobrança de ${service}`}
+                  >
+                    <option value="fixo">fixo</option>
+                    <option value="hora">por hora</option>
+                  </select>
                   <button type="button" onClick={() => removeService(service)} aria-label={`Remover ${service}`}><X /></button>
                 </li>
               ))}
             </ul>
           ) : <p className="zoop-form-hint">Nenhum serviço adicionado.</p>}
-          {services.length > 0 && <p className="zoop-form-hint">Deixe o preço em branco para mostrar “A combinar” aos tutores.</p>}
+          {services.length > 0 && <p className="zoop-form-hint">Deixe o preço em branco para mostrar “A combinar” aos tutores. “Por hora” aparece como R$/h.</p>}
           <div className="zoop-service-add">
             <input
               value={newService}
