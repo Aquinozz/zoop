@@ -36,4 +36,8 @@ public interface UserRepository extends JpaRepository<Users, Long> {
             where u.id in (select uu.id from Users uu join uu.roles r where r.nome = :role)
             """)
     List<Users> findAllByRoleComPrestador(@Param("role") String role);
+
+    /** Conta que ainda pode usar o site: existe com esse e-mail e não foi desativada nem excluída. */
+    @Query("select count(u) > 0 from Users u where u.email = :email and (u.ativo is null or u.ativo = true)")
+    boolean contaAtivaPorEmail(@Param("email") String email);
 }

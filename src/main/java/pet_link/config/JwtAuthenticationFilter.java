@@ -8,6 +8,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -16,6 +17,7 @@ import org.springframework.security.core.userdetails.User;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
+import pet_link.repositories.UserRepository;
 
 import java.io.IOException;
 import java.util.List;
@@ -28,6 +30,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     public static final String ERRO_TOKEN = "zoop.erroToken";
 
     private final TokenProvider tokenProvider;
+
+    /** Opcional para os testes de controller, que sobem só a camada web, sem repositórios. */
+    private final ObjectProvider<UserRepository> userRepository;
 
     @Override
     protected void doFilterInternal(@Nonnull HttpServletRequest request,
@@ -54,7 +59,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             try {
                 String username = tokenProvider.getUsername(token);
 
-                if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+                // O token vale 15 min: sem esta consulta, a conta desativada ou excluída seguiria entrando até ele vencer.
+                UserRepository usuarios = userRepository.getIfAvailable();
+                if (username != null && usuarios != null && !usuarios.contaAtivaPorEmail(username)) {
+                    request.setAttribute(ERRO_TOKEN, "Sua conta não está mais ativa. Entre novamente.");
+                } else if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
 
                     List<GrantedAuthority> authorities = tokenProvider.getRoles(token);
 

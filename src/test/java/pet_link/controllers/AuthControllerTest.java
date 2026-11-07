@@ -136,6 +136,7 @@ class AuthControllerTest {
 
     @Test
     void me_comToken_retorna200() throws Exception {
+        when(userRepository.contaAtivaPorEmail("tutor@email.com")).thenReturn(true);
         when(userRepository.findByEmail("tutor@email.com"))
                 .thenReturn(java.util.Optional.of(Users.builder()
                         .id(1L)
