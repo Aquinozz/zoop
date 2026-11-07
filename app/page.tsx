@@ -130,7 +130,7 @@ export default function Home() {
             <strong>Zoop</strong>
             <p>Conectando quem ama, com quem cuida.</p>
           </div>
-          <p>Projeto acadêmico · Salvador, Bahia</p>
+          <p>Salvador, Bahia · <Link href="/termos">Termos de uso</Link> · <Link href="/privacidade">Privacidade</Link></p>
         </div>
       </footer>
 

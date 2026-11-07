@@ -45,4 +45,6 @@ public interface PostRepository extends JpaRepository<PostModel, Long> {
               and (p.status <> pet_link.enums.ConteudoStatus.REMOVIDO or p.motivoModeracao is not null)
             """)
     Page<PostModel> findDoAutor(@Param("autorId") Long autorId, Pageable pageable);
+
+    List<PostModel> findByAutor_Id(Long autorId);
 }

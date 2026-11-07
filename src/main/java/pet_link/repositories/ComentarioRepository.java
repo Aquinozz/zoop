@@ -1,6 +1,7 @@
 package pet_link.repositories;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import pet_link.enums.ConteudoStatus;
@@ -20,4 +21,9 @@ public interface ComentarioRepository extends JpaRepository<ComentarioModel, Lon
             group by c.post.id
             """)
     List<Object[]> contarPorPost(@Param("postIds") Collection<Long> postIds);
+
+    /** Exclusão da conta: os comentários saem do site e o texto deixa de existir. */
+    @Modifying
+    @Query("update ComentarioModel c set c.texto = '', c.status = pet_link.enums.ConteudoStatus.REMOVIDO where c.autor.id = :autorId")
+    int apagarDoAutor(@Param("autorId") Long autorId);
 }

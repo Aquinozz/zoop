@@ -1,0 +1,20 @@
+/* ===== Termos de uso, política de privacidade e tela "Privacidade e conta" ===== */
+.zoop-legal { max-width: 760px; padding-block: 40px 64px; color: var(--zoop-ink); line-height: 1.65; }
+.zoop-legal h1 { margin: 0 0 4px; color: var(--zoop-forest-dark); font-size: clamp(1.7rem, 4vw, 2.3rem); }
+.zoop-legal h2 { margin: 32px 0 8px; color: var(--zoop-forest-dark); font-size: 1.15rem; }
+.zoop-legal ul { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
+.zoop-legal a, .zoop-auth-termos a, .zoop-conta a { color: var(--zoop-lime-ink); text-decoration: underline; }
+.zoop-legal__data { margin: 0 0 24px; color: var(--zoop-muted); font-size: .9rem; }
+.zoop-legal__rodape { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--zoop-border-soft); color: var(--zoop-muted); font-size: .9rem; }
+
+/* Aceite no cadastro */
+.zoop-auth-termos { display: flex; align-items: flex-start; gap: 10px; margin: 14px 0 0; color: var(--zoop-ink-soft); font-size: var(--zoop-text-xs); line-height: 1.5; cursor: pointer; }
+.zoop-auth-termos input { flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--zoop-lime-strong); }
+
+.zoop-conta h2 { margin: 0 0 8px; color: var(--zoop-forest-dark); font-size: 1.1rem; }
+.zoop-conta p, .zoop-conta li { color: var(--zoop-ink-soft); line-height: 1.55; }
+.zoop-conta + .zoop-conta { margin-top: 18px; }
+.zoop-conta ul { margin: 0 0 16px; padding-left: 20px; display: grid; gap: 4px; list-style: disc; }
+.zoop-conta--excluir { border-color: var(--zoop-danger-border); }
+.zoop-conta--excluir .zoop-form-grid { grid-template-columns: minmax(0, 360px); }
+.zoop-conta--excluir .zoop-danger-button { justify-self: start; }

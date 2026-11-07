@@ -34,6 +34,7 @@ import pet_link.utils.ImagemUpload;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
@@ -58,16 +59,19 @@ public class PrestadorService {
     /** Cadastro feito pelo admin: o profissional entra isento da mensalidade e já verificado. */
     @Transactional
     public PrestadorResponseDTO criar(PrestadorRequestDTO dto) {
-        return criar(dto, AssinaturaStatus.ISENTO, true);
+        return criar(dto, AssinaturaStatus.ISENTO, true, null);
     }
 
     /** Cadastro feito pelo próprio profissional: precisa assinar para ser liberado e começa sem o selo de verificado. */
     @Transactional
     public PrestadorResponseDTO registrar(PrestadorRequestDTO dto) {
-        return criar(dto, assinaturaService.statusInicial(), false);
+        if (!Boolean.TRUE.equals(dto.getAceitouTermos())) {
+            throw new BadRequestException("Aceite os termos de uso e a política de privacidade.");
+        }
+        return criar(dto, assinaturaService.statusInicial(), false, LocalDateTime.now());
     }
 
-    private PrestadorResponseDTO criar(PrestadorRequestDTO dto, AssinaturaStatus assinatura, boolean verificado) {
+    private PrestadorResponseDTO criar(PrestadorRequestDTO dto, AssinaturaStatus assinatura, boolean verificado, LocalDateTime termosAceitosEm) {
         log.info("Criando prestador: {}", dto.getNomePrestador());
 
         RolesEntity roleProfissional = rolesRepository.findByNome(UserRole.ROLE_PROFISSIONAL.name())
@@ -84,6 +88,7 @@ public class PrestadorService {
         usuario.setEmail(email);
         usuario.setSenha(passwordEncoder.encode(dto.getSenha()));
         usuario.getRoles().add(roleProfissional);
+        usuario.setTermosAceitosEm(termosAceitosEm);
         Users usuarioSalvo = userRepository.save(usuario);
 
         PrestadorModel prestador = new PrestadorModel();

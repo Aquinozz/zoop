@@ -19,6 +19,14 @@ export default function CadastroPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
+  // O navegador só envia o formulário com a caixa marcada (required); o backend confere de novo.
+  const aceiteDosTermos = (
+    <label className="zoop-auth-termos">
+      <input name="aceitouTermos" type="checkbox" required />
+      <span>Li e aceito os <Link href="/termos" target="_blank">termos de uso</Link> e a <Link href="/privacidade" target="_blank">política de privacidade</Link>.</span>
+    </label>
+  );
+
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
@@ -46,6 +54,7 @@ export default function CadastroPage() {
           cidade: String(form.get("cidade") ?? "").trim(),
           bairro: String(form.get("bairro") ?? "").trim(),
           servicos: String(form.get("servicos") ?? "").trim(),
+          aceitouTermos: true,
         });
         const { token } = await authService.login({ email, senha });
         signIn(token);
@@ -56,7 +65,7 @@ export default function CadastroPage() {
         router.push("/profissional");
         return;
       }
-      await authService.register({ nome, email, senha });
+      await authService.register({ nome, email, senha, aceitouTermos: true });
       const { token } = await authService.login({ email, senha });
       signIn(token);
       const me = await authService.me();
@@ -100,6 +109,7 @@ export default function CadastroPage() {
               <label className="zoop-auth-field"><span>E-mail</span><div><Mail /><input name="email" type="email" placeholder="seuemail@exemplo.com" autoComplete="email" required /></div></label>
               <label className="zoop-auth-field"><span>Senha</span><div><LockKeyhole /><input name="senha" type={showPassword ? "text" : "password"} autoComplete="new-password" minLength={6} required /><button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}>{showPassword ? <EyeOff /> : <Eye />}</button></div></label>
               <label className="zoop-auth-field"><span>Confirmar senha</span><div><LockKeyhole /><input name="confirmar" type={showPassword ? "text" : "password"} autoComplete="new-password" minLength={6} required /></div></label>
+              {aceiteDosTermos}
               {error && <p className="zoop-auth-error" role="alert">{error}</p>}
               <button className={`zoop-primary-button zoop-login-submit ${loading ? "is-loading" : ""}`} type="submit" disabled={loading}><span>{loading ? "Criando conta..." : "Criar conta"}</span><i /></button>
             </>
@@ -115,6 +125,7 @@ export default function CadastroPage() {
               <label className="zoop-auth-field"><span>Senha (6 a 72 caracteres)</span><div><LockKeyhole /><input name="senha" type={showPassword ? "text" : "password"} autoComplete="new-password" minLength={6} maxLength={72} required /><button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}>{showPassword ? <EyeOff /> : <Eye />}</button></div></label>
               <label className="zoop-auth-field"><span>Confirmar senha</span><div><LockKeyhole /><input name="confirmar" type={showPassword ? "text" : "password"} autoComplete="new-password" minLength={6} maxLength={72} required /></div></label>
               <p className="zoop-auth-nota">Profissionais pagam uma mensalidade para aparecer na busca e receber agendamentos. Depois do cadastro você vê as condições e faz a assinatura em uma página segura do Stripe. O selo de profissional verificado é concedido pela equipe Zoop.</p>
+              {aceiteDosTermos}
               {error && <p className="zoop-auth-error" role="alert">{error}</p>}
               <button className={`zoop-primary-button zoop-login-submit ${loading ? "is-loading" : ""}`} type="submit" disabled={loading}><span>{loading ? "Criando conta..." : "Criar conta profissional"}</span><i /></button>
             </>

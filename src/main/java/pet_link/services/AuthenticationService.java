@@ -1,6 +1,7 @@
 package pet_link.services;
 
 import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.Locale;
 import java.util.Set;
 
@@ -83,6 +84,7 @@ public class AuthenticationService {
                 .email(email)
                 .senha(passwordEncoder.encode(registerRequestDto.getSenha()))
                 .roles(Set.of(role))
+                .termosAceitosEm(LocalDateTime.now())
                 .build();
 
         userRepository.save(user);

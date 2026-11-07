@@ -15,6 +15,7 @@ import org.springframework.stereotype.Component;
 import pet_link.exceptions.BadRequestException;
 
 import java.io.IOException;
+import java.util.Map;
 
 /**
  * Única porta de saída para o Stripe. Fica isolada para o resto do sistema não depender do SDK
@@ -105,6 +106,15 @@ public class StripeGateway {
                     usuario == null ? null : Long.valueOf(usuario));
         } catch (StripeException e) {
             throw falha("consultar a assinatura", e);
+        }
+    }
+
+    /** Cancela a assinatura na hora, sem esperar o fim do período: a cobrança para de existir. */
+    public void cancelarAssinatura(String id) {
+        try {
+            Subscription.retrieve(id, opcoes()).cancel(Map.of(), opcoes());
+        } catch (StripeException e) {
+            throw falha("cancelar a assinatura", e);
         }
     }
 

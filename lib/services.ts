@@ -50,6 +50,8 @@ export const authService = {
 export const usuarioService = {
   /** Troca o token atual (ainda válido) por um novo. */
   renovarToken: () => api.post<TokenResponseDto>("/usuarios/me/renovar-token").then((r) => r.data),
+  /** Exclui a conta de vez: pede a senha, apaga os dados pessoais e encerra a mensalidade. */
+  excluirConta: (senha: string) => api.post<void>("/usuarios/me/excluir", { senha }).then(() => undefined),
   /** Foto de perfil do tutor (profissionais usam prestadorService.uploadFoto). */
   uploadFoto: (file: File) => {
     const form = new FormData();

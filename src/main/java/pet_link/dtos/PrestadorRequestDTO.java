@@ -41,4 +41,7 @@ public class PrestadorRequestDTO {
     private Double latitude;
 
     private Double longitude;
+
+    /** Obrigatório só no cadastro feito pelo próprio profissional; o admin não aceita termos por ele. */
+    private Boolean aceitouTermos;
 }

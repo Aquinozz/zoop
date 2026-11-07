@@ -54,7 +54,7 @@ class AuthenticationServiceTest {
     void cadastroELoginUsamOEmailEmMinusculas() throws Exception {
         when(rolesRepository.findByNome("ROLE_TUTOR")).thenReturn(Optional.of(RolesEntity.builder().nome("ROLE_TUTOR").build()));
 
-        service.register(new RegisterRequestDto("Ana", " Ana@Email.com ", "123456"));
+        service.register(new RegisterRequestDto("Ana", " Ana@Email.com ", "123456", true));
         verify(userRepository).existsByEmail("ana@email.com");
         verify(userRepository).save(argThat(user -> user.getEmail().equals("ana@email.com")));
 

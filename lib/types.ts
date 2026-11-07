@@ -18,6 +18,7 @@ export interface RegisterRequestDto {
   nome: string;
   email: string;
   senha: string;
+  aceitouTermos: boolean;
 }
 
 export interface TokenResponseDto {
@@ -401,6 +402,8 @@ export interface NovoPrestadorDto {
   descricao?: string;
   cidade: string;
   bairro: string;
+  /** Só no cadastro feito pelo próprio profissional. */
+  aceitouTermos?: boolean;
 }
 
 /** Assunto do aviso (a cor do ícone sai dele). */

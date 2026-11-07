@@ -1,0 +1,95 @@
+import { DocumentoLegal, EmailDeContato } from "@/components/zoop/documento-legal";
+
+export default function PrivacidadePage() {
+  return (
+    <DocumentoLegal titulo="Política de privacidade" atualizadoEm="6 de novembro de 2026">
+      <p>
+        Esta política explica quais dados pessoais a Zoop trata, para quê e como você exerce os seus direitos, conforme a
+        Lei Geral de Proteção de Dados (Lei 13.709/2018).
+      </p>
+
+      <h2>1. Dados que tratamos</h2>
+      <ul>
+        <li><strong>Conta:</strong> nome, e-mail e senha (guardada só como resumo criptográfico, nunca em texto).</li>
+        <li><strong>Perfil:</strong> foto, apresentação e cidade, se você preencher.</li>
+        <li><strong>Pets:</strong> nome, espécie, raça, idade e fotos.</li>
+        <li>
+          <strong>Profissionais:</strong> nome do profissional ou do estabelecimento, telefone, cidade, bairro, localização
+          aproximada no mapa, serviços, horários e preços.
+        </li>
+        <li>
+          <strong>Uso da plataforma:</strong> agendamentos (incluindo o endereço, no atendimento a domicílio), mensagens do
+          chat, avaliações, publicações, comentários e notificações.
+        </li>
+        <li>
+          <strong>Localização:</strong> só quando você permite no navegador, para mostrar profissionais por perto. Ela não
+          fica guardada na sua conta.
+        </li>
+        <li>
+          <strong>Pagamento:</strong> os dados do cartão são digitados direto no Stripe e não passam pela Zoop. Guardamos só
+          o identificador da assinatura e a situação dela.
+        </li>
+      </ul>
+
+      <h2>2. Para que usamos e com que base legal</h2>
+      <ul>
+        <li>Criar e manter a conta, agendar, conversar e avaliar: execução do contrato (art. 7º, V).</li>
+        <li>Cobrar a mensalidade dos profissionais e guardar os registros fiscais: execução do contrato e obrigação legal (art. 7º, II e V).</li>
+        <li>Moderação, prevenção de fraude e segurança, como o limite de tentativas de login: legítimo interesse (art. 7º, IX).</li>
+      </ul>
+      <p>Não vendemos dados, não usamos ferramentas de análise ou de publicidade de terceiros e não fazemos perfis para anúncios.</p>
+
+      <h2>3. O que fica visível para outras pessoas</h2>
+      <p>
+        O perfil do profissional (nome, foto, serviços, bairro, avaliações e telefone) é público. O nome e a foto de
+        tutores aparecem na comunidade, nas conversas e para os profissionais com quem eles agendam. Os pets aparecem no
+        seu perfil da comunidade, a menos que você os oculte.
+      </p>
+
+      <h2>4. Com quem compartilhamos</h2>
+      <p>Somente com os fornecedores necessários para a plataforma funcionar, que tratam os dados em nosso nome:</p>
+      <ul>
+        <li>Render (hospedagem do site) e Neon (banco de dados);</li>
+        <li>Stripe (cobrança da mensalidade dos profissionais);</li>
+        <li>Mapbox (tempo de carro até o profissional) e OpenStreetMap/Nominatim (localização do bairro informado).</li>
+      </ul>
+      <p>
+        Alguns desses fornecedores ficam fora do Brasil, com transferência internacional baseada nas cláusulas contratuais
+        deles (art. 33). Dados também podem ser entregues por ordem judicial ou de autoridade competente.
+      </p>
+
+      <h2>5. Cookies e armazenamento no navegador</h2>
+      <p>
+        A Zoop não usa cookies de rastreamento. O navegador guarda apenas o necessário para manter você conectado (o token
+        de acesso e o seu nome e foto para exibir no menu), apagados ao sair da conta.
+      </p>
+
+      <h2>6. Por quanto tempo guardamos</h2>
+      <p>
+        Enquanto a conta existir. Ao excluí-la, os dados pessoais são apagados ou anonimizados na hora: nome, e-mail, fotos,
+        apresentação, telefone, endereço, publicações, comentários, seguidores e notificações. Agendamentos passados,
+        avaliações e conversas continuam no histórico da outra pessoa, mas sem identificar você (aparece &quot;Conta
+        excluída&quot;). Os agendamentos futuros são cancelados, e a mensalidade do profissional é encerrada no Stripe, que
+        mantém os registros de pagamento pelo prazo exigido em lei.
+      </p>
+
+      <h2>7. Seus direitos</h2>
+      <p>
+        Você pode pedir confirmação do tratamento, acesso, correção, portabilidade, informações sobre compartilhamento e a
+        eliminação dos dados (art. 18). A maior parte você faz no próprio site: edite o perfil a qualquer momento ou exclua a
+        conta em &quot;Privacidade e conta&quot;. Para o resto, escreva para <EmailDeContato />. Você também pode reclamar à
+        Autoridade Nacional de Proteção de Dados (ANPD).
+      </p>
+
+      <h2>8. Segurança</h2>
+      <p>
+        O acesso é feito por conexão criptografada (HTTPS), as senhas são guardadas com hash e as fotos do chat e da
+        comunidade só são entregues a quem pode vê-las. Se acontecer um incidente que possa causar risco a você, avisaremos
+        você e a ANPD.
+      </p>
+
+      <h2>9. Crianças</h2>
+      <p>A Zoop é destinada a maiores de 18 anos.</p>
+    </DocumentoLegal>
+  );
+}

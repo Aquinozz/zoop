@@ -25,7 +25,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class AssinaturaInterceptor implements HandlerInterceptor, WebMvcConfigurer {
 
-    private static final List<String> LIBERADOS = List.of("/auth/", "/assinatura", "/stripe/", "/usuarios/me/renovar-token", "/notificacoes", "/error");
+    private static final List<String> LIBERADOS = List.of("/auth/", "/assinatura", "/stripe/", "/usuarios/me/renovar-token", "/usuarios/me/excluir", "/notificacoes", "/error");
 
     /** Opcional para os testes de controller, que sobem só a camada web, sem repositórios. */
     private final ObjectProvider<PrestadorRepository> prestadorRepository;

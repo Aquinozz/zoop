@@ -86,6 +86,7 @@ public class AdminService {
         if (alvo.getRoles().stream().anyMatch(role -> UserRole.ROLE_ADMIN.name().equals(role.getNome()))) {
             throw new ForbiddenException("Contas de administrador não podem ser desativadas por aqui.");
         }
+        if (alvo.getExcluidoEm() != null) throw new BadRequestException("Esta conta foi excluída pelo titular e não pode ser reativada.");
         alvo.setAtivo(ativo);
         log.info("Conta do usuário {} {} pelo admin {}", alvo.getId(), ativo ? "reativada" : "desativada", emailDoAdmin);
     }

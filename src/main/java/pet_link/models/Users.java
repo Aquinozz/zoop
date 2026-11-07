@@ -6,6 +6,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
@@ -59,6 +60,12 @@ public class Users implements UserDetails {
 
     /** Falso quando o admin desativou a conta: ela não entra mais no site. Nulo equivale a verdadeiro. */
     private Boolean ativo;
+
+    /** Aceite dos termos de uso e da política de privacidade; nulo nas contas anteriores a eles. */
+    private LocalDateTime termosAceitosEm;
+
+    /** Preenchido quando o próprio titular excluiu a conta: os dados pessoais já foram apagados. */
+    private LocalDateTime excluidoEm;
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {

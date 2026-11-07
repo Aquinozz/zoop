@@ -456,6 +456,22 @@ public class AppointmentService {
         agendamento.setMotivoProposta(null);
     }
 
+    /**
+     * Exclusão da conta: os atendimentos ainda por vir são cancelados e a outra parte é avisada.
+     * Os passados ficam como estão, no histórico e nos relatórios de quem continua no site.
+     */
+    @Transactional
+    public void cancelarFuturosDe(Users usuario) {
+        LocalDateTime agora = LocalDateTime.now();
+        Stream.concat(repository.findByTutor_Id(usuario.getId()).stream(), repository.findByPrestador_Id(usuario.getId()).stream())
+                .filter(agendamento -> STATUS_QUE_OCUPAM_HORARIO.contains(agendamento.getStatus()) && agendamento.getDataHora().isAfter(agora))
+                .forEach(agendamento -> {
+                    agendamento.setStatus(AppointmentStatus.CANCELADO);
+                    limparProposta(agendamento);
+                    avisarMudancaDeStatus(agendamento, AppointmentStatus.CANCELADO, usuario);
+                });
+    }
+
     private boolean ehPrestadorDono(AppointmentModel appointment, Users current) {
         return temRole(current, UserRole.ROLE_PROFISSIONAL)
                 && appointment.getPrestador() != null
