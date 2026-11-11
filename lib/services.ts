@@ -80,6 +80,13 @@ export const petService = {
   remover: (id: number) => api.delete(`/pets/${id}`).then((r) => r.data),
 };
 
+/** Profissionais favoritos do tutor (pelo ID do usuário do profissional). */
+export const favoritoService = {
+  listar: () => api.get<PrestadorResponseDto[]>("/favoritos").then((r) => r.data),
+  favoritar: (prestadorId: number) => api.put(`/favoritos/${prestadorId}`),
+  desfavoritar: (prestadorId: number) => api.delete(`/favoritos/${prestadorId}`),
+};
+
 export const prestadorService = {
   listar: () =>
     api.get<PrestadorResponseDto[]>("/prestadores").then((r) => r.data),
@@ -180,6 +187,9 @@ export const reviewService = {
   criar: (data: ReviewRequestDto) =>
     api.post<ReviewResponseDto>("/reviews", data).then((r) => r.data),
   remover: (id: number) => api.delete(`/reviews/${id}`).then((r) => r.data),
+  /** Texto vazio apaga a resposta. */
+  responder: (id: number, resposta: string) =>
+    api.put<ReviewResponseDto>(`/reviews/${id}/resposta`, { resposta }).then((r) => r.data),
 };
 
 export const comunidadeService = {

@@ -11,6 +11,8 @@ public class ReviewResponseDTO {
     private String comentario;
     private LocalDateTime dataCriacao;
     private Long agendamentoId;
+    private String resposta;
+    private LocalDateTime respostaEm;
 
     private Long tutorId;
     private String tutorNome;
@@ -27,6 +29,8 @@ public class ReviewResponseDTO {
         this.comentario = review.getComentario();
         this.dataCriacao = review.getDataCriacao();
         this.agendamentoId = review.getAgendamento() != null ? review.getAgendamento().getId() : null;
+        this.resposta = review.getResposta();
+        this.respostaEm = review.getRespostaEm();
 
         if (review.getTutor() != null) {
             this.tutorId = review.getTutor().getId();

@@ -29,6 +29,9 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -261,5 +264,24 @@ class ReviewServiceTest {
         service.deletar(1L, tutor.getEmail());
 
         verify(reviewRepository).delete(review);
+    }
+
+    @Test
+    void responder_soOAvaliado_eAvisaOTutorNaPrimeira() {
+        ReviewModel review = new ReviewModel();
+        review.setTutor(tutor);
+        review.setPrestador(perfil);
+        when(reviewRepository.findById(1L)).thenReturn(Optional.of(review));
+        when(userRepository.findByEmail(prestador.getEmail())).thenReturn(Optional.of(prestador));
+        when(userRepository.findByEmail(tutor.getEmail())).thenReturn(Optional.of(tutor));
+        when(reviewRepository.save(review)).thenReturn(review);
+
+        assertThatThrownBy(() -> service.responder(1L, "Oi", tutor.getEmail())).isInstanceOf(ForbiddenException.class);
+
+        assertThat(service.responder(1L, "  Obrigado, Rex!  ", prestador.getEmail()).getResposta()).isEqualTo("Obrigado, Rex!");
+        service.responder(1L, "Obrigado de novo", prestador.getEmail());
+        verify(notificacaoService, times(1)).notificar(eq(tutor), anyString(), eq("/profissionais/2"));
+
+        assertThat(service.responder(1L, " ", prestador.getEmail()).getRespostaEm()).isNull();
     }
 }

@@ -44,3 +44,24 @@
   .zoop-filtros-toggle { min-height: 44px; cursor: pointer; }
   .zoop-discovery-filters:not(.is-open) > :not(.zoop-filtros-toggle) { display: none; }
 }
+
+/* ===== Ficha do pet (tutor edita, profissional vê no agendamento) ===== */
+.zoop-ficha-pet { display: grid; gap: 8px; margin: 14px 0 0; }
+.zoop-ficha-pet > div { display: grid; gap: 2px; padding: 10px 12px; background: var(--zoop-surface-soft); border: 1px solid var(--zoop-border-soft); border-radius: var(--zoop-radius-md); }
+.zoop-ficha-pet > div.is-alerta { background: var(--zoop-warning-bg); border-color: var(--zoop-warning-border); }
+.zoop-ficha-pet dt { display: flex; align-items: center; gap: 6px; color: var(--zoop-muted); font-size: .78rem; font-weight: 700; }
+.zoop-ficha-pet .is-alerta dt { color: var(--zoop-warning-ink); }
+.zoop-ficha-pet dt svg { width: 15px; height: 15px; }
+.zoop-ficha-pet dd { margin: 0; color: var(--zoop-ink); font-size: .9rem; line-height: 1.45; overflow-wrap: anywhere; }
+.zoop-ficha-pet ul { margin: 0; padding-left: 18px; }
+.zoop-ficha-pet__dica { margin: 12px 0 0; color: var(--zoop-muted); font-size: .85rem; line-height: 1.45; }
+.zoop-ficha-pet__titulo { margin: 8px 0 0; color: var(--zoop-forest-dark); font-size: 1rem; }
+.zoop-ficha-pet__titulo small { color: var(--zoop-muted); font-size: .78rem; font-weight: 500; }
+.zoop-vacinas { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
+.zoop-vacinas legend { margin-bottom: 6px; color: var(--zoop-ink); font-size: .85rem; font-weight: 600; }
+.zoop-vacinas > div { display: grid; grid-template-columns: minmax(0, 1fr) 150px 44px; gap: 8px; align-items: center; }
+.zoop-vacinas > .zoop-text-button { justify-self: start; }
+@media (max-width: 520px) {
+  .zoop-vacinas > div { grid-template-columns: minmax(0, 1fr) 44px; }
+  .zoop-vacinas > div input[type="date"] { grid-column: 1; grid-row: 2; }
+}

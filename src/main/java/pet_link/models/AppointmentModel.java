@@ -58,6 +58,10 @@ public class AppointmentModel {
     private LocalDateTime fimAtendimento;
     private LocalDateTime fimProposta;
 
+    /** Horário para o qual já saiu o lembrete da véspera e o de pouco antes (ver LembreteService). */
+    private LocalDateTime lembreteVesperaPara;
+    private LocalDateTime lembreteProximoPara;
+
     @PrePersist
     @PreUpdate
     void calcularFins() {

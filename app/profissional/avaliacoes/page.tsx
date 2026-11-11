@@ -1,17 +1,63 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { MessageCircle, Star, TrendingUp, Users } from "lucide-react";
+import { type FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { MessageCircle, Pencil, Reply, Star, TrendingUp, Users } from "lucide-react";
 
 import { Bar, EmptyState, ErrorState, IconBadge, LoadingState, PageIntro, PersonAvatar, StarRating, TiltCard } from "@/components/zoop/ui";
 import { reviewService } from "@/lib/services";
-import { capitalize, formatShortDate, initialsOf, parseBackendDate } from "@/lib/format";
+import { capitalize, errorMessage, formatShortDate, initialsOf, parseBackendDate } from "@/lib/format";
 import type { ReviewResponseDto } from "@/lib/types";
 
 type Filter = "Todas" | "Com comentário" | "Notas até 3";
 type Sort = "recentes" | "antigas" | "maior" | "menor";
 
 const formatAverage = (value: number | null) => (value != null ? value.toFixed(1).replace(".", ",") : "—");
+
+/** Resposta pública à avaliação: aparece no perfil, abaixo do comentário do tutor. */
+function Resposta({ review, onSalva }: { review: ReviewResponseDto; onSalva: (review: ReviewResponseDto) => void }) {
+  const [editando, setEditando] = useState(false);
+  const [texto, setTexto] = useState(review.resposta ?? "");
+  const [salvando, setSalvando] = useState(false);
+  const [erro, setErro] = useState("");
+
+  async function salvar(event: FormEvent) {
+    event.preventDefault();
+    setSalvando(true);
+    setErro("");
+    try {
+      onSalva(await reviewService.responder(review.id, texto));
+      setEditando(false);
+    } catch (err) {
+      setErro(errorMessage(err, "Não foi possível salvar a resposta."));
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  if (!editando) {
+    return review.resposta ? (
+      <div className="zoop-review-resposta">
+        <strong>Sua resposta</strong>
+        <p>{review.resposta}</p>
+        <button className="zoop-text-button" type="button" onClick={() => { setTexto(review.resposta ?? ""); setEditando(true); }}><Pencil /> Editar</button>
+      </div>
+    ) : (
+      <button className="zoop-text-button" type="button" onClick={() => setEditando(true)}><Reply /> Responder</button>
+    );
+  }
+
+  return (
+    <form className="zoop-review-resposta" onSubmit={salvar}>
+      <label htmlFor={`resposta-${review.id}`}>Resposta pública</label>
+      <textarea id={`resposta-${review.id}`} rows={3} maxLength={500} value={texto} onChange={(event) => setTexto(event.target.value)} autoFocus />
+      {erro && <p className="zoop-auth-error" role="alert">{erro}</p>}
+      <div>
+        <button className="zoop-primary-button" type="submit" disabled={salvando}>{salvando ? "Salvando..." : texto.trim() ? "Publicar resposta" : "Apagar resposta"}</button>
+        <button className="zoop-text-button" type="button" onClick={() => setEditando(false)}>Cancelar</button>
+      </div>
+    </form>
+  );
+}
 
 export default function ReviewsPage() {
   const [reviews, setReviews] = useState<ReviewResponseDto[] | null>(null);
@@ -135,6 +181,7 @@ export default function ReviewsPage() {
                 <p>{formatShortDate(review.dataCriacao)}{review.agendamentoId ? ` · atendimento #${review.agendamentoId}` : ""}</p>
                 <StarRating value={review.nota} />
                 <blockquote>{review.comentario || "Sem comentário escrito."}</blockquote>
+                <Resposta review={review} onSalva={(salva) => setReviews((atual) => atual?.map((item) => (item.id === salva.id ? salva : item)) ?? null)} />
               </div>
             </article>
           ))}

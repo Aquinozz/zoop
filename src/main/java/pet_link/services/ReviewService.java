@@ -134,6 +134,29 @@ public class ReviewService {
                 .toList();
     }
 
+    /** O profissional avaliado responde em público (uma resposta, que ele pode editar). Texto vazio apaga a resposta. */
+    public ReviewResponseDTO responder(Long id, String resposta, String email) {
+        Users current = usuarioAtual(email);
+        ReviewModel review = reviewRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Avaliação com ID " + id + " não encontrada."));
+        if (review.getPrestador() == null || !review.getPrestador().getUser().getId().equals(current.getId())) {
+            throw new ForbiddenException("Só o profissional avaliado pode responder.");
+        }
+        String texto = resposta == null || resposta.isBlank() ? null : resposta.strip();
+        if (texto != null && texto.length() > 500) {
+            throw new BadRequestException("A resposta pode ter até 500 caracteres.");
+        }
+        boolean primeira = review.getResposta() == null && texto != null;
+        review.setResposta(texto);
+        review.setRespostaEm(texto == null ? null : LocalDateTime.now());
+        ReviewModel salva = reviewRepository.save(review);
+        if (primeira) {
+            notificacaoService.notificar(review.getTutor(),
+                    review.getPrestador().getNome() + " respondeu à sua avaliação.", "/profissionais/" + current.getId());
+        }
+        return new ReviewResponseDTO(salva);
+    }
+
     public void deletar(Long id, String email) {
         Users current = usuarioAtual(email);
 

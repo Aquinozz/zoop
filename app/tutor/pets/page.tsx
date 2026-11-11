@@ -10,7 +10,8 @@ import { useAuth } from "@/lib/auth";
 import { EmptyState, ErrorState, IconBadge, LoadingState, Modal, PageIntro, PetAvatar, StatusPill, TiltCard } from "@/components/zoop/ui";
 import { agendamentoService, petService } from "@/lib/services";
 import { anos, errorMessage, formatDateTime, parseBackendDate, statusLabel, statusTone } from "@/lib/format";
-import type { AgendamentoResponseDto, PetResponseDto } from "@/lib/types";
+import type { AgendamentoResponseDto, PetResponseDto, VacinaPet } from "@/lib/types";
+import { FichaDoPet } from "@/components/zoop/ficha-pet";
 
 const especies = ["Cachorro", "Gato", "Coelho", "Ave", "Roedor", "Outro"];
 const emptyForm = { nome: "", especie: "Cachorro", raca: "", idade: "" };
@@ -239,6 +240,10 @@ export default function PetsPage() {
                   <div><dt><Scale /> Idade</dt><dd>{anos(selected.idade)}</dd></div>
                   <div><dt><HeartPulse /> Atendimentos</dt><dd>{history.length}</dd></div>
                 </dl>
+                <FichaDoPet pet={selected} />
+                {selected.pesoKg == null && !selected.alergias && !selected.medicacao && !selected.cuidados && !selected.vacinas?.length && (
+                  <p className="zoop-ficha-pet__dica">Preencha peso, alergias, cuidados e vacinas em &quot;Editar dados&quot;: o profissional vê isso no agendamento.</p>
+                )}
                 <div className="zoop-pet-profile__actions">
                   <button className="zoop-secondary-button" type="button" onClick={() => setEditing(selected)}><Pencil /> Editar dados</button>
                   <button className="zoop-danger-button" type="button" onClick={() => setRemoving(selected)}><Trash2 /> Remover pet</button>
@@ -346,7 +351,12 @@ function EditPetModal({
   onClose: () => void;
   onSaved: (pet: PetResponseDto) => void;
 }) {
-  const [form, setForm] = useState({ nome: pet.nome, especie: pet.especie, raca: pet.raca, idade: String(pet.idade) });
+  const [form, setForm] = useState({
+    nome: pet.nome, especie: pet.especie, raca: pet.raca, idade: String(pet.idade),
+    pesoKg: pet.pesoKg == null ? "" : String(pet.pesoKg), alergias: pet.alergias ?? "", medicacao: pet.medicacao ?? "", cuidados: pet.cuidados ?? "",
+  });
+  const [vacinas, setVacinas] = useState<VacinaPet[]>(pet.vacinas ?? []);
+  const hoje = new Date().toLocaleDateString("sv-SE");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const options = especies.includes(pet.especie) ? especies : [pet.especie, ...especies];
@@ -359,9 +369,23 @@ function EditPetModal({
       setError("Preencha nome, raça e uma idade válida (em anos).");
       return;
     }
+    const pesoKg = form.pesoKg.trim() ? Number(form.pesoKg.replace(",", ".")) : null;
+    if (pesoKg != null && !(pesoKg > 0 && pesoKg <= 150)) {
+      setError("Informe o peso em kg, por exemplo 12,5.");
+      return;
+    }
+    const preenchidas = vacinas.filter((vacina) => vacina.nome.trim() || vacina.data);
+    if (preenchidas.some((vacina) => !vacina.nome.trim() || !vacina.data)) {
+      setError("Cada vacina precisa do nome e da data.");
+      return;
+    }
     setSaving(true);
     try {
-      onSaved(await petService.atualizar(pet.id, { nome: form.nome.trim(), especie: form.especie, raca: form.raca.trim(), idade, tutorId }));
+      onSaved(await petService.atualizar(pet.id, {
+        nome: form.nome.trim(), especie: form.especie, raca: form.raca.trim(), idade, tutorId,
+        pesoKg, alergias: form.alergias, medicacao: form.medicacao, cuidados: form.cuidados,
+        vacinas: preenchidas.map((vacina) => ({ nome: vacina.nome.trim(), data: vacina.data })),
+      }));
     } catch (err) {
       setError(errorMessage(err, "Não foi possível salvar os dados do pet."));
       setSaving(false);
@@ -377,6 +401,22 @@ function EditPetModal({
         <label><span>Espécie</span><select value={form.especie} onChange={(event) => setForm((current) => ({ ...current, especie: event.target.value }))}>{options.map((especie) => <option key={especie} value={especie}>{especie}</option>)}</select></label>
         <label><span>Raça</span><input value={form.raca} onChange={(event) => setForm((current) => ({ ...current, raca: event.target.value }))} required /></label>
         <label><span>Idade (anos)</span><input type="number" min={0} max={40} value={form.idade} onChange={(event) => setForm((current) => ({ ...current, idade: event.target.value }))} required /></label>
+        <h3 className="is-wide zoop-ficha-pet__titulo">Ficha para o profissional <small>opcional</small></h3>
+        <label><span>Peso (kg)</span><input inputMode="decimal" placeholder="Ex.: 12,5" value={form.pesoKg} onChange={(event) => setForm((current) => ({ ...current, pesoKg: event.target.value }))} /></label>
+        <label><span>Alergias</span><input maxLength={300} placeholder="Ex.: frango, dipirona" value={form.alergias} onChange={(event) => setForm((current) => ({ ...current, alergias: event.target.value }))} /></label>
+        <label className="is-wide"><span>Medicação em uso</span><input maxLength={300} placeholder="Nome e dose, se houver" value={form.medicacao} onChange={(event) => setForm((current) => ({ ...current, medicacao: event.target.value }))} /></label>
+        <label className="is-wide"><span>Temperamento e cuidados</span><textarea maxLength={500} rows={3} placeholder="Ex.: tem medo do secador, não gosta que mexam nas patas" value={form.cuidados} onChange={(event) => setForm((current) => ({ ...current, cuidados: event.target.value }))} /></label>
+        <fieldset className="is-wide zoop-vacinas">
+          <legend>Vacinas</legend>
+          {vacinas.map((vacina, index) => (
+            <div key={index}>
+              <input aria-label="Nome da vacina" maxLength={120} placeholder="Ex.: V10, Antirrábica" value={vacina.nome} onChange={(event) => setVacinas((atual) => atual.map((item, i) => (i === index ? { ...item, nome: event.target.value } : item)))} />
+              <input aria-label="Data da vacina" type="date" max={hoje} value={vacina.data} onChange={(event) => setVacinas((atual) => atual.map((item, i) => (i === index ? { ...item, data: event.target.value } : item)))} />
+              <button className="zoop-text-button" type="button" aria-label="Remover vacina" onClick={() => setVacinas((atual) => atual.filter((_, i) => i !== index))}><Trash2 /></button>
+            </div>
+          ))}
+          <button className="zoop-text-button" type="button" onClick={() => setVacinas((atual) => [...atual, { nome: "", data: "" }])}><Plus /> Adicionar vacina</button>
+        </fieldset>
         {error && <p className="zoop-auth-error is-wide" role="alert">{error}</p>}
         <div className="zoop-modal-actions is-wide">
           <button className="zoop-secondary-button" type="button" onClick={onClose} disabled={saving}>Cancelar</button>

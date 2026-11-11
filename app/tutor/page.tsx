@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   CalendarDays,
   ChevronRight,
+  Heart,
   HeartHandshake,
   History,
   MapPin,
@@ -17,23 +18,42 @@ import {
 import { useAuth } from "@/lib/auth";
 import { serviceCategories } from "@/lib/categories";
 import { EmptyState, IconBadge, LoadingState, PageIntro, PersonAvatar, PetAvatar, PrimeirosPassos, StatusPill, TiltCard } from "@/components/zoop/ui";
-import { agendamentoService, petService, prestadorService } from "@/lib/services";
+import { agendamentoService, favoritoService, petService, prestadorService } from "@/lib/services";
 import { anos, formatDateTime, formatPrestadorType, formatRating, initialsOf, parseBackendDate, placeOf, statusLabel, statusTone } from "@/lib/format";
 import type { AgendamentoResponseDto, PetResponseDto, PrestadorResponseDto } from "@/lib/types";
 
 const tones = ["teal", "gold", "rose", "green"] as const;
+
+/** Cartão compacto de profissional (favoritos e mais bem avaliados). */
+function miniCard(professional: PrestadorResponseDto, index: number) {
+  return (
+    <TiltCard className="zoop-professional-mini" key={professional.id}>
+      <PersonAvatar initials={initialsOf(professional.nomePrestador)} name={professional.nomePrestador} tone={tones[index % tones.length]} size="lg" photoUrl={professional.fotoUrl} />
+      <div>
+        <h3>{professional.nomePrestador}</h3>
+        <p>{formatPrestadorType(professional.type)}</p>
+        <span><Star fill="currentColor" /> {formatRating(professional.avaliacaoMedia)} <b>•</b> <MapPin /> {placeOf(professional)}</span>
+      </div>
+      <div className="zoop-professional-mini__meta">
+        <Link className="zoop-text-button" href={`/profissionais/${professional.id}`}>Ver perfil <ChevronRight /></Link>
+      </div>
+    </TiltCard>
+  );
+}
 
 export default function TutorDashboard() {
   const { nome, fotoUrl } = useAuth();
   const [pets, setPets] = useState<PetResponseDto[] | null>(null);
   const [appointments, setAppointments] = useState<AgendamentoResponseDto[] | null>(null);
   const [topRated, setTopRated] = useState<PrestadorResponseDto[]>([]);
+  const [favoritos, setFavoritos] = useState<PrestadorResponseDto[]>([]);
   const [now] = useState(() => Date.now());
 
   useEffect(() => {
     petService.listar().then(setPets).catch(() => setPets([]));
     agendamentoService.listar().then(setAppointments).catch(() => setAppointments([]));
     prestadorService.listarTopAvaliados(3).then(setTopRated).catch(() => setTopRated([]));
+    favoritoService.listar().then(setFavoritos).catch(() => setFavoritos([]));
   }, []);
 
   const pet = pets?.[0] ?? null;
@@ -117,27 +137,23 @@ export default function TutorDashboard() {
         </div>
       </section>
 
+      {favoritos.length > 0 && (
+        <section className="zoop-panel zoop-nearby zoop-reveal">
+          <div className="zoop-panel__heading">
+            <div><span className="zoop-eyebrow">Para agendar de novo</span><h2>Seus favoritos</h2></div>
+            <Heart />
+          </div>
+          <div className="zoop-nearby__grid">{favoritos.map(miniCard)}</div>
+        </section>
+      )}
+
       <section className="zoop-panel zoop-nearby zoop-reveal">
         <div className="zoop-panel__heading">
           <div><span className="zoop-eyebrow">Rede Zoop</span><h2>Mais bem avaliados</h2></div>
           <Link href="/servicos">Ver todos <ChevronRight /></Link>
         </div>
         {topRated.length ? (
-          <div className="zoop-nearby__grid">
-            {topRated.map((professional, index) => (
-              <TiltCard className="zoop-professional-mini" key={professional.id}>
-                <PersonAvatar initials={initialsOf(professional.nomePrestador)} name={professional.nomePrestador} tone={tones[index % tones.length]} size="lg" photoUrl={professional.fotoUrl} />
-                <div>
-                  <h3>{professional.nomePrestador}</h3>
-                  <p>{formatPrestadorType(professional.type)}</p>
-                  <span><Star fill="currentColor" /> {formatRating(professional.avaliacaoMedia)} <b>•</b> <MapPin /> {placeOf(professional)}</span>
-                </div>
-                <div className="zoop-professional-mini__meta">
-                  <Link className="zoop-text-button" href={`/profissionais/${professional.id}`}>Ver perfil <ChevronRight /></Link>
-                </div>
-              </TiltCard>
-            ))}
-          </div>
+          <div className="zoop-nearby__grid">{topRated.map(miniCard)}</div>
         ) : (
           <EmptyState title="Nenhum profissional por aqui ainda" description="Novos profissionais da rede Zoop aparecerão aqui." />
         )}

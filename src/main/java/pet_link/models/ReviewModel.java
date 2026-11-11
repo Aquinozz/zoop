@@ -34,4 +34,9 @@ public class ReviewModel {
     private String comentario;
 
     private LocalDateTime dataCriacao;
+
+    @Column(length = 500)
+    private String resposta;
+
+    private LocalDateTime respostaEm;
 }

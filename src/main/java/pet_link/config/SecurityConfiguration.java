@@ -70,6 +70,7 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.PATCH, "/prestadores/meu-perfil").hasRole("PROFISSIONAL")
 
                         .requestMatchers("/pets/**").hasAnyRole("TUTOR", "ADMIN")
+                        .requestMatchers("/favoritos/**").hasRole("TUTOR")
 
                         .requestMatchers("/appointment/**")
                         .hasAnyRole("PROFISSIONAL", "TUTOR", "ADMIN")

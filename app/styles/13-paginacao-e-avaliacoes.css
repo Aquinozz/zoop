@@ -12,3 +12,15 @@
 .zoop-public-reviews p { margin: 4px 0 0; color: var(--zoop-ink-soft); font-size: .84rem; line-height: 1.5; }
 .zoop-public-reviews > .zoop-secondary-button { justify-self: center; }
 .zoop-pet-profile__actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* Resposta do profissional à avaliação */
+.zoop-review-resposta { display: grid; gap: 6px; margin-top: 8px; padding: 10px 12px; border-left: 3px solid var(--zoop-lime); border-radius: 0 10px 10px 0; background: var(--zoop-surface-tint); }
+.zoop-review-resposta strong { display: block; font-size: .8rem; }
+.zoop-review-resposta p { margin: 0; }
+.zoop-review-resposta label { font-weight: 600; font-size: .85rem; }
+.zoop-review-resposta textarea { width: 100%; padding: 10px; border: 1px solid var(--zoop-border); border-radius: 10px; font: inherit; resize: vertical; }
+.zoop-review-resposta > div, .zoop-review-resposta > .zoop-text-button { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-self: start; }
+.zoop-review-card__copy > .zoop-text-button { justify-self: start; margin-top: 6px; }
+
+/* Favoritar profissional */
+.zoop-profile-favorito.is-active { color: #c2410c; border-color: currentColor; }

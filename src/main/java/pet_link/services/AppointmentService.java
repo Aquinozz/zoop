@@ -233,6 +233,7 @@ public class AppointmentService {
         return converterParaDTO(salvo);
     }
 
+    @Transactional(readOnly = true)
     public List<AppointmentResponseDTO> listarTodos(String email) {
         return listarTodos(email, null, null);
     }
@@ -241,6 +242,8 @@ public class AppointmentService {
      * @param de  primeiro dia do período (inclusive); null = sem limite inicial
      * @param ate último dia do período (inclusive); null = sem limite final
      */
+    // Em transação: o pet vem pelo agendamento, e a ficha (vacinas) só carrega com a sessão aberta.
+    @Transactional(readOnly = true)
     public List<AppointmentResponseDTO> listarTodos(String email, LocalDate de, LocalDate ate) {
         Users current = usuarioAtual(email);
         boolean semPeriodo = de == null && ate == null;
@@ -583,17 +586,7 @@ public class AppointmentService {
             response.setTutor(new TutorResponseDTO(model.getTutor()));
         }
         if (model.getPet() != null) {
-            PetResponseDTO petDTO = new PetResponseDTO();
-            petDTO.setId(model.getPet().getId());
-            petDTO.setNome(model.getPet().getNome());
-            petDTO.setEspecie(model.getPet().getEspecie());
-            petDTO.setRaca(model.getPet().getRaca());
-            petDTO.setIdade(model.getPet().getIdade());
-            petDTO.setFotoUrl(model.getPet().getFotoUrl());
-            if (model.getPet().getTutor() != null) {
-                petDTO.setTutor(new TutorResponseDTO(model.getPet().getTutor()));
-            }
-            response.setPet(petDTO);
+            response.setPet(new PetResponseDTO(model.getPet()));
         }
         if (model.getPrestador() != null) {
             response.setPrestador(new PrestadorResponseDTO(model.getPrestador()));

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Bath, CalendarDays, ChevronRight, MessageSquareText, Star, Stethoscope, Trash2 } from "lucide-react";
+import { Bath, CalendarDays, ChevronRight, MessageSquareText, RotateCcw, Star, Stethoscope, Trash2 } from "lucide-react";
 
 import { useZoopNotice } from "@/components/zoop/app-shell";
 import { useAuth } from "@/lib/auth";
@@ -132,11 +132,13 @@ export default function HistoryPage() {
                         <div className="zoop-history-review">
                           <StarRating value={review.nota} />
                           <p>{review.comentario || "Sem comentário."}</p>
+                          {review.resposta && <p className="zoop-review-resposta"><strong>Resposta de {record.prestador.nomePrestador}</strong>{review.resposta}</p>}
                           <button className="zoop-text-button" type="button" onClick={() => setRemoving(review)}><Trash2 /> Excluir avaliação</button>
                         </div>
                       ) : (
                         <button className="zoop-primary-button" type="button" onClick={() => setReviewing(record)}><Star /> Avaliar atendimento</button>
                       )}
+                      <Link className="zoop-secondary-button" href={`/profissionais/${record.prestador.id}?${new URLSearchParams({ pet: String(record.pet.id), ...(record.servico ? { servico: record.servico } : {}) })}#agendar`}><RotateCcw /> Agendar de novo</Link>
                       <Link className="zoop-text-button" href={`/profissionais/${record.prestador.id}`}>Ver perfil do profissional <ChevronRight /></Link>
                     </div>
                   )}

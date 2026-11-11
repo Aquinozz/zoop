@@ -7,12 +7,12 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import pet_link.dtos.PetRequestDTO;
 import pet_link.dtos.PetResponseDTO;
-import pet_link.dtos.TutorResponseDTO;
 import pet_link.enums.UserRole;
 import pet_link.exceptions.BadRequestException;
 import pet_link.exceptions.ForbiddenException;
 import pet_link.exceptions.ResourceNotFoundException;
 import pet_link.models.PetModel;
+import pet_link.models.VacinaPet;
 import pet_link.models.Users;
 import pet_link.repositories.PetRepository;
 import pet_link.repositories.UserRepository;
@@ -64,23 +64,12 @@ public class PetService {
         pet.setRaca(dto.getRaca());
         pet.setNome(dto.getNome());
         pet.setIdade(dto.getIdade());
+        aplicarFicha(pet, dto);
 
         PetModel petSalvo = repository.save(pet);
         log.info("Pet criado com sucesso. ID={} tutor={}", petSalvo.getId(), email);
 
-        PetResponseDTO response = new PetResponseDTO();
-        response.setId(petSalvo.getId());
-        response.setRaca(petSalvo.getRaca());
-        response.setEspecie(petSalvo.getEspecie());
-        response.setNome(petSalvo.getNome());
-        response.setIdade(petSalvo.getIdade());
-        response.setFotoUrl(petSalvo.getFotoUrl());
-
-        if (petSalvo.getTutor() != null) {
-            response.setTutor(new TutorResponseDTO(petSalvo.getTutor()));
-        }
-
-        return response;
+        return new PetResponseDTO(petSalvo);
     }
 
     public List<PetResponseDTO> listarTodos(String email) {
@@ -90,19 +79,7 @@ public class PetService {
                 ? repository.findAll()
                 : repository.findByTutor_Id(current.getId());
 
-        return pets.stream().map(pet -> {
-            PetResponseDTO res = new PetResponseDTO();
-            res.setId(pet.getId());
-            res.setRaca(pet.getRaca());
-            res.setEspecie(pet.getEspecie());
-            res.setNome(pet.getNome());
-            res.setIdade(pet.getIdade());
-            res.setFotoUrl(pet.getFotoUrl());
-            if (pet.getTutor() != null) {
-                res.setTutor(new TutorResponseDTO(pet.getTutor()));
-            }
-            return res;
-        }).toList();
+        return pets.stream().map(PetResponseDTO::new).toList();
     }
 
     public PetResponseDTO buscarPorId(Long id, String email) {
@@ -111,19 +88,7 @@ public class PetService {
         PetModel pet = repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Pet com ID " + id + " não encontrado."));
 
-        PetResponseDTO response = new PetResponseDTO();
-        response.setId(pet.getId());
-        response.setRaca(pet.getRaca());
-        response.setEspecie(pet.getEspecie());
-        response.setNome(pet.getNome());
-        response.setIdade(pet.getIdade());
-        response.setFotoUrl(pet.getFotoUrl());
-
-        if (pet.getTutor() != null) {
-            response.setTutor(new TutorResponseDTO(pet.getTutor()));
-        }
-
-        return response;
+        return new PetResponseDTO(pet);
     }
 
     @Transactional
@@ -144,17 +109,7 @@ public class PetService {
         repository.save(pet);
         log.info("Foto do pet {} salva em {}", pet.getId(), fotoUrl);
 
-        PetResponseDTO response = new PetResponseDTO();
-        response.setId(pet.getId());
-        response.setNome(pet.getNome());
-        response.setEspecie(pet.getEspecie());
-        response.setRaca(pet.getRaca());
-        response.setIdade(pet.getIdade());
-        response.setFotoUrl(pet.getFotoUrl());
-        if (pet.getTutor() != null) {
-            response.setTutor(new TutorResponseDTO(pet.getTutor()));
-        }
-        return response;
+        return new PetResponseDTO(pet);
     }
 
     @Transactional
@@ -168,6 +123,7 @@ public class PetService {
         pet.setEspecie(dto.getEspecie());
         pet.setRaca(dto.getRaca());
         pet.setIdade(dto.getIdade());
+        aplicarFicha(pet, dto);
 
         return new PetResponseDTO(repository.save(pet));
     }
@@ -205,5 +161,21 @@ public class PetService {
         }
         repository.findByIdAndTutor_Id(petId, current.getId())
                 .orElseThrow(() -> new ForbiddenException("Você não tem permissão para acessar este pet."));
+    }
+
+    /** Ficha vista pelo profissional: textos vazios viram nulo; vacinas só mudam quando a lista vem no pedido. */
+    private static void aplicarFicha(PetModel pet, PetRequestDTO dto) {
+        pet.setPesoKg(dto.getPesoKg());
+        pet.setAlergias(textoOuNulo(dto.getAlergias()));
+        pet.setMedicacao(textoOuNulo(dto.getMedicacao()));
+        pet.setCuidados(textoOuNulo(dto.getCuidados()));
+        if (dto.getVacinas() != null) {
+            pet.getVacinas().clear();
+            dto.getVacinas().forEach(vacina -> pet.getVacinas().add(new VacinaPet(vacina.getNome().trim(), vacina.getData())));
+        }
+    }
+
+    private static String textoOuNulo(String texto) {
+        return texto == null || texto.isBlank() ? null : texto.trim();
     }
 }

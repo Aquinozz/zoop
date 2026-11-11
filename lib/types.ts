@@ -58,7 +58,18 @@ export interface PetResponseDto {
   raca: string;
   idade: number;
   fotoUrl?: string;
+  pesoKg?: number | null;
+  alergias?: string | null;
+  medicacao?: string | null;
+  cuidados?: string | null;
+  vacinas?: VacinaPet[];
   tutor: TutorResponseDto;
+}
+
+/** Vacina aplicada; `data` em yyyy-MM-dd. */
+export interface VacinaPet {
+  nome: string;
+  data: string;
 }
 
 export interface PetRequestDto {
@@ -67,6 +78,12 @@ export interface PetRequestDto {
   raca: string;
   idade: number;
   tutorId: number;
+  pesoKg?: number | null;
+  alergias?: string | null;
+  medicacao?: string | null;
+  cuidados?: string | null;
+  /** Ausente mantém as vacinas; lista (mesmo vazia) substitui. */
+  vacinas?: VacinaPet[];
 }
 
 export type DiaSemana = "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY";
@@ -200,6 +217,9 @@ export interface ReviewResponseDto {
   comentario?: string;
   dataCriacao: string;
   agendamentoId?: number;
+  /** Resposta pública do profissional avaliado. */
+  resposta?: string;
+  respostaEm?: string;
   tutorId: number;
   tutorNome: string;
   tutorFotoUrl?: string;

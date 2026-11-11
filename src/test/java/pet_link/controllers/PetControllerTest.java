@@ -92,7 +92,7 @@ class PetControllerTest {
     @Test
     void cadastrar_tutor_retorna201() throws Exception {
         when(petService.criar(any(), eq("tutor@email.com")))
-                .thenReturn(new PetResponseDTO(1L, "Rex", "Cachorro", "Labrador", 3, null, null));
+                .thenReturn(new PetResponseDTO(1L, "Rex", "Cachorro", "Labrador", 3, null, null, null, null, null, null, null));
 
         mockMvc.perform(post("/pets")
                         .headers(auth("tutor@email.com", "ROLE_TUTOR"))

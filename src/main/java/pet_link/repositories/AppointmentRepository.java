@@ -18,6 +18,8 @@ public interface AppointmentRepository extends JpaRepository<AppointmentModel, L
 
     long countByStatus(AppointmentStatus status);
 
+    List<AppointmentModel> findByStatusAndDataHoraBetween(AppointmentStatus status, LocalDateTime inicio, LocalDateTime fim);
+
     boolean existsByTutor_IdAndPrestador_Id(Long tutorId, Long prestadorId);
 
     boolean existsByTutor_IdAndPrestador_IdAndStatusAndDataHoraBefore(Long tutorId, Long prestadorId, AppointmentStatus status, LocalDateTime antes);

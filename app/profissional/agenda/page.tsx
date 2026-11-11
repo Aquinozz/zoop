@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { useRouter } from "next/navigation";
 import { CalendarClock, CalendarDays, Check, CheckCheck, ChevronLeft, ChevronRight, Home, MapPin, MessageCircle, Stethoscope, X } from "lucide-react";
 
+import { FichaDoPet } from "@/components/zoop/ficha-pet";
 import { useZoopNotice } from "@/components/zoop/app-shell";
 import { MapaLocal } from "@/components/zoop/map";
 import { EmptyState, ErrorState, LoadingState, Modal, PageIntro, PersonAvatar, PetAvatar, StatusPill } from "@/components/zoop/ui";
@@ -408,6 +409,7 @@ export default function ProfessionalAgenda() {
           {selected ? (
             <>
               <div className="zoop-appointment-detail__pet"><PetAvatar size="lg" name={selected.pet.nome} photoUrl={selected.pet.fotoUrl} /><div><h3>{selected.pet.nome}</h3><p>{selected.pet.especie} • {selected.pet.raca} • {anos(selected.pet.idade)}</p></div></div>
+              <FichaDoPet pet={selected.pet} />
               <div className="zoop-detail-list">
                 <p><PersonAvatar initials={initialsOf(selected.tutor.nome)} name={selected.tutor.nome} tone="rose" size="sm" photoUrl={selected.tutor.fotoUrl} /><span><strong>Tutor(a): {selected.tutor.nome}</strong><small>{selected.tutor.email}</small></span></p>
                 <p><Stethoscope /><span><strong>{selected.servico || "Atendimento"}</strong><small>{formatDateTime(selected.dataHora)}</small></span></p>

@@ -13,10 +13,12 @@ import pet_link.exceptions.ForbiddenException;
 import pet_link.exceptions.ResourceNotFoundException;
 import pet_link.models.PetModel;
 import pet_link.models.RolesEntity;
+import pet_link.models.VacinaPet;
 import pet_link.models.Users;
 import pet_link.repositories.PetRepository;
 import pet_link.repositories.UserRepository;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -101,6 +103,26 @@ class PetServiceTest {
         assertThat(result.getNome()).isEqualTo("Rex");
         assertThat(result.getTutor()).isNotNull();
         verify(repository).save(any(PetModel.class));
+    }
+
+    @Test
+    void criar_guardaAFichaVistaPeloProfissional() {
+        when(userRepository.findByEmail(tutor.getEmail())).thenReturn(Optional.of(tutor));
+        when(repository.save(any(PetModel.class))).thenAnswer(inv -> inv.getArgument(0));
+        PetRequestDTO dto = dto(tutor.getId());
+        dto.setPesoKg(12.5);
+        dto.setAlergias("  Frango  ");
+        dto.setMedicacao("   ");
+        dto.setCuidados("Tem medo do secador");
+        dto.setVacinas(List.of(new VacinaPet(" V10 ", LocalDate.of(2026, 3, 1))));
+
+        PetResponseDTO result = service.criar(dto, tutor.getEmail());
+
+        assertThat(result.getPesoKg()).isEqualTo(12.5);
+        assertThat(result.getAlergias()).isEqualTo("Frango");
+        assertThat(result.getMedicacao()).isNull();
+        assertThat(result.getCuidados()).isEqualTo("Tem medo do secador");
+        assertThat(result.getVacinas()).containsExactly(new VacinaPet("V10", LocalDate.of(2026, 3, 1)));
     }
 
     @Test

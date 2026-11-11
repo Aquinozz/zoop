@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CalendarDays, FileHeart, Mail, PawPrint, Search, Users } from "lucide-react";
 
+import { FichaDoPet } from "@/components/zoop/ficha-pet";
 import { AnimatedNumber, EmptyState, ErrorState, IconBadge, LoadingState, PageIntro, PersonAvatar, PetAvatar, StatusPill, TiltCard } from "@/components/zoop/ui";
 import { agendamentoService } from "@/lib/services";
 import { anos, formatDateTime, formatShortDate, initialsOf, parseBackendDate, statusLabel, statusTone } from "@/lib/format";
@@ -113,6 +114,7 @@ export default function ClientsPage() {
             <>
               <div className="zoop-client-detail__identity"><PersonAvatar initials={initialsOf(selected.tutor.nome)} name={selected.tutor.nome} tone="rose" size="lg" photoUrl={selected.tutor.fotoUrl} /><div><h2>{selected.tutor.nome}</h2><p><Mail /> {selected.tutor.email}</p></div></div>
               <div className="zoop-client-detail__pet"><PetAvatar size="lg" name={selected.pet.nome} photoUrl={selected.pet.fotoUrl} /><div><h3>{selected.pet.nome}</h3><p>{selected.pet.especie} • {selected.pet.raca} • {anos(selected.pet.idade)}</p></div></div>
+              <FichaDoPet pet={selected.pet} />
               <dl>
                 <div><dt>Último atendimento</dt><dd>{formatShortDate(selected.lastDone?.dataHora)}</dd></div>
                 <div><dt>Próximo atendimento</dt><dd>{formatShortDate(selected.next?.dataHora)}</dd></div>

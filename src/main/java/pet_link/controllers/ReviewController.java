@@ -19,6 +19,7 @@ import pet_link.dtos.ReviewResponseDTO;
 import pet_link.services.ReviewService;
 
 import java.util.List;
+import java.util.Map;
 
 @Tag(name = "Reviews", description = "Endpoints relacionados às avaliações deixadas para os prestadores")
 @RestController
@@ -50,6 +51,18 @@ public class ReviewController {
     public ResponseEntity<List<ReviewResponseDTO>> listarTodos(@AuthenticationPrincipal UserDetails principal) {
         List<ReviewResponseDTO> reviews = service.listarTodos(principal.getUsername());
         return ResponseEntity.ok(reviews);
+    }
+
+    @PutMapping("/{id}/resposta")
+    @Operation(summary = "Responder uma avaliação", description = "O profissional avaliado escreve ou edita a resposta pública; texto vazio apaga.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Resposta salva"),
+            @ApiResponse(responseCode = "403", description = "Avaliação de outro profissional"),
+            @ApiResponse(responseCode = "404", description = "Avaliação não encontrada")
+    })
+    public ResponseEntity<ReviewResponseDTO> responder(@PathVariable Long id, @RequestBody Map<String, String> body,
+                                                       @AuthenticationPrincipal UserDetails principal) {
+        return ResponseEntity.ok(service.responder(id, body.get("resposta"), principal.getUsername()));
     }
 
     @DeleteMapping("/{id}")

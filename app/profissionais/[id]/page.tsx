@@ -3,12 +3,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowRight, CalendarDays, Check, ChevronLeft, ChevronRight, Clock, Mail, MapPin, MessageCircle, Phone, ShieldCheck, Star } from "lucide-react";
+import { ArrowRight, CalendarDays, Check, ChevronLeft, ChevronRight, Clock, Heart, Mail, MapPin, MessageCircle, Phone, ShieldCheck, Star } from "lucide-react";
 
 import { MapaLocal, type Ponto } from "@/components/zoop/map";
 import { PublicShell } from "@/components/zoop/public-header";
 import { EmptyState, LoadingState, Modal, PersonAvatar, PetAvatar, StarRating, StatusPill, SuccessMark } from "@/components/zoop/ui";
-import { agendamentoService, chatService, petService, prestadorService } from "@/lib/services";
+import { agendamentoService, chatService, favoritoService, petService, prestadorService } from "@/lib/services";
 import { agendaDoServico, diaDisponivel, DURACOES, isoDay, isTaken, SLOT_MINUTES, slotsFor } from "@/lib/agenda";
 import { useAuth } from "@/lib/auth";
 import { capitalize, errorMessage, formatDuracao, formatPrestadorType, formatPreco, formatRating, formatShortDate, initialsOf, itemDePreco, precoDoServico, sameDay, splitServicos, toBackendDateTime } from "@/lib/format";
@@ -34,6 +34,8 @@ export default function ProfessionalProfilePage() {
   const [notFound, setNotFound] = useState(!id);
   const [pets, setPets] = useState<PetResponseDto[]>([]);
   const [petId, setPetId] = useState<number | null>(null);
+  /** null: não é tutor ou a lista não carregou. */
+  const [favorito, setFavorito] = useState<boolean | null>(null);
   const [servico, setServico] = useState("");
   const [duracaoPedida, setDuracaoPedida] = useState(60);
   const today = useMemo(() => startOfDay(new Date()), []);
@@ -62,12 +64,30 @@ export default function ProfessionalProfilePage() {
       .listar()
       .then((list) => {
         setPets(list);
-        if (list.length) setPetId(list[0].id);
+        // "Agendar de novo" (histórico) chega com ?pet=&servico=: já vem com o mesmo pet e serviço.
+        const petPedido = Number(new URLSearchParams(window.location.search).get("pet"));
+        if (list.length) setPetId(list.find((pet) => pet.id === petPedido)?.id ?? list[0].id);
       })
       .catch(() => setPets([]));
-  }, [isAuthenticated, isTutor]);
+    favoritoService.listar().then((lista) => setFavorito(lista.some((item) => item.id === Number(id)))).catch(() => setFavorito(null));
+  }, [isAuthenticated, isTutor, id]);
+
+  async function alternarFavorito() {
+    const novo = !favorito;
+    setFavorito(novo);
+    try {
+      await (novo ? favoritoService.favoritar(Number(id)) : favoritoService.desfavoritar(Number(id)));
+    } catch {
+      setFavorito(!novo);
+    }
+  }
 
   const services = useMemo(() => splitServicos(prestador?.servicos), [prestador]);
+  useEffect(() => {
+    const pedido = new URLSearchParams(window.location.search).get("servico");
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (pedido && services.includes(pedido)) setServico(pedido);
+  }, [services]);
   // O serviço é opcional. Escolhido, valem os dias e horários dele (se o profissional deu um horário próprio).
   const agenda = useMemo(() => agendaDoServico(prestador, servico), [prestador, servico]);
   const horarioProprio = agenda !== prestador;
@@ -290,6 +310,11 @@ export default function ProfessionalProfilePage() {
                 {prestador.telefone && <p><Phone /> {prestador.telefone}</p>}
                 <p><Mail /> {prestador.email}</p>
                 {prestador.disponivel !== false && (!isAuthenticated || isTutor) && <button className="zoop-secondary-button zoop-profile-mensagem" type="button" onClick={abrirConversa}><MessageCircle /> Enviar mensagem</button>}
+                {isTutor && favorito !== null && (
+                  <button className={`zoop-secondary-button zoop-profile-favorito${favorito ? " is-active" : ""}`} type="button" aria-pressed={favorito} onClick={alternarFavorito}>
+                    <Heart fill={favorito ? "currentColor" : "none"} /> {favorito ? "Nos favoritos" : "Favoritar"}
+                  </button>
+                )}
                 <hr />
                 <h3>Sobre</h3>
                 <p>{prestador.descricao || "Profissional da rede Zoop."}</p>
@@ -316,6 +341,7 @@ export default function ProfessionalProfilePage() {
                       <small>{formatShortDate(review.dataCriacao)}</small>
                       <StarRating value={review.nota} />
                       {review.comentario && <p>{review.comentario}</p>}
+                      {review.resposta && <p className="zoop-review-resposta"><strong>Resposta de {name}</strong>{review.resposta}</p>}
                     </div>
                   </article>
                 ))}
@@ -328,7 +354,7 @@ export default function ProfessionalProfilePage() {
             )}
           </section>
 
-          <aside className="zoop-panel zoop-booking-card zoop-reveal" ref={bookingRef}>
+          <aside className="zoop-panel zoop-booking-card zoop-reveal" id="agendar" ref={bookingRef}>
             <div className="zoop-panel__heading"><h2>Agendar atendimento</h2><CalendarDays /></div>
             {prestador.disponivel === false ? (
               <p className="zoop-indisponivel">Este profissional não está recebendo agendamentos no momento.</p>
