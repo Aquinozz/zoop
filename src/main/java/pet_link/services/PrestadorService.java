@@ -33,6 +33,7 @@ import pet_link.utils.ImagemUpload;
 
 import org.springframework.web.multipart.MultipartFile;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Comparator;
@@ -139,11 +140,11 @@ public class PrestadorService {
 
     /** Busca pública paginada. Ordenações: relevancia (padrão, melhores notas primeiro), avaliacao, nome. */
     public PaginaDTO<PrestadorResponseDTO> buscar(String q, List<PrestadorType> tipos, String local, List<String> bairros,
-                                                  Double notaMin, String ordem, int pagina, int tamanho) {
+                                                  Double notaMin, BigDecimal precoMax, String ordem, int pagina, int tamanho) {
         Pageable pageable = PageRequest.of(Math.max(0, pagina), Math.min(Math.max(1, tamanho), 50));
         return PaginaDTO.de(
                 prestadorRepository.findAll(
-                        PrestadorSpecs.busca(q, tipos, local, bairros, notaMin, "nome".equalsIgnoreCase(ordem), false), pageable),
+                        PrestadorSpecs.busca(q, tipos, local, bairros, notaMin, precoMax, ordem, false), pageable),
                 PrestadorResponseDTO::from);
     }
 

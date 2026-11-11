@@ -2,7 +2,8 @@
 
 import type { CSSProperties, HTMLAttributes, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
-import { AlertCircle, Check, PawPrint, X } from "lucide-react";
+import Link from "next/link";
+import { AlertCircle, Check, ChevronRight, PawPrint, X } from "lucide-react";
 
 import type { StatusTone } from "@/lib/format";
 
@@ -185,6 +186,36 @@ export function EmptyState({
       {description && <p>{description}</p>}
       {action}
     </div>
+  );
+}
+
+export type Passo = { titulo: string; descricao: string; href: string; feito: boolean };
+
+/** Lista de primeiros passos do painel. Some sozinha quando todos estão feitos (ou enquanto os dados carregam). */
+export function PrimeirosPassos({ passos }: { passos: Passo[] | null }) {
+  if (!passos || passos.every((passo) => passo.feito)) return null;
+  const feitos = passos.filter((passo) => passo.feito).length;
+  return (
+    <section className="zoop-panel zoop-primeiros-passos zoop-reveal" aria-label="Primeiros passos">
+      <div className="zoop-primeiros-passos__topo">
+        <div><span className="zoop-eyebrow">Primeiros passos</span><h2>{feitos} de {passos.length} concluídos</h2></div>
+        <div className="zoop-primeiros-passos__barra" role="progressbar" aria-valuemin={0} aria-valuemax={passos.length} aria-valuenow={feitos}>
+          <span style={{ width: `${(feitos / passos.length) * 100}%` }} />
+        </div>
+      </div>
+      <ol>
+        {passos.map((passo) => (
+          <li className={passo.feito ? "is-feito" : ""} key={passo.titulo}>
+            <span className="zoop-primeiros-passos__marca" aria-hidden="true">{passo.feito ? <Check /> : null}</span>
+            {passo.feito ? (
+              <div><strong>{passo.titulo}</strong><small>Feito</small></div>
+            ) : (
+              <Link href={passo.href}><div><strong>{passo.titulo}</strong><small>{passo.descricao}</small></div><ChevronRight /></Link>
+            )}
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 

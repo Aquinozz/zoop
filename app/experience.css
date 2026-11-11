@@ -23,5 +23,5 @@
 @import "./styles/18-notificacoes.css"; /* Sino de notificações */
 @import "./styles/19-assinatura.css"; /* Assinatura do profissional e cadastro próprio */
 @import "./styles/20-proposta-horario.css"; /* Profissional propõe outro horário e o tutor responde */
-@import "./styles/22-legal-e-conta.css"; /* Termos, privacidade e exclusão da conta */
+@import "./styles/22-legal-conta-e-passos.css"; /* Termos, privacidade, exclusão da conta e primeiros passos */
 @import "./styles/21-alvos-de-toque.css"; /* Alvos de toque de 44px no celular e no tablet (fica por último) */

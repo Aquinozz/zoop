@@ -9,6 +9,7 @@ import pet_link.enums.PrestadorType;
 import pet_link.models.PrestadorModel;
 
 import java.text.Normalizer;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -60,6 +61,16 @@ public final class PrestadorSpecs {
     public static Specification<PrestadorModel> busca(String q, Collection<PrestadorType> tipos, String local,
                                                       Collection<String> bairros, Double notaMin, boolean porNome,
                                                       boolean incluirSemAssinatura) {
+        return busca(q, tipos, local, bairros, notaMin, null, porNome ? "nome" : "avaliacao", incluirSemAssinatura);
+    }
+
+    /**
+     * @param precoMax só quem tem algum serviço até esse valor (quem está todo "A combinar" sai)
+     * @param ordem "nome", "preco" (menor preço primeiro, "A combinar" por último) ou as melhores notas
+     */
+    public static Specification<PrestadorModel> busca(String q, Collection<PrestadorType> tipos, String local,
+                                                      Collection<String> bairros, Double notaMin, BigDecimal precoMax,
+                                                      String ordem, boolean incluirSemAssinatura) {
         return (root, query, cb) -> {
             List<Predicate> filtros = new ArrayList<>();
             filtros.add(cb.isNotNull(root.get("user")));
@@ -98,12 +109,16 @@ public final class PrestadorSpecs {
             }
 
             if (notaMin != null && notaMin > 0) filtros.add(cb.greaterThanOrEqualTo(root.get("avaliacaoMedia"), notaMin));
+            if (precoMax != null) filtros.add(cb.lessThanOrEqualTo(root.get("precoMinimo"), precoMax));
 
             // A ordenação fica aqui (e não no Pageable) para tratar nota nula como zero; a consulta de contagem não ordena.
             if (query != null && query.getResultType() != Long.class && query.getResultType() != long.class) {
                 Expression<String> nome = cb.lower(root.get("nome"));
-                if (porNome) {
+                if ("nome".equalsIgnoreCase(ordem)) {
                     query.orderBy(cb.asc(nome), cb.asc(root.get("id")));
+                } else if ("preco".equalsIgnoreCase(ordem)) {
+                    Expression<BigDecimal> preco = root.get("precoMinimo");
+                    query.orderBy(cb.asc(cb.selectCase().when(cb.isNull(preco), 1).otherwise(0)), cb.asc(preco), cb.asc(nome), cb.asc(root.get("id")));
                 } else {
                     query.orderBy(cb.desc(cb.coalesce(root.<Double>get("avaliacaoMedia"), 0.0)), cb.asc(nome), cb.asc(root.get("id")));
                 }

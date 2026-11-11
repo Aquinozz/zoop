@@ -19,6 +19,7 @@ import org.springframework.web.multipart.MultipartFile;
 import pet_link.dtos.AtualizarPrestadorDto;
 import pet_link.dtos.PrestadorRequestDTO;
 import pet_link.dtos.PrestadorResponseDTO;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import org.springframework.format.annotation.DateTimeFormat;
 import pet_link.dtos.LocalDTO;
@@ -105,10 +106,11 @@ public class PrestadorController {
             @RequestParam(required = false) String local,
             @RequestParam(required = false) List<String> bairros,
             @RequestParam(required = false) Double notaMin,
+            @RequestParam(required = false) BigDecimal precoMax,
             @RequestParam(defaultValue = "relevancia") String ordem,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
-        return ResponseEntity.ok(service.buscar(q, tipos, local, bairros, notaMin, ordem, page, size));
+        return ResponseEntity.ok(service.buscar(q, tipos, local, bairros, notaMin, precoMax, ordem, page, size));
     }
 
     @GetMapping("/locais")

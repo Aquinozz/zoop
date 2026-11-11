@@ -16,7 +16,7 @@ import {
 
 import { useAuth } from "@/lib/auth";
 import { serviceCategories } from "@/lib/categories";
-import { EmptyState, IconBadge, LoadingState, PageIntro, PersonAvatar, PetAvatar, StatusPill, TiltCard } from "@/components/zoop/ui";
+import { EmptyState, IconBadge, LoadingState, PageIntro, PersonAvatar, PetAvatar, PrimeirosPassos, StatusPill, TiltCard } from "@/components/zoop/ui";
 import { agendamentoService, petService, prestadorService } from "@/lib/services";
 import { anos, formatDateTime, formatPrestadorType, formatRating, initialsOf, parseBackendDate, placeOf, statusLabel, statusTone } from "@/lib/format";
 import type { AgendamentoResponseDto, PetResponseDto, PrestadorResponseDto } from "@/lib/types";
@@ -24,7 +24,7 @@ import type { AgendamentoResponseDto, PetResponseDto, PrestadorResponseDto } fro
 const tones = ["teal", "gold", "rose", "green"] as const;
 
 export default function TutorDashboard() {
-  const { nome } = useAuth();
+  const { nome, fotoUrl } = useAuth();
   const [pets, setPets] = useState<PetResponseDto[] | null>(null);
   const [appointments, setAppointments] = useState<AgendamentoResponseDto[] | null>(null);
   const [topRated, setTopRated] = useState<PrestadorResponseDto[]>([]);
@@ -43,10 +43,17 @@ export default function TutorDashboard() {
   const nextAppointment = upcoming[0] ?? null;
   const completed = (appointments ?? []).filter((item) => item.status === "FINALIZADO").length;
   const firstName = (nome ?? "").split(/\s+/)[0];
+  const passos = pets === null || appointments === null ? null : [
+    { titulo: "Cadastre seu pet", descricao: "Nome, raça e foto: o profissional sabe quem vai atender.", href: "/tutor/pets", feito: pets.length > 0 },
+    { titulo: "Agende o primeiro atendimento", descricao: "Encontre um profissional perto de você e escolha o horário.", href: "/servicos", feito: appointments.length > 0 },
+    { titulo: "Coloque uma foto no perfil", descricao: "Ajuda o profissional a reconhecer você.", href: "/comunidade/perfil/me", feito: !!fotoUrl },
+  ];
 
   return (
     <div className="zoop-page zoop-stagger">
       <PageIntro title={firstName ? "Olá," : "Olá!"} accent={firstName ? `${firstName}!` : undefined} description={pet ? `Como está ${pet.nome} hoje?` : "Acompanhe os cuidados do seu pet."} />
+
+      <PrimeirosPassos passos={passos} />
 
       <section className="zoop-tutor-overview">
         <TiltCard className="zoop-panel zoop-next-appointment zoop-reveal">

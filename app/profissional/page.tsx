@@ -6,7 +6,7 @@ import { CalendarCheck, CalendarDays, Check, ChevronRight, Clock, Star, UserRoun
 
 import { useZoopNotice } from "@/components/zoop/app-shell";
 import { useAuth } from "@/lib/auth";
-import { AnimatedNumber, EmptyState, ErrorState, IconBadge, LoadingState, PageIntro, PetAvatar, StarRating, StatusPill, TiltCard } from "@/components/zoop/ui";
+import { AnimatedNumber, EmptyState, ErrorState, IconBadge, LoadingState, PageIntro, PetAvatar, PrimeirosPassos, StarRating, StatusPill, TiltCard } from "@/components/zoop/ui";
 import { isoDay } from "@/lib/agenda";
 import { descreverPeriodo, periodoDoResumo, periodosResumo, type PeriodoResumo } from "@/lib/periodo";
 import { agendamentoService, authService, prestadorService } from "@/lib/services";
@@ -101,6 +101,14 @@ export default function ProfessionalDashboard() {
   const firstName = (nome ?? "").split(/\s+/)[0];
   const rating = profile?.avaliacaoMedia ?? 0;
 
+  // Sem horários, o profissional aceita pedidos a qualquer hora; sem preço, aparece como "A combinar".
+  const passos = profile && [
+    { titulo: "Coloque sua foto ou logo", descricao: "Perfis com foto recebem mais visitas.", href: "/profissional/servicos", feito: !!profile.fotoUrl },
+    { titulo: "Escreva uma apresentação", descricao: "Conte sua experiência e como você atende.", href: "/profissional/servicos", feito: !!profile.descricao?.trim() },
+    { titulo: "Defina seus horários", descricao: "Assim os tutores só pedem horários em que você atende.", href: "/profissional/servicos", feito: !!profile.horarios?.length },
+    { titulo: "Informe seus preços", descricao: "Quem mostra o preço aparece no filtro de preço da busca.", href: "/profissional/servicos", feito: !!profile.precos?.length },
+  ];
+
   return (
     <div className="zoop-page zoop-stagger">
       <PageIntro
@@ -108,6 +116,8 @@ export default function ProfessionalDashboard() {
         description={`Aqui está o resumo ${RESUMO[periodo].de}.`}
         action={<Link className="zoop-primary-button" href="/profissional/agenda"><CalendarDays /> Ver agenda</Link>}
       />
+
+      <PrimeirosPassos passos={passos} />
 
       <div className="zoop-resumo-periodo zoop-reveal">
         <div

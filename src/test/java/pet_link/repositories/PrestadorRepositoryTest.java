@@ -10,6 +10,8 @@ import pet_link.enums.PrestadorType;
 import pet_link.models.PrestadorModel;
 import pet_link.models.Users;
 
+import java.math.BigDecimal;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest(properties = {
@@ -62,6 +64,25 @@ class PrestadorRepositoryTest {
 
         var admin = prestadorRepository.findAll(PrestadorSpecs.busca(null, null, null, null, null, true, true), PageRequest.of(0, 20));
         assertThat(admin.getTotalElements()).isEqualTo(8);
+    }
+
+    @Test
+    void precoMaximo_filtraEOrdenaPeloMenorPreco_comACombinarPorUltimo() {
+        precoMinimo("Ativo", 120);
+        precoMinimo("Isento", 60);
+        precoMinimo("Em teste", 200);
+
+        var ate150 = prestadorRepository.findAll(PrestadorSpecs.busca(null, null, null, null, null, new BigDecimal("150"), "preco", false), PageRequest.of(0, 20));
+        assertThat(ate150.getContent()).extracting(PrestadorModel::getNome).containsExactly("Isento", "Ativo");
+
+        var todos = prestadorRepository.findAll(PrestadorSpecs.busca(null, null, null, null, null, null, "preco", false), PageRequest.of(0, 20));
+        assertThat(todos.getContent()).extracting(PrestadorModel::getNome).containsExactly("Isento", "Ativo", "Em teste", "Antigo");
+    }
+
+    private void precoMinimo(String nome, int valor) {
+        PrestadorModel prestador = prestadorRepository.findAll().stream().filter(p -> p.getNome().equals(nome)).findFirst().orElseThrow();
+        prestador.setPrecoMinimo(BigDecimal.valueOf(valor));
+        prestadorRepository.save(prestador);
     }
 
     @Test

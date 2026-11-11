@@ -43,6 +43,8 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="pt-BR">
+      {/* Permite instalar o site como app no celular. Relativo: o metadata.manifest sairia com o metadataBase. */}
+      <head><link rel="manifest" href="/manifest.webmanifest" /></head>
       <body className="antialiased">
         <AuthProvider>{children}</AuthProvider>
       </body>

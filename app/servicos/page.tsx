@@ -19,7 +19,10 @@ const RAIO_KM = 30;
 const PAGE_SIZE = 10;
 const DEBOUNCE_MS = 300;
 
-type Sort = "relevancia" | "avaliacao" | "distancia" | "nome";
+type Sort = "relevancia" | "avaliacao" | "distancia" | "nome" | "preco";
+
+/** Faixas do filtro de preço, pelo serviço mais barato do profissional. */
+const PRECOS_MAXIMOS = [50, 100, 200];
 
 const km = (valor: number) => `${valor.toFixed(1).replace(".", ",")} km`;
 /** "8 min", "1 h" ou "1 h 15 min". */
@@ -80,6 +83,9 @@ function ServicesContent() {
   const [category, setCategory] = useState(categoryFromParams(params));
   const [bairros, setBairros] = useState<string[]>([]);
   const [rating, setRating] = useState(0);
+  const [precoMax, setPrecoMax] = useState(0);
+  // No celular os filtros ficam recolhidos para a lista aparecer logo abaixo da busca.
+  const [filtrosAbertos, setFiltrosAbertos] = useState(false);
   const [sort, setSort] = useState<Sort>("relevancia");
   const [locating, setLocating] = useState(false);
   const [geoError, setGeoError] = useState("");
@@ -150,8 +156,9 @@ function ServicesContent() {
     tipos: serviceCategories.find((item) => item.slug === category)?.types,
     bairros,
     notaMin: rating,
+    precoMax,
     ordem: sort === "distancia" ? ("relevancia" as const) : sort,
-  }), [bairros, category, debouncedLocation, debouncedQuery, rating, sort]);
+  }), [bairros, category, debouncedLocation, debouncedQuery, precoMax, rating, sort]);
   const filterKey = JSON.stringify(filters);
   // Mudou algum filtro: volta para a primeira página.
   const pageIndex = page.key === filterKey ? page.index : 0;
@@ -188,7 +195,8 @@ function ServicesContent() {
         (!place || place.split(/[,\s]+/).filter((part) => part.length > 2).some((part) => placeText.includes(part))) &&
         (!activeCategory || activeCategory.types.includes(item.type)) &&
         (!bairros.length || (item.bairro && bairros.includes(item.bairro.trim()))) &&
-        (item.avaliacaoMedia ?? 0) >= rating
+        (item.avaliacaoMedia ?? 0) >= rating &&
+        (!precoMax || (item.precoMinimo != null && item.precoMinimo <= precoMax))
       );
     });
     const sorted = [...filtered];
@@ -196,8 +204,9 @@ function ServicesContent() {
     // Pelo tempo de carro quando houver; quem ficou sem tempo vem depois, pela distância.
     if (sort === "distancia") sorted.sort((a, b) => (a.tempoCarroMin ?? Infinity) - (b.tempoCarroMin ?? Infinity) || (a.distanciaKm ?? Infinity) - (b.distanciaKm ?? Infinity));
     if (sort === "nome") sorted.sort((a, b) => a.nomePrestador.localeCompare(b.nomePrestador, "pt-BR"));
+    if (sort === "preco") sorted.sort((a, b) => (a.precoMinimo ?? Infinity) - (b.precoMinimo ?? Infinity));
     return sorted;
-  }, [bairros, category, location, nearby, query, rating, sort]);
+  }, [bairros, category, location, nearby, precoMax, query, rating, sort]);
 
   const result = !nearby && loaded?.key === requestKey ? loaded.data : null;
   const visible = nearby ? nearbyVisible : result?.itens ?? [];
@@ -219,9 +228,12 @@ function ServicesContent() {
     }
   }
 
+  const filtrosAtivos = (category ? 1 : 0) + bairros.length + (rating ? 1 : 0) + (precoMax ? 1 : 0);
+
   function clearFilters() {
     setCategory("");
     setRating(0);
+    setPrecoMax(0);
     setQuery("");
     setLocation("");
     setBairros([]);
@@ -246,8 +258,10 @@ function ServicesContent() {
       </div>
 
       <div className="zoop-discovery-layout">
-        <aside className="zoop-panel zoop-discovery-filters zoop-reveal">
-          <div className="zoop-panel__heading"><h2>Filtros</h2><SlidersHorizontal /></div>
+        <aside className={`zoop-panel zoop-discovery-filters zoop-reveal ${filtrosAbertos ? "is-open" : ""}`}>
+          <button className="zoop-panel__heading zoop-filtros-toggle" type="button" aria-expanded={filtrosAbertos} onClick={() => setFiltrosAbertos((aberto) => !aberto)}>
+            <h2>Filtros{filtrosAtivos > 0 && <b className="zoop-nav-badge">{filtrosAtivos}</b>}</h2><SlidersHorizontal />
+          </button>
           <fieldset><legend>Tipo de serviço</legend>{serviceCategories.map(({ slug, label }) => <label key={slug}><input type="checkbox" checked={category === slug} onChange={() => setCategory(category === slug ? "" : slug)} />{label}</label>)}</fieldset>
           {availableBairros.length > 0 && (
             <fieldset>
@@ -261,6 +275,7 @@ function ServicesContent() {
             </fieldset>
           )}
           <fieldset><legend>Avaliação</legend>{[3, 4, 4.5].map((value) => <button className={rating === value ? "is-active" : ""} type="button" onClick={() => setRating(rating === value ? 0 : value)} key={value}><Star fill="currentColor" /> {String(value).replace(".", ",")} ou mais</button>)}</fieldset>
+          <fieldset><legend>Preço</legend>{PRECOS_MAXIMOS.map((value) => <button className={precoMax === value ? "is-active" : ""} type="button" onClick={() => setPrecoMax(precoMax === value ? 0 : value)} key={value}>Até {formatPreco(value)}</button>)}</fieldset>
           <button className="zoop-text-button" type="button" onClick={clearFilters}>Limpar filtros</button>
         </aside>
 
@@ -283,6 +298,7 @@ function ServicesContent() {
             <select className="zoop-select" value={sort} onChange={(event) => setSort(event.target.value as Sort)} aria-label="Ordenar resultados">
               <option value="relevancia">Mais relevantes</option>
               <option value="avaliacao">Melhor avaliados</option>
+              <option value="preco">Menor preço</option>
               <option value="nome">Nome (A–Z)</option>
               {nearby && <option value="distancia">Mais próximos</option>}
             </select>

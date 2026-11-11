@@ -229,7 +229,9 @@ export interface BuscaPrestadoresParams {
   local?: string;
   bairros?: string[];
   notaMin?: number;
-  ordem?: "relevancia" | "avaliacao" | "nome";
+  /** Só quem tem algum serviço até esse valor, em reais. */
+  precoMax?: number;
+  ordem?: "relevancia" | "avaliacao" | "nome" | "preco";
   page?: number;
   size?: number;
 }

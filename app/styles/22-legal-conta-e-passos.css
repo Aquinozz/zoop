@@ -1,0 +1,46 @@
+/* ===== Termos de uso, política de privacidade e tela "Privacidade e conta" ===== */
+.zoop-legal { max-width: 760px; padding-block: 40px 64px; color: var(--zoop-ink); line-height: 1.65; }
+.zoop-legal h1 { margin: 0 0 4px; color: var(--zoop-forest-dark); font-size: clamp(1.7rem, 4vw, 2.3rem); }
+.zoop-legal h2 { margin: 32px 0 8px; color: var(--zoop-forest-dark); font-size: 1.15rem; }
+.zoop-legal ul { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
+.zoop-legal a, .zoop-auth-termos a, .zoop-conta a { color: var(--zoop-lime-ink); text-decoration: underline; }
+.zoop-legal__data { margin: 0 0 24px; color: var(--zoop-muted); font-size: .9rem; }
+.zoop-legal__rodape { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--zoop-border-soft); color: var(--zoop-muted); font-size: .9rem; }
+
+/* Aceite no cadastro */
+.zoop-auth-termos { display: flex; align-items: flex-start; gap: 10px; margin: 14px 0 0; color: var(--zoop-ink-soft); font-size: var(--zoop-text-xs); line-height: 1.5; cursor: pointer; }
+.zoop-auth-termos input { flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--zoop-lime-strong); }
+
+.zoop-conta h2 { margin: 0 0 8px; color: var(--zoop-forest-dark); font-size: 1.1rem; }
+.zoop-conta p, .zoop-conta li { color: var(--zoop-ink-soft); line-height: 1.55; }
+.zoop-conta + .zoop-conta { margin-top: 18px; }
+.zoop-conta ul { margin: 0 0 16px; padding-left: 20px; display: grid; gap: 4px; list-style: disc; }
+.zoop-conta--excluir { border-color: var(--zoop-danger-border); }
+.zoop-conta--excluir .zoop-form-grid { grid-template-columns: minmax(0, 360px); }
+.zoop-conta--excluir .zoop-danger-button { justify-self: start; }
+
+/* ===== Primeiros passos nos painéis do tutor e do profissional ===== */
+.zoop-primeiros-passos__topo { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.zoop-primeiros-passos__topo h2 { margin: 2px 0 0; color: var(--zoop-forest-dark); font-size: 1.1rem; }
+.zoop-primeiros-passos__barra { flex: 0 1 220px; height: 8px; overflow: hidden; background: var(--zoop-surface-tint); border-radius: 999px; }
+.zoop-primeiros-passos__barra span { display: block; height: 100%; background: var(--zoop-lime); border-radius: inherit; transition: width 300ms ease; }
+.zoop-primeiros-passos ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.zoop-primeiros-passos li { display: flex; align-items: flex-start; gap: 10px; padding: 12px; border: 1px solid var(--zoop-border-soft); border-radius: var(--zoop-radius-md); }
+.zoop-primeiros-passos li.is-feito { background: var(--zoop-success-bg); border-color: var(--zoop-success-border); }
+.zoop-primeiros-passos li > a { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; color: inherit; text-decoration: none; }
+.zoop-primeiros-passos li > a > svg { flex: none; width: 18px; color: var(--zoop-lime-ink); }
+.zoop-primeiros-passos li div { display: grid; flex: 1; gap: 2px; min-width: 0; }
+.zoop-primeiros-passos strong { color: var(--zoop-ink); font-size: .92rem; }
+.zoop-primeiros-passos small { color: var(--zoop-muted); font-size: .8rem; line-height: 1.4; }
+.zoop-primeiros-passos__marca { display: grid; flex: none; place-items: center; width: 22px; height: 22px; margin-top: 1px; color: #fff; border: 2px solid var(--zoop-border); border-radius: 50%; }
+.zoop-primeiros-passos li.is-feito .zoop-primeiros-passos__marca { background: var(--zoop-lime-strong); border-color: var(--zoop-lime-strong); }
+.zoop-primeiros-passos__marca svg { width: 14px; height: 14px; }
+
+/* ===== Filtros da busca: recolhidos no celular ===== */
+.zoop-filtros-toggle { width: 100%; padding: 0; color: inherit; font: inherit; text-align: left; background: none; border: 0; cursor: default; }
+.zoop-filtros-toggle h2 { display: flex; align-items: center; gap: 8px; }
+.zoop-filtros-toggle .zoop-nav-badge { margin: 0; }
+@media (max-width: 960px) {
+  .zoop-filtros-toggle { min-height: 44px; cursor: pointer; }
+  .zoop-discovery-filters:not(.is-open) > :not(.zoop-filtros-toggle) { display: none; }
+}
