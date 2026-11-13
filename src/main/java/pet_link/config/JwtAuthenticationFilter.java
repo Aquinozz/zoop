@@ -8,7 +8,10 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.dao.DataAccessException;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -22,6 +25,7 @@ import pet_link.repositories.UserRepository;
 import java.io.IOException;
 import java.util.List;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
@@ -83,6 +87,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 request.setAttribute(ERRO_TOKEN, "Sua sessão expirou. Entre novamente.");
             } catch (JwtException | IllegalArgumentException e) {
                 request.setAttribute(ERRO_TOKEN, "Token de acesso inválido. Entre novamente.");
+            } catch (DataAccessException e) {
+                // Banco sem conexão livre (sobrecarga): sem esta resposta, a exceção virava 401 e o site deslogava a pessoa.
+                log.warn("Não foi possível conferir a conta de {}: {}", request.getRequestURI(), e.getMessage());
+                response.setStatus(HttpStatus.SERVICE_UNAVAILABLE.value());
+                response.setContentType("application/json;charset=UTF-8");
+                response.getWriter().write("{\"message\":\"O servidor está sobrecarregado. Tente de novo em instantes.\"}");
+                return;
             }
 
         }
