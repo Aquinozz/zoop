@@ -3,6 +3,7 @@ package pet_link.repositories;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -14,6 +15,8 @@ import java.util.Optional;
 
 public interface UserRepository extends JpaRepository<Users, Long> {
 
+    /** Usuário da requisição: papéis e perfil profissional na mesma consulta (eram três). */
+    @EntityGraph(attributePaths = {"roles", "prestador"})
     Optional<Users> findByEmail(String email);
 
     boolean existsByEmail(String email);

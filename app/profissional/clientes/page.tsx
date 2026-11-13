@@ -5,6 +5,7 @@ import { CalendarDays, FileHeart, Mail, PawPrint, Search, Users } from "lucide-r
 
 import { FichaDoPet } from "@/components/zoop/ficha-pet";
 import { AnimatedNumber, EmptyState, ErrorState, IconBadge, LoadingState, PageIntro, PersonAvatar, PetAvatar, StatusPill, TiltCard } from "@/components/zoop/ui";
+import { isoDay } from "@/lib/agenda";
 import { agendamentoService } from "@/lib/services";
 import { anos, formatDateTime, formatShortDate, initialsOf, parseBackendDate, statusLabel, statusTone } from "@/lib/format";
 import type { AgendamentoResponseDto, PetResponseDto, TutorResponseDto } from "@/lib/types";
@@ -29,7 +30,11 @@ export default function ClientsPage() {
   const [now] = useState(() => Date.now());
 
   const load = useCallback(() => {
-    agendamentoService.listar().then((data) => { setAppointments(data); setError(false); }).catch(() => setError(true));
+    // Último ano e o que vem pela frente: a lista inteira crescia sem fim (milhares de atendimentos por ano numa clínica).
+    // ponytail: agrupado no navegador; com muitos clientes, agrupar no servidor (um item por pet) e paginar.
+    const umAnoAtras = new Date();
+    umAnoAtras.setFullYear(umAnoAtras.getFullYear() - 1);
+    agendamentoService.listar({ de: isoDay(umAnoAtras) }).then((data) => { setAppointments(data); setError(false); }).catch(() => setError(true));
   }, []);
 
   useEffect(load, [load]);
@@ -68,7 +73,7 @@ export default function ClientsPage() {
 
   return (
     <div className="zoop-page zoop-stagger">
-      <PageIntro title="Clientes e pets" description="Todos os tutores e pets que já agendaram com você." />
+      <PageIntro title="Clientes e pets" description="Tutores e pets que agendaram com você no último ano." />
 
       <div className="zoop-client-tools zoop-reveal">
         <label><Search /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar tutor ou pet" aria-label="Buscar tutor ou pet" /></label>

@@ -24,25 +24,27 @@ public interface AppointmentRepository extends JpaRepository<AppointmentModel, L
 
     boolean existsByTutor_IdAndPrestador_IdAndStatusAndDataHoraBefore(Long tutorId, Long prestadorId, AppointmentStatus status, LocalDateTime antes);
 
-    @EntityGraph(attributePaths = {"tutor", "pet", "pet.tutor", "prestador"})
+    // O perfil profissional de cada usuário vem junto: o lado inverso do @OneToOne em Users não fica LAZY e, sem
+    // isto, saía uma consulta em prestador_model por usuário de cada agendamento (1.200 para 600 atendimentos).
+    @EntityGraph(attributePaths = {"tutor", "tutor.prestador", "pet", "pet.tutor", "pet.tutor.prestador", "prestador", "prestador.prestador"})
     List<AppointmentModel> findByTutor_Id(Long tutorId);
 
-    @EntityGraph(attributePaths = {"tutor", "pet", "pet.tutor", "prestador"})
+    @EntityGraph(attributePaths = {"tutor", "tutor.prestador", "pet", "pet.tutor", "pet.tutor.prestador", "prestador", "prestador.prestador"})
     List<AppointmentModel> findByPrestador_Id(Long prestadorId);
 
     @Override
-    @EntityGraph(attributePaths = {"tutor", "pet", "pet.tutor", "prestador"})
+    @EntityGraph(attributePaths = {"tutor", "tutor.prestador", "pet", "pet.tutor", "pet.tutor.prestador", "prestador", "prestador.prestador"})
     List<AppointmentModel> findAll();
 
     Optional<AppointmentModel> findByIdAndTutor_Id(Long id, Long tutorId);
 
-    @EntityGraph(attributePaths = {"tutor", "pet", "pet.tutor", "prestador"})
+    @EntityGraph(attributePaths = {"tutor", "tutor.prestador", "pet", "pet.tutor", "pet.tutor.prestador", "prestador", "prestador.prestador"})
     List<AppointmentModel> findByTutor_IdAndDataHoraGreaterThanEqualAndDataHoraLessThan(Long tutorId, LocalDateTime inicio, LocalDateTime fim);
 
-    @EntityGraph(attributePaths = {"tutor", "pet", "pet.tutor", "prestador"})
+    @EntityGraph(attributePaths = {"tutor", "tutor.prestador", "pet", "pet.tutor", "pet.tutor.prestador", "prestador", "prestador.prestador"})
     List<AppointmentModel> findByPrestador_IdAndDataHoraGreaterThanEqualAndDataHoraLessThan(Long prestadorId, LocalDateTime inicio, LocalDateTime fim);
 
-    @EntityGraph(attributePaths = {"tutor", "pet", "pet.tutor", "prestador"})
+    @EntityGraph(attributePaths = {"tutor", "tutor.prestador", "pet", "pet.tutor", "pet.tutor.prestador", "prestador", "prestador.prestador"})
     List<AppointmentModel> findByDataHoraGreaterThanEqualAndDataHoraLessThan(LocalDateTime inicio, LocalDateTime fim);
 
     // ---- Agregações dos relatórios do profissional: sempre por prestador e período [inicio, fim) ----

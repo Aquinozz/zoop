@@ -16,14 +16,14 @@ public interface ReviewRepository extends JpaRepository<ReviewModel, Long> {
     @Query("select avg(r.nota) from ReviewModel r where r.prestador.id = :prestadorId")
     Optional<Double> findAverageNotaByPrestadorId(@Param("prestadorId") Long prestadorId);
 
-    @EntityGraph(attributePaths = {"tutor", "prestador", "agendamento"})
+    @EntityGraph(attributePaths = {"tutor", "tutor.prestador", "prestador", "agendamento"})
     List<ReviewModel> findByTutor_Id(Long tutorId);
 
-    @EntityGraph(attributePaths = {"tutor", "prestador", "agendamento"})
+    @EntityGraph(attributePaths = {"tutor", "tutor.prestador", "prestador", "agendamento"})
     List<ReviewModel> findByPrestador_User_Id(Long userId);
 
     @Override
-    @EntityGraph(attributePaths = {"tutor", "prestador", "agendamento"})
+    @EntityGraph(attributePaths = {"tutor", "tutor.prestador", "prestador", "agendamento"})
     List<ReviewModel> findAll();
 
     boolean existsByAgendamento_Id(Long agendamentoId);
@@ -38,6 +38,6 @@ public interface ReviewRepository extends JpaRepository<ReviewModel, Long> {
                                  @Param("inicio") java.time.LocalDateTime inicio,
                                  @Param("fim") java.time.LocalDateTime fim);
 
-    @EntityGraph(attributePaths = {"tutor", "prestador", "agendamento"})
+    @EntityGraph(attributePaths = {"tutor", "tutor.prestador", "prestador", "agendamento"})
     Page<ReviewModel> findByPrestador_User_Id(Long userId, Pageable pageable);
 }
