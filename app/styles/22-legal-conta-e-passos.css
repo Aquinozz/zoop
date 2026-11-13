@@ -20,6 +20,8 @@
 .zoop-conta--excluir .zoop-danger-button { justify-self: start; }
 
 /* ===== Primeiros passos nos painéis do tutor e do profissional ===== */
+.zoop-primeiros-passos { padding: 20px 22px; }
+@media (max-width: 640px) { .zoop-primeiros-passos { padding: 16px; } }
 .zoop-primeiros-passos__topo { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .zoop-primeiros-passos__topo h2 { margin: 2px 0 0; color: var(--zoop-forest-dark); font-size: 1.1rem; }
 .zoop-primeiros-passos__barra { flex: 0 1 220px; height: 8px; overflow: hidden; background: var(--zoop-surface-tint); border-radius: 999px; }

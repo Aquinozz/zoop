@@ -1,15 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { Bell, CalendarCheck, CalendarClock, CalendarX, CheckCheck, Trash2, X } from "lucide-react";
 
 import { formatDateTime } from "@/lib/format";
 import { notificacaoService } from "@/lib/services";
 import type { Notificacao, NotificacaoTipo } from "@/lib/types";
-
-const INTERVALO = 30000;
 
 /**
  * Ícone e cor de cada tipo de aviso, os mesmos dos status: amarelo pedido ou mudança de horário, verde-escuro confirmação,
@@ -55,26 +52,10 @@ export function ApagarTodas({ onConfirmar }: { onConfirmar: () => void }) {
 }
 
 /** Sino do cabeçalho: mostra quantos avisos não foram lidos e, ao abrir, a lista (que então é marcada como lida). */
-export function Notificacoes() {
-  const pathname = usePathname();
-  const [naoLidas, setNaoLidas] = useState(0);
+/** O total de não lidas vem do AppShell, que consulta os selos de notificações e de mensagens juntos. */
+export function Notificacoes({ naoLidas, onLidas }: { naoLidas: number; onLidas: () => void }) {
   const [aberto, setAberto] = useState(false);
   const [lista, setLista] = useState<Notificacao[] | null>(null);
-
-  // Consulta leve a cada 30 s e a cada troca de página, só com a aba visível.
-  useEffect(() => {
-    let cancelado = false;
-    const consultar = () => {
-      if (document.hidden) return;
-      notificacaoService.naoLidas().then((total) => { if (!cancelado) setNaoLidas(total); }).catch(() => undefined);
-    };
-    consultar();
-    const timer = window.setInterval(consultar, INTERVALO);
-    return () => {
-      cancelado = true;
-      window.clearInterval(timer);
-    };
-  }, [pathname]);
 
   function alternar() {
     if (aberto) {
@@ -86,7 +67,7 @@ export function Notificacoes() {
     notificacaoService.listar()
       .then((dados) => {
         setLista(dados);
-        setNaoLidas(0);
+        onLidas();
         if (dados.some((item) => !item.lida)) notificacaoService.marcarLidas().catch(() => undefined);
       })
       .catch(() => setLista([]));

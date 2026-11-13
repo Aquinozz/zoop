@@ -589,7 +589,7 @@ public class AppointmentService {
             response.setPet(new PetResponseDTO(model.getPet()));
         }
         if (model.getPrestador() != null) {
-            response.setPrestador(new PrestadorResponseDTO(model.getPrestador()));
+            response.setPrestador(PrestadorResumoDTO.de(model.getPrestador()));
         }
 
         return response;

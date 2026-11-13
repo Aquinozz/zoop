@@ -23,7 +23,7 @@ import {
   toBackendDateTime,
   tomDoAgendamento,
 } from "@/lib/format";
-import type { AgendamentoResponseDto, PetResponseDto, PrestadorResponseDto } from "@/lib/types";
+import type { AgendamentoResponseDto, PetResponseDto, PrestadorResponseDto, PrestadorResumo } from "@/lib/types";
 
 type Tab = "Próximos" | "Concluídos" | "Cancelados";
 
@@ -369,7 +369,7 @@ function RescheduleModal({
   const [date, setDate] = useState(dataOriginal);
   const [time, setTime] = useState(horaOriginal);
   // A semana e as datas bloqueadas só vêm no perfil individual do profissional.
-  const [agenda, setAgenda] = useState<PrestadorResponseDto>(appointment.prestador);
+  const [agenda, setAgenda] = useState<PrestadorResumo & Partial<PrestadorResponseDto>>(appointment.prestador);
   const [ocupados, setOcupados] = useState<{ dia: string; lista: string[] }>({ dia: "", lista: [] });
   const [confirmados, setConfirmados] = useState<{ dia: string; lista: string[] }>({ dia: "", lista: [] });
   const [petId, setPetId] = useState(appointment.pet?.id ?? pets[0]?.id);

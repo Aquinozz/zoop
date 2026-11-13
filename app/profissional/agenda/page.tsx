@@ -11,7 +11,7 @@ import { EmptyState, ErrorState, LoadingState, Modal, PageIntro, PersonAvatar, P
 import { agendaDoServico, cobre, isTaken, isoDay, SLOT_MINUTES, slotsFor } from "@/lib/agenda";
 import { agendamentoService, chatService, prestadorService } from "@/lib/services";
 import { anos, capitalize, errorMessage, formatDateTime, formatTime, initialsOf, parseBackendDate, sameDay, servicoEDuracao, statusLabel, statusTone, temPropostaAberta, toBackendDateTime, tomDoAgendamento } from "@/lib/format";
-import type { AgendamentoResponseDto, AppointmentStatus, PrestadorResponseDto } from "@/lib/types";
+import type { AgendamentoResponseDto, AppointmentStatus, PrestadorResponseDto, PrestadorResumo } from "@/lib/types";
 
 const FIRST_HOUR = 7;
 const LAST_HOUR = 20;
@@ -598,7 +598,7 @@ function ProposeModal({
   const [time, setTime] = useState("");
   const [motivo, setMotivo] = useState(appointment.motivoProposta ?? "");
   // A semana e as datas bloqueadas só vêm no perfil individual do profissional.
-  const [agenda, setAgenda] = useState<PrestadorResponseDto>(appointment.prestador);
+  const [agenda, setAgenda] = useState<PrestadorResumo & Partial<PrestadorResponseDto>>(appointment.prestador);
   const [ocupados, setOcupados] = useState<{ dia: string; lista: string[] }>({ dia: "", lista: [] });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");

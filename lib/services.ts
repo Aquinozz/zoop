@@ -284,6 +284,8 @@ export const adminService = {
 export const notificacaoService = {
   listar: () => api.get<Notificacao[]>("/notificacoes").then((r) => r.data),
   naoLidas: () => api.get<{ total: number }>("/notificacoes/nao-lidas").then((r) => r.data.total),
+  /** Os dois selos do topo (notificações e mensagens) numa chamada só. */
+  contadores: () => api.get<{ notificacoes: number; mensagens: number }>("/notificacoes/contadores").then((r) => r.data),
   marcarLidas: () => api.post("/notificacoes/lidas").then((r) => r.data),
   /** Histórico completo, paginado. */
   todas: (page: number) => api.get<Pagina<Notificacao>>("/notificacoes/todas", { params: { page } }).then((r) => r.data),

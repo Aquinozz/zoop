@@ -33,7 +33,7 @@ import { Notificacoes } from "./notificacoes";
 import { PersonAvatar } from "./ui";
 import { dashboardPathFor, useAuth } from "@/lib/auth";
 import { formatPrestadorType, initialsOf } from "@/lib/format";
-import { authService, chatService } from "@/lib/services";
+import { authService, notificacaoService } from "@/lib/services";
 import type { TipoPrestador } from "@/lib/types";
 
 type Role = "tutor" | "professional" | "admin";
@@ -98,6 +98,7 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
   const [search, setSearch] = useState("");
   const [prestadorType, setPrestadorType] = useState<TipoPrestador | null>(null);
   const [naoLidas, setNaoLidas] = useState(0);
+  const [notificacoesNaoLidas, setNotificacoesNaoLidas] = useState(0);
   const [assinaturaEmDia, setAssinaturaEmDia] = useState(true);
   const expectedPath = painelDe[role];
   const allowed = !!user && dashboardPathFor(user.role) === expectedPath;
@@ -133,12 +134,17 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
   }, [bloqueado, pathname, router]);
 
   // Selo de mensagens não lidas: consulta leve a cada 30 s, ao trocar de página e quando o chat avisa que leu.
+  // Junto com o sino de notificações, numa chamada só (eram duas a cada 30 s por usuário logado).
   useEffect(() => {
-    if (!isHydrated || !isAuthenticated || !allowed || bloqueado || user?.role === "ROLE_ADMIN") return;
+    if (!isHydrated || !isAuthenticated || !allowed) return;
     let cancelado = false;
     const consultar = () => {
       if (document.hidden) return;
-      chatService.naoLidas().then((total) => { if (!cancelado) setNaoLidas(total); }).catch(() => undefined);
+      notificacaoService.contadores().then((total) => {
+        if (cancelado) return;
+        setNaoLidas(total.mensagens);
+        setNotificacoesNaoLidas(total.notificacoes);
+      }).catch(() => undefined);
     };
     consultar();
     const timer = window.setInterval(consultar, 30000);
@@ -148,7 +154,7 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
       window.clearInterval(timer);
       window.removeEventListener("zoop:chat-lido", consultar);
     };
-  }, [isHydrated, isAuthenticated, allowed, bloqueado, user?.role, pathname]);
+  }, [isHydrated, isAuthenticated, allowed, pathname]);
 
   function showNotice(message: string) {
     setNotice(message);
@@ -195,7 +201,7 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
             <AutocompleteInput value={search} onValueChange={setSearch} placeholder="O que você procura para o seu pet?" aria-label="Pesquisar na Zoop" />
           </form>
           <div className="zoop-app-account">
-            <Notificacoes />
+            <Notificacoes naoLidas={notificacoesNaoLidas} onLidas={() => setNotificacoesNaoLidas(0)} />
             <div className="zoop-account-menu-wrap">
               <button
                 className="zoop-account-copy"

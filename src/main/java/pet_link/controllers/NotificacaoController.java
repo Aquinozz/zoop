@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import pet_link.dtos.NotificacaoDTO;
 import pet_link.dtos.PaginaDTO;
+import pet_link.services.ChatService;
 import pet_link.services.NotificacaoService;
 
 import java.util.List;
@@ -28,6 +29,7 @@ import java.util.Map;
 public class NotificacaoController {
 
     private final NotificacaoService service;
+    private final ChatService chatService;
 
     @GetMapping
     @Operation(summary = "As 30 notificações mais recentes do usuário")
@@ -62,6 +64,14 @@ public class NotificacaoController {
     @Operation(summary = "Quantidade de notificações não lidas")
     public Map<String, Long> naoLidas(@AuthenticationPrincipal UserDetails principal) {
         return Map.of("total", service.naoLidas(principal.getUsername()));
+    }
+
+    /** Os dois selos do topo numa chamada só: é o que cada usuário logado consulta a cada 30 s. */
+    @GetMapping("/contadores")
+    @Operation(summary = "Notificações e mensagens não lidas")
+    public Map<String, Long> contadores(@AuthenticationPrincipal UserDetails principal) {
+        return Map.of("notificacoes", service.naoLidas(principal.getUsername()),
+                "mensagens", chatService.naoLidas(principal.getUsername()));
     }
 
     @PostMapping("/lidas")

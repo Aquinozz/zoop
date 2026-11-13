@@ -20,7 +20,7 @@ public class AppointmentResponseDTO {
     private Double longitudeAtendimento;
     private TutorResponseDTO tutor;
     private PetResponseDTO pet;
-    private PrestadorResponseDTO prestador;
+    private PrestadorResumoDTO prestador;
     private LocalDateTime dataHoraProposta;
     private String motivoProposta;
     private int duracaoMinutos;

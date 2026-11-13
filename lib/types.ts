@@ -108,6 +108,9 @@ export interface PrecoServico {
   porHora?: boolean;
 }
 
+/** O profissional dentro de um agendamento: só o que as listas mostram. O perfil inteiro vem de prestadorService.buscarPorId. */
+export type PrestadorResumo = Pick<PrestadorResponseDto, "id" | "nomePrestador" | "type" | "fotoUrl" | "email" | "telefone" | "bairro" | "cidade" | "latitude" | "longitude">;
+
 export interface PrestadorResponseDto {
   id: number;
   nomePrestador: string;
@@ -195,7 +198,7 @@ export interface AgendamentoResponseDto {
   longitudeAtendimento?: number | null;
   tutor: TutorResponseDto;
   pet: PetResponseDto;
-  prestador: PrestadorResponseDto;
+  prestador: PrestadorResumo;
   /** Novo horário sugerido pelo profissional, aguardando a resposta do tutor. */
   dataHoraProposta?: string | null;
   motivoProposta?: string | null;
