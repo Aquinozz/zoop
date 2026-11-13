@@ -7,6 +7,7 @@
 //   DURACAO=30           segundos em cada nível (padrão 30)
 //   P95_MS=500           falha se o p95 geral de algum nível passar disso (padrão 500)
 //   BASE_URL             padrão http://localhost:8080 (backend direto; pelo nginx, use .../api)
+//   VISITANTES=1         só as leituras públicas, sem login (pico de visitas, link compartilhado)
 //
 // Só roda contra localhost, a menos que CARGA_ALLOW_REMOTE=1: o site publicado usa o banco de produção.
 const BASE = (process.env.BASE_URL ?? "http://localhost:8080").replace(/\/$/, "");
@@ -49,6 +50,7 @@ const chamadas = [
   [10, "prof:agenda", () => "/appointment", profissional],
   [4, "prof:avaliacoes", () => "/reviews", profissional],
 ];
+if (process.env.VISITANTES === "1") chamadas.splice(0, chamadas.length, ...chamadas.filter(([, , , token]) => !token));
 const pesoTotal = chamadas.reduce((soma, [peso]) => soma + peso, 0);
 function sortear() {
   let sorteio = Math.random() * pesoTotal;
