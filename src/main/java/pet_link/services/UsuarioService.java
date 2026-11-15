@@ -18,6 +18,7 @@ import pet_link.models.PostModel;
 import pet_link.models.PrestadorModel;
 import pet_link.models.Users;
 import pet_link.repositories.ComentarioRepository;
+import pet_link.repositories.FavoritoRepository;
 import pet_link.repositories.NotificacaoRepository;
 import pet_link.repositories.PetRepository;
 import pet_link.repositories.PostRepository;
@@ -50,6 +51,7 @@ public class UsuarioService {
     private final SeguidorRepository seguidorRepository;
     private final NotificacaoRepository notificacaoRepository;
     private final PetRepository petRepository;
+    private final FavoritoRepository favoritoRepository;
 
     @Transactional
     public MeResponseDto uploadFoto(String email, MultipartFile file) {
@@ -75,7 +77,7 @@ public class UsuarioService {
     /**
      * Exclusão da conta pelo titular (LGPD). Anonimiza em vez de apagar a linha: agendamentos, avaliações e
      * conversas também são da outra parte e continuam no histórico dela, agora com "Conta excluída".
-     * Apaga fotos, publicações, comentários, seguidores e notificações; cancela os atendimentos por vir e a
+     * Apaga fotos, ficha dos pets, publicações, comentários, seguidores, favoritos e notificações; cancela os atendimentos por vir e a
      * mensalidade no Stripe. O login deixa de existir (e-mail e senha trocados), e o token atual para de valer.
      */
     // ponytail: mensagens de chat ficam com a outra parte, só o nome some; apagar o texto delas se um titular pedir.
@@ -108,10 +110,17 @@ public class UsuarioService {
         comentarioRepository.apagarDoAutor(usuario.getId());
         seguidorRepository.apagarDoUsuario(usuario.getId());
         notificacaoRepository.apagarTodas(usuario.getId());
+        favoritoRepository.apagarDoUsuario(usuario.getId());
 
+        // O nome do pet fica no histórico do profissional; a ficha (saúde e cuidados) sai.
         for (PetModel pet : petRepository.findByTutor_Id(usuario.getId())) {
             arquivoService.removerPorUrl(pet.getFotoUrl());
             pet.setFotoUrl(null);
+            pet.setPesoKg(null);
+            pet.setAlergias(null);
+            pet.setMedicacao(null);
+            pet.setCuidados(null);
+            pet.getVacinas().clear();
         }
 
         if (prestador != null) {

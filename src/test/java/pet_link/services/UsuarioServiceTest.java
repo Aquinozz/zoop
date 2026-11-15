@@ -14,8 +14,10 @@ import pet_link.models.PetModel;
 import pet_link.models.PostModel;
 import pet_link.models.PrestadorModel;
 import pet_link.models.RolesEntity;
+import pet_link.models.VacinaPet;
 import pet_link.models.Users;
 import pet_link.repositories.ComentarioRepository;
+import pet_link.repositories.FavoritoRepository;
 import pet_link.repositories.NotificacaoRepository;
 import pet_link.repositories.PetRepository;
 import pet_link.repositories.PostRepository;
@@ -59,6 +61,8 @@ class UsuarioServiceTest {
     private NotificacaoRepository notificacaoRepository;
     @Mock
     private PetRepository petRepository;
+    @Mock
+    private FavoritoRepository favoritoRepository;
 
     @InjectMocks
     private UsuarioService service;
@@ -81,6 +85,10 @@ class UsuarioServiceTest {
         when(postRepository.findByAutor_Id(7L)).thenReturn(List.of(post));
         PetModel pet = new PetModel();
         pet.setFotoUrl("/uploads/pets/rex.jpg");
+        pet.setAlergias("Frango");
+        pet.setCuidados("Tem medo do secador");
+        pet.setPesoKg(12.0);
+        pet.getVacinas().add(new VacinaPet());
         when(petRepository.findByTutor_Id(7L)).thenReturn(List.of(pet));
 
         service.excluirConta("bianca@email.com", "123456");
@@ -97,6 +105,10 @@ class UsuarioServiceTest {
         assertThat(post.getTexto()).isEmpty();
         assertThat(post.getFotos()).isEmpty();
         assertThat(pet.getFotoUrl()).isNull();
+        assertThat(pet.getAlergias()).isNull();
+        assertThat(pet.getCuidados()).isNull();
+        assertThat(pet.getPesoKg()).isNull();
+        assertThat(pet.getVacinas()).isEmpty();
         verify(arquivoService).removerPorUrl("/uploads/comunidade/p1.jpg");
         verify(arquivoService).removerPorUrl("/uploads/pets/rex.jpg");
         verify(arquivoService).removerPorUrl("/uploads/usuarios/u7.jpg");
@@ -104,6 +116,7 @@ class UsuarioServiceTest {
         verify(comentarioRepository).apagarDoAutor(7L);
         verify(seguidorRepository).apagarDoUsuario(7L);
         verify(notificacaoRepository).apagarTodas(7L);
+        verify(favoritoRepository).apagarDoUsuario(7L);
         verify(stripe, never()).cancelarAssinatura(anyString());
     }
 
