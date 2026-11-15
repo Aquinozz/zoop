@@ -3,27 +3,41 @@ package pet_link.models;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import pet_link.enums.ConversaTipo;
 
 import java.time.LocalDateTime;
 
-/** Conversa entre um tutor e um profissional; existe no máximo uma por par. */
+/** Conversa direta entre duas pessoas ou grupo; quem participa está em chat_membros. */
 @Getter
 @Setter
 @Entity
-@Table(name = "chat_conversas", uniqueConstraints = @UniqueConstraint(columnNames = {"tutor_id", "prestador_id"}))
+@Table(name = "chat_conversas")
 public class ConversaModel {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne
-    @JoinColumn(name = "tutor_id", nullable = false)
-    private Users tutor;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private ConversaTipo tipo;
 
-    @ManyToOne
-    @JoinColumn(name = "prestador_id", nullable = false)
-    private Users prestador;
+    /** "menorId-maiorId" nas diretas, para existir uma só por par; nula nos grupos. */
+    @Column(unique = true, length = 60)
+    private String chave;
+
+    /** Nome, descrição e foto só existem nos grupos. */
+    @Column(length = 80)
+    private String nome;
+
+    @Column(length = 500)
+    private String descricao;
+
+    private String fotoUrl;
+
+    /** Grupo público aparece na busca e qualquer membro do Zoop entra; o privado só recebe quem um administrador adiciona. */
+    @Column(nullable = false)
+    private boolean publico;
 
     @Column(nullable = false)
     private LocalDateTime criadaEm;
@@ -36,15 +50,12 @@ public class ConversaModel {
     @Column(length = 120)
     private String previa;
 
-    /** Até quando cada lado leu; mensagens do outro depois disso contam como não lidas. */
-    @Column(nullable = false)
-    private LocalDateTime tutorLeuEm;
-
-    @Column(nullable = false)
-    private LocalDateTime prestadorLeuEm;
-
     /** Quem bloqueou a conversa; enquanto houver alguém aqui, ninguém envia mensagens e só essa pessoa desbloqueia. */
     @ManyToOne
     @JoinColumn(name = "bloqueada_por_id")
     private Users bloqueadaPor;
+
+    public boolean isGrupo() {
+        return tipo == ConversaTipo.GRUPO;
+    }
 }

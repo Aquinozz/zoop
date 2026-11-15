@@ -2,11 +2,12 @@
 
 import { Fragment, Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { Ban, ChevronLeft, Flag, ImagePlus, MessageCircle, Send, X } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Ban, ChevronLeft, Flag, ImagePlus, MessageCircle, Plus, Send, Users, X } from "lucide-react";
 
 import { useZoopNotice } from "@/components/zoop/app-shell";
 import { DenunciaModal, FotoPrivada, papelDe, perfilHref } from "@/components/zoop/comunidade";
+import { GrupoAvatar, GrupoDetalhes, GrupoForm } from "@/components/zoop/grupos";
 import { EmptyState, ErrorState, LoadingState, PageIntro, PersonAvatar } from "@/components/zoop/ui";
 import { useAuth } from "@/lib/auth";
 import { reduzirImagem } from "@/lib/imagem";
@@ -25,7 +26,18 @@ function juntar(atuais: ChatMensagem[] | null, novas: ChatMensagem[]) {
   return [...(atuais ?? []), ...novas.filter((mensagem) => !ids.has(mensagem.id))];
 }
 
+function nomeDe(conversa: ChatConversa) {
+  return conversa.grupo?.nome ?? conversa.com?.nome ?? "Conversa";
+}
+
+function AvatarDa({ conversa }: { conversa: ChatConversa }) {
+  if (conversa.grupo) return <GrupoAvatar grupo={conversa.grupo} />;
+  const com = conversa.com!;
+  return <PersonAvatar initials={initialsOf(com.nome)} name={com.nome} tone={com.tipo ? "teal" : "rose"} size="sm" photoUrl={com.fotoUrl} />;
+}
+
 function Conversa({ conversa, onAtividade }: { conversa: ChatConversa; onAtividade: () => void }) {
+  const router = useRouter();
   const notice = useZoopNotice();
   const [mensagens, setMensagens] = useState<ChatMensagem[] | null>(null);
   const [erro, setErro] = useState(false);
@@ -33,6 +45,7 @@ function Conversa({ conversa, onAtividade }: { conversa: ChatConversa; onAtivida
   const [foto, setFoto] = useState<File | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [denunciando, setDenunciando] = useState(false);
+  const [detalhes, setDetalhes] = useState(false);
   const ultimoId = useRef<number | undefined>(undefined);
   const lista = useRef<HTMLDivElement>(null);
 
@@ -106,20 +119,36 @@ function Conversa({ conversa, onAtividade }: { conversa: ChatConversa; onAtivida
   }
 
   return (
-    <section className="zoop-panel zoop-chat__conversa" aria-label={`Conversa com ${conversa.com.nome}`}>
+    <section className="zoop-panel zoop-chat__conversa" aria-label={conversa.grupo ? `Grupo ${conversa.grupo.nome}` : `Conversa com ${nomeDe(conversa)}`}>
       <header>
         <Link className="zoop-chat__voltar" href="/mensagens" aria-label="Voltar para as conversas"><ChevronLeft /></Link>
-        <PersonAvatar initials={initialsOf(conversa.com.nome)} name={conversa.com.nome} tone={conversa.com.tipo ? "teal" : "rose"} size="sm" photoUrl={conversa.com.fotoUrl} />
-        <span>
-          <Link href={perfilHref(conversa.com)}><strong>{conversa.com.nome}</strong></Link>
-          <small>{papelDe(conversa.com)}</small>
-        </span>
-        {(!conversa.bloqueada || conversa.bloqueadaPorMim) && (
+        <AvatarDa conversa={conversa} />
+        {conversa.grupo ? (
+          <span>
+            <button className="zoop-chat__titulo" type="button" onClick={() => setDetalhes(true)}><strong>{conversa.grupo.nome}</strong></button>
+            <small>{conversa.grupo.membros} {conversa.grupo.membros === 1 ? "membro" : "membros"} · {conversa.grupo.publico ? "público" : "privado"}</small>
+          </span>
+        ) : (
+          <span>
+            <Link href={perfilHref(conversa.com!)}><strong>{conversa.com!.nome}</strong></Link>
+            <small>{papelDe(conversa.com!)}</small>
+          </span>
+        )}
+        {conversa.grupo && <button className="zoop-text-button zoop-chat__bloquear" type="button" onClick={() => setDetalhes(true)}><Users /> Membros</button>}
+        {!conversa.grupo && (!conversa.bloqueada || conversa.bloqueadaPorMim) && (
           <button className="zoop-text-button zoop-chat__bloquear" type="button" onClick={alternarBloqueio}><Ban /> {conversa.bloqueada ? "Desbloquear" : "Bloquear"}</button>
         )}
         <button className="zoop-text-button zoop-chat__bloquear" type="button" onClick={() => setDenunciando(true)}><Flag /> Denunciar</button>
       </header>
       {denunciando && <DenunciaModal alvo={{ conversaId: conversa.id }} onClose={() => setDenunciando(false)} />}
+      {detalhes && (
+        <GrupoDetalhes
+          conversa={conversa}
+          onClose={() => setDetalhes(false)}
+          onMudou={onAtividade}
+          onSaiu={() => { setDetalhes(false); onAtividade(); router.push("/mensagens"); }}
+        />
+      )}
 
       <div className="zoop-chat__mensagens" ref={lista} role="log" aria-live="polite">
         {mensagens === null ? (
@@ -133,7 +162,8 @@ function Conversa({ conversa, onAtividade }: { conversa: ChatConversa; onAtivida
             <Fragment key={mensagem.id}>
               {novoDia && <p className="zoop-chat__dia">{sameDay(quando, new Date()) ? "Hoje" : formatShortDate(mensagem.criadaEm)}</p>}
               <div className={`zoop-chat__msg ${mensagem.minha ? "is-minha" : ""}`}>
-                {mensagem.foto && <FotoPrivada arquivo={mensagem.foto} alt={`Foto enviada por ${mensagem.minha ? "você" : conversa.com.nome}`} carregar={chatService.midia} />}
+                {conversa.grupo && !mensagem.minha && <Link className="zoop-chat__autor" href={perfilHref(mensagem.autor)}>{mensagem.autor.nome}</Link>}
+                {mensagem.foto && <FotoPrivada arquivo={mensagem.foto} alt={`Foto enviada por ${mensagem.minha ? "você" : mensagem.autor.nome}`} carregar={chatService.midia} />}
                 {mensagem.texto && <p>{mensagem.texto}</p>}
                 <small>{formatTime(mensagem.criadaEm)}</small>
               </div>
@@ -144,7 +174,7 @@ function Conversa({ conversa, onAtividade }: { conversa: ChatConversa; onAtivida
 
       {conversa.bloqueada ? (
         <p className="zoop-chat__bloqueada" role="status">
-          {conversa.bloqueadaPorMim ? "Você bloqueou esta conversa. Ninguém envia mensagens até você desbloquear." : "Esta conversa foi bloqueada e não aceita novas mensagens."}
+          {conversa.bloqueadaPorMim ? "Você bloqueou esta conversa. Ninguém envia mensagens até você desbloquear." : conversa.grupo ? "Este grupo foi bloqueado pela moderação e não aceita novas mensagens." : "Esta conversa foi bloqueada e não aceita novas mensagens."}
         </p>
       ) : (
       <form onSubmit={enviar}>
@@ -185,6 +215,8 @@ function Conversa({ conversa, onAtividade }: { conversa: ChatConversa; onAtivida
 
 function Mensagens() {
   const { user } = useAuth();
+  const router = useRouter();
+  const [criando, setCriando] = useState(false);
   const ativaId = Number(useSearchParams().get("c")) || null;
   const [conversas, setConversas] = useState<ChatConversa[] | null>(null);
   const [erro, setErro] = useState(false);
@@ -211,14 +243,24 @@ function Mensagens() {
 
   return (
     <div className="zoop-page zoop-stagger">
-      <PageIntro title="Mensagens" description={isTutor ? "Converse com os profissionais para tirar dúvidas e combinar o atendimento." : "Responda às dúvidas dos tutores e combine os detalhes do atendimento."} />
+      <PageIntro
+        title="Mensagens"
+        description={isTutor ? "Converse com profissionais, outros tutores e grupos da comunidade." : "Responda aos tutores, converse com outros profissionais e participe de grupos."}
+        action={
+          <div className="zoop-perfil__acoes">
+            <Link className="zoop-secondary-button" href="/comunidade/grupos"><Users /> Encontrar grupos</Link>
+            <button className="zoop-primary-button" type="button" onClick={() => setCriando(true)}><Plus /> Novo grupo</button>
+          </div>
+        }
+      />
+      {criando && <GrupoForm onClose={() => setCriando(false)} onSalvo={(nova) => { setCriando(false); setVersao((atual) => atual + 1); router.push(`/mensagens?c=${nova.id}`); }} />}
 
       {conversas === null ? (
         erro ? <ErrorState message="Não foi possível carregar suas conversas." onRetry={() => setVersao((atual) => atual + 1)} /> : <LoadingState label="Carregando conversas..." />
       ) : conversas.length === 0 ? (
         <EmptyState
           title="Nenhuma conversa ainda"
-          description={isTutor ? "Abra o perfil de um profissional e clique em \"Enviar mensagem\"." : "Quando um tutor escrever para você, a conversa aparece aqui."}
+          description={isTutor ? "Abra o perfil de um profissional ou de alguém da comunidade e clique em \"Enviar mensagem\", ou entre num grupo." : "Quando alguém escrever para você, a conversa aparece aqui. Você também pode entrar num grupo."}
           icon={<MessageCircle />}
           action={isTutor ? <Link className="zoop-primary-button" href="/servicos">Encontrar profissionais</Link> : undefined}
         />
@@ -227,10 +269,10 @@ function Mensagens() {
           <nav className="zoop-panel zoop-chat__lista" aria-label="Conversas">
             {conversas.map((conversa) => (
               <Link className={conversa.id === ativaId ? "is-active" : ""} href={`/mensagens?c=${conversa.id}`} key={conversa.id}>
-                <PersonAvatar initials={initialsOf(conversa.com.nome)} name={conversa.com.nome} tone={conversa.com.tipo ? "teal" : "rose"} size="sm" photoUrl={conversa.com.fotoUrl} />
+                <AvatarDa conversa={conversa} />
                 <span>
-                  <strong>{conversa.com.nome}</strong>
-                  <small>{conversa.previa || "Conversa iniciada"}</small>
+                  <strong>{nomeDe(conversa)}</strong>
+                  <small>{conversa.previa || (conversa.grupo ? "Grupo criado" : "Conversa iniciada")}</small>
                 </span>
                 {conversa.naoLidas > 0 && conversa.id !== ativaId && <b className="zoop-nav-badge" aria-label={`${conversa.naoLidas} não lidas`}>{conversa.naoLidas}</b>}
               </Link>

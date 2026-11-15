@@ -269,7 +269,7 @@ export default function ProfessionalAgenda() {
 
   async function conversarCom(tutorId: number) {
     try {
-      const conversa = await chatService.iniciarComTutor(tutorId);
+      const conversa = await chatService.iniciar(tutorId);
       router.push(`/mensagens?c=${conversa.id}`);
     } catch (err) {
       notice(errorMessage(err, "Não foi possível abrir a conversa."));

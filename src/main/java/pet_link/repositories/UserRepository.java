@@ -43,4 +43,14 @@ public interface UserRepository extends JpaRepository<Users, Long> {
     /** Conta que ainda pode usar o site: existe com esse e-mail e não foi desativada nem excluída. */
     @Query("select count(u) > 0 from Users u where u.email = :email and (u.ativo is null or u.ativo = true)")
     boolean contaAtivaPorEmail(@Param("email") String email);
+
+    /** Membros ativos da comunidade pelo nome (de tutor ou do perfil profissional), sem a equipe do Zoop. */
+    @Query("""
+            select u from Users u left join u.prestador p
+            where (u.ativo is null or u.ativo = true)
+              and (lower(u.nome) like lower(concat('%', :termo, '%')) or lower(p.nome) like lower(concat('%', :termo, '%')))
+              and not exists (select r from u.roles r where r.nome = 'ROLE_ADMIN')
+            order by u.nome
+            """)
+    List<Users> buscarMembros(@Param("termo") String termo, Pageable pageable);
 }

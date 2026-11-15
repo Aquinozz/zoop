@@ -7,15 +7,18 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import pet_link.dtos.ChatDTO;
 import pet_link.dtos.ComunidadeDTO;
+import pet_link.enums.ConversaTipo;
 import pet_link.exceptions.BadRequestException;
 import pet_link.exceptions.ForbiddenException;
 import pet_link.exceptions.ResourceNotFoundException;
 import pet_link.models.ArquivoModel;
 import pet_link.models.ConversaModel;
+import pet_link.models.MembroModel;
 import pet_link.models.MensagemModel;
 import pet_link.models.Users;
 import pet_link.repositories.AppointmentRepository;
 import pet_link.repositories.ConversaRepository;
+import pet_link.repositories.MembroRepository;
 import pet_link.repositories.MensagemRepository;
 import pet_link.repositories.UserRepository;
 import pet_link.utils.ImagemUpload;
@@ -40,66 +43,80 @@ public class ChatService {
     private static final Pattern ARQUIVO = Pattern.compile("[0-9a-f-]{36}\\.(jpg|png|webp)");
 
     private final ConversaRepository conversaRepository;
+    private final MembroRepository membroRepository;
     private final MensagemRepository mensagemRepository;
     private final UserRepository userRepository;
     private final ArquivoService arquivoService;
     private final AppointmentRepository appointmentRepository;
 
-
     @Transactional(readOnly = true)
     public List<ChatDTO.Conversa> conversas(String email) {
         Users eu = usuario(email);
+        List<MembroModel> minhas = membroRepository.findDoUsuario(eu.getId());
+        List<Long> ids = minhas.stream().map(membro -> membro.getConversa().getId()).toList();
+        if (ids.isEmpty()) return List.of();
+
         Map<Long, Long> naoLidas = naoLidasPorConversa(eu);
-        return conversaRepository.findDoUsuario(eu.getId()).stream()
-                .map(conversa -> paraDTO(conversa, eu, naoLidas.getOrDefault(conversa.getId(), 0L)))
+        // Três consultas para a lista inteira: a outra pessoa das diretas e o tamanho dos grupos.
+        List<Long> diretas = minhas.stream().map(MembroModel::getConversa).filter(conversa -> !conversa.isGrupo()).map(ConversaModel::getId).toList();
+        Map<Long, Users> outros = new HashMap<>();
+        if (!diretas.isEmpty()) {
+            membroRepository.findByConversa_IdInAndUsuario_IdNot(diretas, eu.getId())
+                    .forEach(membro -> outros.put(membro.getConversa().getId(), membro.getUsuario()));
+        }
+        List<Long> grupos = minhas.stream().map(MembroModel::getConversa).filter(ConversaModel::isGrupo).map(ConversaModel::getId).toList();
+        Map<Long, Long> tamanhos = new HashMap<>();
+        if (!grupos.isEmpty()) membroRepository.contarPorConversa(grupos).forEach(linha -> tamanhos.put((Long) linha[0], (Long) linha[1]));
+
+        return minhas.stream()
+                .map(membro -> paraDTO(membro, outros.get(membro.getConversa().getId()), tamanhos.getOrDefault(membro.getConversa().getId(), 0L),
+                        naoLidas.getOrDefault(membro.getConversa().getId(), 0L)))
                 .toList();
     }
 
     /**
-     * O tutor abre conversa com qualquer profissional disponível; o profissional, só com tutores que têm
-     * agendamento com ele. Abrir de novo devolve a conversa que já existe.
+     * Abre (ou reabre) a conversa direta com outra pessoa. Tutores escrevem para profissionais que estão
+     * atendendo; profissionais escrevem para tutores só se eles têm agendamento com eles; entre tutores e
+     * entre profissionais, a conversa é livre. Quem não quer receber mensagens de alguém bloqueia a conversa.
      */
     @Transactional
-    public ChatDTO.Conversa iniciar(String email, Long prestadorId, Long tutorId) {
+    public ChatDTO.Conversa iniciar(String email, Long usuarioId) {
         Users eu = usuario(email);
-        Users tutor, prestador;
-        if (eu.getPrestador() != null) {
-            if (tutorId == null) throw new BadRequestException("Informe o tutor da conversa.");
-            if (!appointmentRepository.existsByTutor_IdAndPrestador_Id(tutorId, eu.getId())) {
+        if (usuarioId == null) throw new BadRequestException("Informe com quem é a conversa.");
+        if (usuarioId.equals(eu.getId())) throw new BadRequestException("Você não pode abrir uma conversa com você mesmo.");
+        Users outro = userRepository.findById(usuarioId)
+                .filter(user -> user.isEnabled() && !ehAdmin(user))
+                .orElseThrow(() -> new ResourceNotFoundException("Pessoa não encontrada."));
+        String chave = Math.min(eu.getId(), outro.getId()) + "-" + Math.max(eu.getId(), outro.getId());
+
+        ConversaModel conversa = conversaRepository.findByChave(chave).orElse(null);
+        if (conversa == null) {
+            if (eu.getPrestador() != null && outro.getPrestador() == null
+                    && !appointmentRepository.existsByTutor_IdAndPrestador_Id(outro.getId(), eu.getId())) {
                 throw new ForbiddenException("Você só pode iniciar conversa com tutores que têm agendamento com você.");
             }
-            tutor = userRepository.findById(tutorId).orElseThrow(() -> new ResourceNotFoundException("Tutor não encontrado."));
-            prestador = eu;
-        } else {
-            if (prestadorId == null) throw new BadRequestException("Informe o profissional da conversa.");
-            tutor = eu;
-            prestador = userRepository.findById(prestadorId)
-                    .filter(user -> user.getPrestador() != null)
-                    .orElseThrow(() -> new ResourceNotFoundException("Profissional não encontrado."));
-            if (!prestador.getPrestador().recebeAtendimentos()) {
+            if (eu.getPrestador() == null && outro.getPrestador() != null && !outro.getPrestador().recebeAtendimentos()) {
                 throw new BadRequestException("Este profissional não está recebendo mensagens no momento.");
             }
-        }
-
-        ConversaModel conversa = conversaRepository.findByTutor_IdAndPrestador_Id(tutor.getId(), prestador.getId()).orElseGet(() -> {
             LocalDateTime agora = LocalDateTime.now();
-            ConversaModel nova = new ConversaModel();
-            nova.setTutor(tutor);
-            nova.setPrestador(prestador);
-            nova.setCriadaEm(agora);
-            nova.setAtualizadaEm(agora);
-            nova.setTutorLeuEm(agora);
-            nova.setPrestadorLeuEm(agora);
-            return conversaRepository.save(nova);
-        });
-        return paraDTO(conversa, eu, 0);
+            conversa = new ConversaModel();
+            conversa.setTipo(ConversaTipo.DIRETA);
+            conversa.setChave(chave);
+            conversa.setCriadaEm(agora);
+            conversa.setAtualizadaEm(agora);
+            conversa = conversaRepository.save(conversa);
+            adicionarMembro(conversa, eu, false);
+            adicionarMembro(conversa, outro, false);
+        }
+        return dto(conversa, eu);
     }
 
-    /** Bloqueia a conversa para os dois lados, ou desbloqueia (só quem bloqueou). */
+    /** Bloqueia a conversa direta para os dois lados, ou desbloqueia (só quem bloqueou). */
     @Transactional
     public ChatDTO.Conversa definirBloqueio(String email, Long conversaId, boolean bloquear) {
         Users eu = usuario(email);
-        ConversaModel conversa = conversaDe(conversaId, eu);
+        ConversaModel conversa = membroDe(conversaId, eu).getConversa();
+        if (conversa.isGrupo()) throw new BadRequestException("Para não receber mensagens de um grupo, saia dele.");
         if (bloquear) {
             if (conversa.getBloqueadaPor() == null) conversa.setBloqueadaPor(eu);
         } else if (conversa.getBloqueadaPor() != null) {
@@ -108,7 +125,7 @@ public class ChatService {
             }
             conversa.setBloqueadaPor(null);
         }
-        return paraDTO(conversa, eu, 0);
+        return dto(conversa, eu);
     }
 
     /**
@@ -117,18 +134,19 @@ public class ChatService {
     @Transactional
     public List<ChatDTO.Mensagem> mensagens(String email, Long conversaId, Long depoisDe) {
         Users eu = usuario(email);
-        ConversaModel conversa = conversaDe(conversaId, eu);
+        MembroModel membro = membroDe(conversaId, eu);
         List<MensagemModel> lista = depoisDe != null
                 ? mensagemRepository.findByConversa_IdAndIdGreaterThanOrderByIdAsc(conversaId, depoisDe)
                 : mensagemRepository.findTop100ByConversa_IdOrderByIdDesc(conversaId).reversed();
-        marcarLida(conversa, eu);
+        membro.setLeuEm(LocalDateTime.now());
         return lista.stream().map(mensagem -> paraDTO(mensagem, eu)).toList();
     }
 
     @Transactional
     public ChatDTO.Mensagem enviar(String email, Long conversaId, String texto, MultipartFile foto) {
         Users eu = usuario(email);
-        ConversaModel conversa = conversaDe(conversaId, eu);
+        MembroModel membro = membroDe(conversaId, eu);
+        ConversaModel conversa = membro.getConversa();
         if (conversa.getBloqueadaPor() != null) throw new ForbiddenException("Esta conversa está bloqueada e não aceita novas mensagens.");
         String limpo = texto == null ? "" : texto.trim();
         boolean temFoto = foto != null && !foto.isEmpty();
@@ -146,9 +164,11 @@ public class ChatService {
             mensagem.setFoto(nome);
         }
 
+        String previa = limpo.isEmpty() ? "Foto" : limpo.substring(0, Math.min(limpo.length(), MAX_PREVIA));
+        if (conversa.isGrupo()) previa = (eu.getPrestador() != null ? eu.getPrestador().getNome() : eu.getNome()) + ": " + previa;
         conversa.setAtualizadaEm(mensagem.getCriadaEm());
-        conversa.setPrevia(limpo.isEmpty() ? "Foto" : limpo.substring(0, Math.min(limpo.length(), MAX_PREVIA)));
-        marcarLida(conversa, eu);
+        conversa.setPrevia(previa.substring(0, Math.min(previa.length(), MAX_PREVIA)));
+        membro.setLeuEm(mensagem.getCriadaEm());
         return paraDTO(mensagemRepository.save(mensagem), eu);
     }
 
@@ -158,29 +178,47 @@ public class ChatService {
     }
 
     /** A foto só sai para quem participa da conversa em que ela foi enviada. */
-    @Transactional
+    @Transactional(readOnly = true)
     public ArquivoModel midia(String email, String arquivo) {
         if (!ARQUIVO.matcher(arquivo).matches()) throw new ResourceNotFoundException("Arquivo não encontrado.");
         MensagemModel mensagem = mensagemRepository.findByFoto(arquivo).orElseThrow(() -> new ResourceNotFoundException("Arquivo não encontrado."));
-        conversaDe(mensagem.getConversa().getId(), usuario(email));
+        membroDe(mensagem.getConversa().getId(), usuario(email));
         return arquivoService.ler(PASTA + "/" + arquivo).orElseThrow(() -> new ResourceNotFoundException("Arquivo não encontrado."));
     }
 
-    private Users usuario(String email) {
+    /** A conversa vista por um membro, buscando o que a lista monta em lote. */
+    ChatDTO.Conversa dto(ConversaModel conversa, Users eu) {
+        MembroModel membro = membroDe(conversa.getId(), eu);
+        Users outro = conversa.isGrupo() ? null : membroRepository.findByConversa_IdInAndUsuario_IdNot(List.of(conversa.getId()), eu.getId())
+                .stream().findFirst().map(MembroModel::getUsuario).orElse(null);
+        long membros = conversa.isGrupo() ? membroRepository.countByConversa_Id(conversa.getId()) : 2;
+        return paraDTO(membro, outro, membros, naoLidasPorConversa(eu).getOrDefault(conversa.getId(), 0L));
+    }
+
+    /** Participação do usuário; 404 se a conversa não existe, 403 se ele não está nela. */
+    MembroModel membroDe(Long conversaId, Users eu) {
+        if (!conversaRepository.existsById(conversaId)) throw new ResourceNotFoundException("Conversa não encontrada.");
+        return membroRepository.findByConversa_IdAndUsuario_Id(conversaId, eu.getId())
+                .orElseThrow(() -> new ForbiddenException("Você não participa desta conversa."));
+    }
+
+    MembroModel adicionarMembro(ConversaModel conversa, Users usuario, boolean admin) {
+        LocalDateTime agora = LocalDateTime.now();
+        MembroModel membro = new MembroModel();
+        membro.setConversa(conversa);
+        membro.setUsuario(usuario);
+        membro.setAdmin(admin);
+        membro.setLeuEm(agora);
+        membro.setEntrouEm(agora);
+        return membroRepository.save(membro);
+    }
+
+    Users usuario(String email) {
         return userRepository.findByEmail(email).orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado."));
     }
 
-    private ConversaModel conversaDe(Long id, Users eu) {
-        ConversaModel conversa = conversaRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Conversa não encontrada."));
-        if (!conversa.getTutor().getId().equals(eu.getId()) && !conversa.getPrestador().getId().equals(eu.getId())) {
-            throw new ForbiddenException("Você não participa desta conversa.");
-        }
-        return conversa;
-    }
-
-    private static void marcarLida(ConversaModel conversa, Users eu) {
-        if (conversa.getTutor().getId().equals(eu.getId())) conversa.setTutorLeuEm(LocalDateTime.now());
-        else conversa.setPrestadorLeuEm(LocalDateTime.now());
+    static boolean ehAdmin(Users user) {
+        return user.getRoles().stream().anyMatch(role -> "ROLE_ADMIN".equals(role.getNome()));
     }
 
     private Map<Long, Long> naoLidasPorConversa(Users eu) {
@@ -189,15 +227,19 @@ public class ChatService {
         return porConversa;
     }
 
-    private ChatDTO.Conversa paraDTO(ConversaModel conversa, Users eu, long naoLidas) {
-        Users outro = conversa.getTutor().getId().equals(eu.getId()) ? conversa.getPrestador() : conversa.getTutor();
+    private ChatDTO.Conversa paraDTO(MembroModel eu, Users outro, long membros, long naoLidas) {
+        ConversaModel conversa = eu.getConversa();
         Users bloqueou = conversa.getBloqueadaPor();
-        return new ChatDTO.Conversa(conversa.getId(), ComunidadeDTO.Autor.de(outro), conversa.getPrevia(), conversa.getAtualizadaEm(), naoLidas,
-                bloqueou != null, bloqueou != null && bloqueou.getId().equals(eu.getId()));
+        ChatDTO.Grupo grupo = conversa.isGrupo()
+                ? new ChatDTO.Grupo(conversa.getNome(), conversa.getDescricao(), conversa.getFotoUrl(), conversa.isPublico(), membros, eu.isAdmin())
+                : null;
+        return new ChatDTO.Conversa(conversa.getId(), conversa.getTipo(), outro != null ? ComunidadeDTO.Autor.de(outro) : null, grupo,
+                conversa.getPrevia(), conversa.getAtualizadaEm(), naoLidas,
+                bloqueou != null, bloqueou != null && bloqueou.getId().equals(eu.getUsuario().getId()));
     }
 
     private ChatDTO.Mensagem paraDTO(MensagemModel mensagem, Users eu) {
         return new ChatDTO.Mensagem(mensagem.getId(), mensagem.getTexto(), mensagem.getFoto(), mensagem.getCriadaEm(),
-                mensagem.getAutor().getId().equals(eu.getId()));
+                mensagem.getAutor().getId().equals(eu.getId()), ComunidadeDTO.Autor.de(mensagem.getAutor()));
     }
 }

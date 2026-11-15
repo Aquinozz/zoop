@@ -51,6 +51,9 @@ class AssinaturaControllerTest {
     private ChatService chatService;
 
     @MockBean
+    private pet_link.services.GrupoService grupoService;
+
+    @MockBean
     private PrestadorRepository prestadorRepository;
 
     private HttpHeaders auth(String email, String... roles) {

@@ -63,6 +63,8 @@ class UsuarioServiceTest {
     private PetRepository petRepository;
     @Mock
     private FavoritoRepository favoritoRepository;
+    @Mock
+    private GrupoService grupoService;
 
     @InjectMocks
     private UsuarioService service;
@@ -117,6 +119,7 @@ class UsuarioServiceTest {
         verify(seguidorRepository).apagarDoUsuario(7L);
         verify(notificacaoRepository).apagarTodas(7L);
         verify(favoritoRepository).apagarDoUsuario(7L);
+        verify(grupoService).sairDeTodos(tutor);
         verify(stripe, never()).cancelarAssinatura(anyString());
     }
 

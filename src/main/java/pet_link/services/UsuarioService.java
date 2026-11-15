@@ -52,6 +52,7 @@ public class UsuarioService {
     private final NotificacaoRepository notificacaoRepository;
     private final PetRepository petRepository;
     private final FavoritoRepository favoritoRepository;
+    private final GrupoService grupoService;
 
     @Transactional
     public MeResponseDto uploadFoto(String email, MultipartFile file) {
@@ -77,7 +78,7 @@ public class UsuarioService {
     /**
      * Exclusão da conta pelo titular (LGPD). Anonimiza em vez de apagar a linha: agendamentos, avaliações e
      * conversas também são da outra parte e continuam no histórico dela, agora com "Conta excluída".
-     * Apaga fotos, ficha dos pets, publicações, comentários, seguidores, favoritos e notificações; cancela os atendimentos por vir e a
+     * Apaga fotos, ficha dos pets, publicações, comentários, seguidores, favoritos e notificações, e sai dos grupos; cancela os atendimentos por vir e a
      * mensalidade no Stripe. O login deixa de existir (e-mail e senha trocados), e o token atual para de valer.
      */
     // ponytail: mensagens de chat ficam com a outra parte, só o nome some; apagar o texto delas se um titular pedir.
@@ -111,6 +112,7 @@ public class UsuarioService {
         seguidorRepository.apagarDoUsuario(usuario.getId());
         notificacaoRepository.apagarTodas(usuario.getId());
         favoritoRepository.apagarDoUsuario(usuario.getId());
+        grupoService.sairDeTodos(usuario);
 
         // O nome do pet fica no histórico do profissional; a ficha (saúde e cuidados) sai.
         for (PetModel pet : petRepository.findByTutor_Id(usuario.getId())) {

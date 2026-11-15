@@ -368,14 +368,42 @@ export interface MensagemDenunciada {
 
 export interface ChatConversa {
   id: number;
-  /** A outra pessoa da conversa. */
-  com: ComunidadeAutor;
+  tipo: "DIRETA" | "GRUPO";
+  /** A outra pessoa da conversa direta; nulo nos grupos. */
+  com?: ComunidadeAutor | null;
+  /** Dados do grupo; nulo nas conversas diretas. */
+  grupo?: ChatGrupo | null;
   previa?: string | null;
   atualizadaEm: string;
   naoLidas: number;
   /** Bloqueada: ninguém envia mensagens. Só quem bloqueou (`bloqueadaPorMim`) desbloqueia. */
   bloqueada: boolean;
   bloqueadaPorMim: boolean;
+}
+
+export interface ChatGrupo {
+  nome: string;
+  descricao?: string | null;
+  fotoUrl?: string | null;
+  /** Público aparece na busca e qualquer pessoa entra; privado só com um administrador adicionando. */
+  publico: boolean;
+  membros: number;
+  souAdmin: boolean;
+}
+
+export interface ChatGrupoResumo {
+  id: number;
+  nome: string;
+  descricao?: string | null;
+  fotoUrl?: string | null;
+  membros: number;
+  souMembro: boolean;
+}
+
+export interface ChatMembro {
+  usuario: ComunidadeAutor;
+  admin: boolean;
+  eu: boolean;
 }
 
 export interface ChatMensagem {
@@ -385,6 +413,7 @@ export interface ChatMensagem {
   foto?: string | null;
   criadaEm: string;
   minha: boolean;
+  autor: ComunidadeAutor;
 }
 
 export interface AdminResumo {

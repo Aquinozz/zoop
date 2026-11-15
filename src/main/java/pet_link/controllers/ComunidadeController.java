@@ -76,6 +76,12 @@ public class ComunidadeController {
         service.seguir(principal.getUsername(), id, false);
     }
 
+    @GetMapping("/perfis")
+    @Operation(summary = "Busca pessoas pelo nome (a partir de 2 letras)")
+    public List<ComunidadeDTO.Autor> buscarPerfis(@RequestParam(required = false) String q) {
+        return service.buscarPerfis(q);
+    }
+
     @GetMapping("/perfis/me")
     @Operation(summary = "Perfil do próprio usuário na comunidade")
     public ComunidadeDTO.Perfil meuPerfil(@AuthenticationPrincipal UserDetails principal) {

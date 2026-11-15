@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Flag, ImagePlus, MessageCircle, Search, Send, X } from "lucide-react";
+import Link from "next/link";
+import { Flag, ImagePlus, MessageCircle, Search, Send, Users, X } from "lucide-react";
 
 import { useZoopNotice } from "@/components/zoop/app-shell";
 import { Autor, FotoPrivada, ListaDePosts, MAX_MOTIVO, MAX_TEXTO_POST, tiposDePost } from "@/components/zoop/comunidade";
@@ -241,7 +242,12 @@ export default function ComunidadePage() {
 
   return (
     <div className="zoop-page zoop-comunidade zoop-stagger">
-      <PageIntro title="Comunidade" accent="Zoop" description="Compartilhe conquistas, tire dúvidas e troque experiências com outros tutores e profissionais." />
+      <PageIntro
+        title="Comunidade"
+        accent="Zoop"
+        description="Compartilhe conquistas, tire dúvidas e troque experiências com outros tutores e profissionais."
+        action={user?.role !== "ROLE_ADMIN" && <Link className="zoop-secondary-button" href="/comunidade/grupos"><Users /> Grupos</Link>}
+      />
 
       {aba !== "Denúncias" && !busca && <Compositor onPublicado={() => { setAba("Recentes"); setVersao((atual) => atual + 1); }} />}
 

@@ -58,3 +58,48 @@
 .zoop-chat__bloqueada { margin: 0; padding: 14px 16px; color: var(--zoop-ink-soft); font-size: .85rem; text-align: center; border-top: 1px solid var(--zoop-border-soft); }
 .zoop-agenda-conversar { justify-self: start; min-height: 32px; margin: 8px 0; padding: 0; font-size: .82rem; }
 .zoop-agenda-conversar svg { width: 15px; height: 15px; }
+
+/* Grupos */
+.zoop-chat__titulo { padding: 0; color: inherit; font: inherit; text-align: left; background: none; border: 0; cursor: pointer; }
+.zoop-chat__titulo:hover strong { text-decoration: underline; }
+.zoop-chat__autor { color: var(--zoop-forest); font-size: .75rem; font-weight: 700; }
+.zoop-grupo { width: min(560px, calc(100vw - 32px)); }
+.zoop-grupo__topo { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+.zoop-grupo__topo h2 { margin: 2px 0 4px; }
+.zoop-grupo__topo p { margin: 0; color: var(--zoop-ink-soft); font-size: .88rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.zoop-grupo__titulo { margin: 18px 0 8px; font-size: .95rem; }
+.zoop-grupo__busca { display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--zoop-border); border-radius: var(--zoop-radius-md); }
+.zoop-grupo__busca svg { flex: 0 0 auto; width: 16px; height: 16px; color: var(--zoop-muted); }
+.zoop-grupo__busca input { flex: 1 1 auto; min-width: 0; min-height: 42px; color: var(--zoop-ink); font: inherit; font-size: .9rem; background: none; border: 0; outline: 0; }
+.zoop-grupo__busca:focus-within { border-color: var(--zoop-lime); box-shadow: 0 0 0 3px rgba(93,170,42,.13); }
+.zoop-grupo__adicionar { display: grid; gap: 6px; margin-bottom: 10px; }
+.zoop-grupo__membros { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.zoop-grupo__membros li { display: flex; align-items: center; gap: 10px; padding: 8px 4px; border-bottom: 1px solid var(--zoop-border-soft); }
+.zoop-grupo__membros li > span:not(.zoop-avatar):not(.zoop-grupo__acoes) { display: grid; flex: 1 1 auto; min-width: 0; }
+.zoop-grupo__membros a { color: inherit; }
+.zoop-grupo__membros strong { overflow: hidden; color: var(--zoop-ink); font-size: .88rem; text-overflow: ellipsis; white-space: nowrap; }
+.zoop-grupo__membros small { color: var(--zoop-muted); font-size: var(--zoop-text-xs); }
+.zoop-grupo__membros .zoop-text-button { min-height: 30px; padding: 0 4px; font-size: .78rem; }
+.zoop-grupo__membros .zoop-text-button svg { width: 14px; height: 14px; }
+.zoop-grupo__acoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+.zoop-grupo__perigo { margin-right: auto; color: var(--zoop-danger-ink); }
+.zoop-grupo .zoop-modal-actions .zoop-booking-hint { flex-basis: 100%; margin: 0; }
+.zoop-grupos { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.zoop-grupos li { display: flex; align-items: center; gap: 14px; padding: 16px 18px; }
+.zoop-grupos li > div { display: grid; flex: 1 1 auto; gap: 2px; min-width: 0; }
+.zoop-grupos strong { color: var(--zoop-ink); }
+.zoop-grupos small { color: var(--zoop-muted); font-size: var(--zoop-text-xs); }
+.zoop-grupos p { margin: 4px 0 0; color: var(--zoop-ink-soft); font-size: .88rem; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .zoop-grupos li { flex-wrap: wrap; padding: 14px; }
+  .zoop-grupos li > button { width: 100%; }
+}
+/* No celular o cabeçalho da conversa fica numa linha: nome cortado e botões só com o ícone (o texto segue para leitores de tela). */
+@media (max-width: 640px) {
+  .zoop-chat__conversa > header { gap: 8px; padding: 10px 12px; }
+  .zoop-chat__conversa > header strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .zoop-chat__conversa > header .zoop-chat__titulo { max-width: 100%; }
+  .zoop-chat__bloquear { gap: 0; min-width: 34px; justify-content: center; font-size: 0; }
+  .zoop-chat__bloquear svg { width: 18px; height: 18px; }
+}
+

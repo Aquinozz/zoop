@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { Camera, ChevronLeft, MapPin, PawPrint, Pencil, UserCheck, UserPlus } from "lucide-react";
+import { useParams, useRouter } from "next/navigation";
+import { Camera, ChevronLeft, MapPin, MessageCircle, PawPrint, Pencil, UserCheck, UserPlus } from "lucide-react";
 
 import { useZoopNotice } from "@/components/zoop/app-shell";
 import { FotoPrivada, ListaDePosts, papelDe } from "@/components/zoop/comunidade";
@@ -11,7 +11,7 @@ import { PhotoEditor } from "@/components/zoop/photo-editor";
 import { ErrorState, LoadingState, Modal, PersonAvatar, PetAvatar } from "@/components/zoop/ui";
 import { useAuth } from "@/lib/auth";
 import { errorMessage, initialsOf } from "@/lib/format";
-import { comunidadeService, usuarioService } from "@/lib/services";
+import { chatService, comunidadeService, usuarioService } from "@/lib/services";
 import type { ComunidadePerfil } from "@/lib/types";
 
 type ComunidadePet = ComunidadePerfil["pets"][number];
@@ -97,7 +97,8 @@ function GaleriaDoPet({ pet, meu, onClose }: { pet: ComunidadePet; meu: boolean;
 
 export default function PerfilDaComunidade() {
   const notice = useZoopNotice();
-  const { setFotoUrl } = useAuth();
+  const { user, setFotoUrl } = useAuth();
+  const router = useRouter();
   const { id } = useParams<{ id: string }>();
   const [resultado, setResultado] = useState<{ id: string; perfil: ComunidadePerfil | null } | null>(null);
   const [editando, setEditando] = useState(false);
@@ -135,6 +136,18 @@ export default function PerfilDaComunidade() {
       notice(errorMessage(err, "Não foi possível atualizar."));
     }
   }
+
+  async function enviarMensagem() {
+    try {
+      const conversa = await chatService.iniciar(autor.id);
+      router.push(`/mensagens?c=${conversa.id}`);
+    } catch (err) {
+      notice(errorMessage(err, "Não foi possível abrir a conversa."));
+    }
+  }
+
+  // Profissionais só escrevem para tutores que já agendaram com eles; a equipe do Zoop não usa o chat.
+  const podeEscrever = !perfil.meu && !autor.equipe && user?.role !== "ROLE_ADMIN" && !(user?.role === "ROLE_PROFISSIONAL" && !autor.tipo);
 
   function escolherFoto(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -179,6 +192,7 @@ export default function PerfilDaComunidade() {
                 {perfil.seguindo ? <><UserCheck /> Seguindo</> : <><UserPlus /> Seguir</>}
               </button>
             )}
+            {podeEscrever && <button className="zoop-secondary-button" type="button" onClick={enviarMensagem}><MessageCircle /> Enviar mensagem</button>}
             {!perfil.meu && autor.tipo && <Link className="zoop-secondary-button" href={`/profissionais/${autor.id}`}>Ver perfil profissional</Link>}
           </div>
         </div>

@@ -35,6 +35,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -66,6 +67,8 @@ class ComunidadeServiceTest {
     private pet_link.repositories.ConversaRepository conversaRepository;
     @Mock
     private pet_link.repositories.MensagemRepository mensagemRepository;
+    @Mock
+    private pet_link.repositories.MembroRepository membroRepository;
 
     @InjectMocks
     private ComunidadeService service;
@@ -167,9 +170,12 @@ class ComunidadeServiceTest {
     void conversaDenunciada_soParticipanteDenuncia_eRemoverBloqueiaParaOsDois() {
         pet_link.models.ConversaModel conversa = new pet_link.models.ConversaModel();
         conversa.setId(20L);
-        conversa.setTutor(autor);
-        conversa.setPrestador(outro);
+        conversa.setTipo(pet_link.enums.ConversaTipo.DIRETA);
         when(conversaRepository.findById(20L)).thenReturn(Optional.of(conversa));
+        pet_link.models.MembroModel doAutor = membro(conversa, autor);
+        pet_link.models.MembroModel doOutro = membro(conversa, outro);
+        lenient().when(membroRepository.findByConversa_IdAndUsuario_Id(20L, autor.getId())).thenReturn(Optional.of(doAutor));
+        when(membroRepository.findByConversa_IdOrderByEntrouEmAsc(20L)).thenReturn(List.of(doAutor, doOutro));
 
         assertThatThrownBy(() -> service.denunciar(admin.getEmail(), new ComunidadeDTO.NovaDenuncia(null, null, 20L, "spam")))
                 .isInstanceOf(pet_link.exceptions.ResourceNotFoundException.class);
@@ -266,5 +272,12 @@ class ComunidadeServiceTest {
         when(salvoRepository.findByPost_IdAndUsuario_Id(10L, outro.getId())).thenReturn(Optional.of(salvo));
         service.salvar(outro.getEmail(), 10L, false);
         verify(salvoRepository).delete(salvo);
+    }
+
+    private static pet_link.models.MembroModel membro(pet_link.models.ConversaModel conversa, Users usuario) {
+        pet_link.models.MembroModel membro = new pet_link.models.MembroModel();
+        membro.setConversa(conversa);
+        membro.setUsuario(usuario);
+        return membro;
     }
 }

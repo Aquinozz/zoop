@@ -9,12 +9,15 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import pet_link.dtos.ChatDTO;
 import pet_link.exceptions.BadRequestException;
 import pet_link.exceptions.ForbiddenException;
+import pet_link.enums.ConversaTipo;
 import pet_link.models.ConversaModel;
+import pet_link.models.MembroModel;
 import pet_link.models.MensagemModel;
 import pet_link.models.PrestadorModel;
 import pet_link.models.RolesEntity;
 import pet_link.models.Users;
 import pet_link.repositories.ConversaRepository;
+import pet_link.repositories.MembroRepository;
 import pet_link.repositories.MensagemRepository;
 import pet_link.repositories.UserRepository;
 
@@ -26,6 +29,9 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -38,6 +44,8 @@ class ChatServiceTest {
     private ConversaRepository conversaRepository;
     @Mock
     private MensagemRepository mensagemRepository;
+    @Mock
+    private MembroRepository membroRepository;
     @Mock
     private UserRepository userRepository;
 
@@ -53,6 +61,8 @@ class ChatServiceTest {
     private Users outroTutor;
     private Users prestador;
     private ConversaModel conversa;
+    private MembroModel doTutor;
+    private MembroModel doPrestador;
 
     @BeforeEach
     void setUp() {
@@ -67,13 +77,20 @@ class ChatServiceTest {
         LocalDateTime antes = LocalDateTime.now().minusHours(1);
         conversa = new ConversaModel();
         conversa.setId(10L);
-        conversa.setTutor(tutor);
-        conversa.setPrestador(prestador);
+        conversa.setTipo(ConversaTipo.DIRETA);
+        conversa.setChave("1-3");
         conversa.setCriadaEm(antes);
         conversa.setAtualizadaEm(antes);
-        conversa.setTutorLeuEm(antes);
-        conversa.setPrestadorLeuEm(antes);
+        doTutor = membro(conversa, tutor, antes);
+        doPrestador = membro(conversa, prestador, antes);
+        lenient().when(conversaRepository.existsById(anyLong())).thenReturn(false);
+        lenient().when(conversaRepository.existsById(10L)).thenReturn(true);
         lenient().when(conversaRepository.findById(10L)).thenReturn(Optional.of(conversa));
+        lenient().when(conversaRepository.findByChave("1-3")).thenReturn(Optional.of(conversa));
+        lenient().when(membroRepository.findByConversa_IdAndUsuario_Id(10L, 1L)).thenReturn(Optional.of(doTutor));
+        lenient().when(membroRepository.findByConversa_IdAndUsuario_Id(10L, 3L)).thenReturn(Optional.of(doPrestador));
+        lenient().when(membroRepository.findByConversa_IdInAndUsuario_IdNot(anyCollection(), eq(1L))).thenReturn(List.of(doPrestador));
+        lenient().when(membroRepository.findByConversa_IdInAndUsuario_IdNot(anyCollection(), eq(3L))).thenReturn(List.of(doTutor));
     }
 
     private Users usuario(Long id, String email, String role) {
@@ -83,15 +100,49 @@ class ChatServiceTest {
         return user;
     }
 
+    private static MembroModel membro(ConversaModel conversa, Users usuario, LocalDateTime leuEm) {
+        MembroModel membro = new MembroModel();
+        membro.setConversa(conversa);
+        membro.setUsuario(usuario);
+        membro.setLeuEm(leuEm);
+        membro.setEntrouEm(leuEm);
+        return membro;
+    }
+
     @Test
     void profissional_soIniciaConversaComQuemTemAgendamentoComEle() {
         when(appointmentRepository.existsByTutor_IdAndPrestador_Id(outroTutor.getId(), prestador.getId())).thenReturn(false);
-        assertThatThrownBy(() -> service.iniciar(prestador.getEmail(), null, outroTutor.getId())).isInstanceOf(ForbiddenException.class);
+        assertThatThrownBy(() -> service.iniciar(prestador.getEmail(), outroTutor.getId())).isInstanceOf(ForbiddenException.class);
         verify(conversaRepository, never()).save(any());
 
-        when(appointmentRepository.existsByTutor_IdAndPrestador_Id(tutor.getId(), prestador.getId())).thenReturn(true);
-        when(conversaRepository.findByTutor_IdAndPrestador_Id(tutor.getId(), prestador.getId())).thenReturn(Optional.of(conversa));
-        assertThat(service.iniciar(prestador.getEmail(), null, tutor.getId()).com().nome()).isEqualTo(tutor.getNome());
+        assertThat(service.iniciar(prestador.getEmail(), tutor.getId()).com().nome()).isEqualTo(tutor.getNome());
+    }
+
+    @Test
+    void entreTutores_aConversaDiretaELivre_eCriaOsDoisMembros() {
+        when(conversaRepository.save(any(ConversaModel.class))).thenAnswer(inv -> {
+            ConversaModel nova = inv.getArgument(0);
+            nova.setId(11L);
+            return nova;
+        });
+        when(conversaRepository.existsById(11L)).thenReturn(true);
+        List<MembroModel> salvos = new java.util.ArrayList<>();
+        when(membroRepository.save(any(MembroModel.class))).thenAnswer(inv -> {
+            salvos.add(inv.getArgument(0));
+            return inv.getArgument(0);
+        });
+        when(membroRepository.findByConversa_IdAndUsuario_Id(11L, 1L)).thenAnswer(inv -> Optional.of(salvos.getFirst()));
+
+        ChatDTO.Conversa nova = service.iniciar(tutor.getEmail(), outroTutor.getId());
+
+        assertThat(nova.tipo()).isEqualTo(ConversaTipo.DIRETA);
+        assertThat(salvos).extracting(MembroModel::getUsuario).containsExactly(tutor, outroTutor);
+        assertThat(salvos.getFirst().getConversa().getChave()).isEqualTo("1-2");
+    }
+
+    @Test
+    void naoAbreConversaConsigoMesmo() {
+        assertThatThrownBy(() -> service.iniciar(tutor.getEmail(), tutor.getId())).isInstanceOf(BadRequestException.class);
     }
 
     @Test
@@ -109,9 +160,7 @@ class ChatServiceTest {
 
     @Test
     void iniciar_deNovo_devolveAConversaQueJaExiste() {
-        when(conversaRepository.findByTutor_IdAndPrestador_Id(tutor.getId(), prestador.getId())).thenReturn(Optional.of(conversa));
-
-        ChatDTO.Conversa resultado = service.iniciar(tutor.getEmail(), prestador.getId(), null);
+        ChatDTO.Conversa resultado = service.iniciar(tutor.getEmail(), prestador.getId());
 
         assertThat(resultado.id()).isEqualTo(10L);
         assertThat(resultado.com().nome()).isEqualTo("Clínica Pet Feliz");
@@ -138,8 +187,8 @@ class ChatServiceTest {
 
     @Test
     void enviar_atualizaAPreviaEMarcaComoLidaSoParaQuemEnviou() {
-        LocalDateTime prestadorLeuAntes = conversa.getPrestadorLeuEm();
-        LocalDateTime tutorLeuAntes = conversa.getTutorLeuEm();
+        LocalDateTime prestadorLeuAntes = doPrestador.getLeuEm();
+        LocalDateTime tutorLeuAntes = doTutor.getLeuEm();
         when(mensagemRepository.save(any(MensagemModel.class))).thenAnswer(inv -> inv.getArgument(0));
 
         ChatDTO.Mensagem enviada = service.enviar(tutor.getEmail(), 10L, " Vocês atendem aos sábados? ", null);
@@ -147,17 +196,34 @@ class ChatServiceTest {
         assertThat(enviada.texto()).isEqualTo("Vocês atendem aos sábados?");
         assertThat(enviada.minha()).isTrue();
         assertThat(conversa.getPrevia()).isEqualTo("Vocês atendem aos sábados?");
-        assertThat(conversa.getTutorLeuEm()).isAfter(tutorLeuAntes);
-        assertThat(conversa.getPrestadorLeuEm()).isEqualTo(prestadorLeuAntes);
+        assertThat(doTutor.getLeuEm()).isAfter(tutorLeuAntes);
+        assertThat(doPrestador.getLeuEm()).isEqualTo(prestadorLeuAntes);
+    }
+
+    @Test
+    void enviar_noGrupo_aPreviaLevaONomeDeQuemEscreveu() {
+        conversa.setTipo(ConversaTipo.GRUPO);
+        conversa.setNome("Mães de goldens");
+        when(mensagemRepository.save(any(MensagemModel.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.enviar(tutor.getEmail(), 10L, "Bom dia!", null);
+
+        assertThat(conversa.getPrevia()).isEqualTo("tutor@email.com: Bom dia!");
     }
 
     @Test
     void mensagens_marcaALeituraDeQuemAbriu() {
-        LocalDateTime prestadorLeuAntes = conversa.getPrestadorLeuEm();
+        LocalDateTime prestadorLeuAntes = doPrestador.getLeuEm();
         when(mensagemRepository.findByConversa_IdAndIdGreaterThanOrderByIdAsc(10L, 5L)).thenReturn(List.of());
 
         service.mensagens(prestador.getEmail(), 10L, 5L);
 
-        assertThat(conversa.getPrestadorLeuEm()).isAfter(prestadorLeuAntes);
+        assertThat(doPrestador.getLeuEm()).isAfter(prestadorLeuAntes);
+    }
+
+    @Test
+    void grupo_naoTemBloqueio() {
+        conversa.setTipo(ConversaTipo.GRUPO);
+        assertThatThrownBy(() -> service.definirBloqueio(tutor.getEmail(), 10L, true)).isInstanceOf(BadRequestException.class);
     }
 }

@@ -22,7 +22,7 @@ export default function PrivacidadePage() {
         </li>
         <li>
           <strong>Uso da plataforma:</strong> agendamentos (incluindo o endereço, no atendimento a domicílio), mensagens do
-          chat, avaliações e respostas a elas, profissionais favoritos, publicações, comentários e notificações.
+          chat (conversas diretas e grupos), avaliações e respostas a elas, profissionais favoritos, publicações, comentários e notificações.
         </li>
         <li>
           <strong>Localização:</strong> só quando você permite no navegador, para mostrar profissionais por perto. Ela não
@@ -47,7 +47,8 @@ export default function PrivacidadePage() {
         O perfil do profissional (nome, foto, serviços, bairro, telefone, avaliações e as respostas dele a elas) é público. O nome e a foto de
         tutores aparecem na comunidade, nas conversas e para os profissionais com quem eles agendam. Os pets aparecem no
         seu perfil da comunidade, a menos que você os oculte. A ficha do pet só é vista pelos profissionais com quem você
-        agenda, e a sua lista de favoritos só por você.
+        agenda, e a sua lista de favoritos só por você. Nos grupos, seu nome, sua foto e suas mensagens aparecem para quem
+        participa; grupos públicos aparecem na busca com nome, descrição e número de membros.
       </p>
 
       <h2>4. Com quem compartilhamos</h2>
@@ -71,7 +72,7 @@ export default function PrivacidadePage() {
       <h2>6. Por quanto tempo guardamos</h2>
       <p>
         Enquanto a conta existir. Ao excluí-la, os dados pessoais são apagados ou anonimizados na hora: nome, e-mail, fotos,
-        apresentação, telefone, endereço, ficha dos pets, favoritos, publicações, comentários, seguidores e notificações. Agendamentos passados,
+        apresentação, telefone, endereço, ficha dos pets, favoritos, publicações, comentários, seguidores e notificações, e você sai de todos os grupos. Agendamentos passados,
         avaliações e conversas continuam no histórico da outra pessoa, mas sem identificar você (aparece &quot;Conta
         excluída&quot;). Os agendamentos futuros são cancelados, e a mensalidade do profissional é encerrada no Stripe, que
         mantém os registros de pagamento pelo prazo exigido em lei.

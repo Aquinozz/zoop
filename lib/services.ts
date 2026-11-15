@@ -21,7 +21,10 @@ import type {
   Assinatura,
   AdminUsuario,
   ChatConversa,
+  ChatGrupoResumo,
+  ChatMembro,
   ChatMensagem,
+  ComunidadeAutor,
   ComunidadeComentario,
   ComunidadeDenuncia,
   EditarProfissionalDto,
@@ -193,6 +196,8 @@ export const reviewService = {
 };
 
 export const comunidadeService = {
+  /** Pessoas pelo nome (a partir de 2 letras). */
+  buscarPerfis: (q: string) => api.get<ComunidadeAutor[]>("/comunidade/perfis", { params: { q } }).then((r) => r.data),
   listar: (params: { tipo?: PostTipo; meus?: boolean; autorId?: number; q?: string; salvos?: boolean; seguindo?: boolean; page?: number }) =>
     api.get<Pagina<ComunidadePost>>("/comunidade/posts", { params }).then((r) => r.data),
   /** `"me"` devolve o perfil do próprio usuário. */
@@ -241,10 +246,8 @@ export const comunidadeService = {
 
 export const chatService = {
   conversas: () => api.get<ChatConversa[]>("/chat/conversas").then((r) => r.data),
-  /** Abre a conversa do tutor com o profissional, ou devolve a que já existe. */
-  iniciar: (prestadorId: number) => api.post<ChatConversa>("/chat/conversas", { prestadorId }).then((r) => r.data),
-  /** Para o profissional: abre a conversa com um tutor que tem agendamento com ele. */
-  iniciarComTutor: (tutorId: number) => api.post<ChatConversa>("/chat/conversas", { tutorId }).then((r) => r.data),
+  /** Abre (ou reabre) a conversa direta com outra pessoa (id de usuário). */
+  iniciar: (usuarioId: number) => api.post<ChatConversa>("/chat/conversas", { usuarioId }).then((r) => r.data),
   definirBloqueio: (conversaId: number, valor: boolean) =>
     api.put<ChatConversa>(`/chat/conversas/${conversaId}/bloqueio`, null, { params: { valor } }).then((r) => r.data),
   /** Com `depoisDe`, só as mensagens mais novas que essa. Ler marca a conversa como lida. */
@@ -258,6 +261,27 @@ export const chatService = {
   },
   naoLidas: () => api.get<{ total: number }>("/chat/nao-lidas").then((r) => r.data.total),
   midia: (arquivo: string) => api.get<Blob>(`/chat/midia/${arquivo}`, { responseType: "blob" }).then((r) => r.data),
+};
+
+export type DadosGrupo = { nome: string; descricao?: string; publico: boolean };
+
+export const grupoService = {
+  /** Grupos públicos pelo nome; sem termo, os mais movimentados. */
+  buscar: (q?: string) => api.get<ChatGrupoResumo[]>("/chat/grupos", { params: { q } }).then((r) => r.data),
+  criar: (dados: DadosGrupo) => api.post<ChatConversa>("/chat/grupos", dados).then((r) => r.data),
+  editar: (id: number, dados: DadosGrupo) => api.put<ChatConversa>(`/chat/grupos/${id}`, dados).then((r) => r.data),
+  trocarFoto: (id: number, foto: File) => {
+    const form = new FormData();
+    form.append("foto", foto);
+    return api.post<ChatConversa>(`/chat/grupos/${id}/foto`, form).then((r) => r.data);
+  },
+  excluir: (id: number) => api.delete(`/chat/grupos/${id}`),
+  entrar: (id: number) => api.post<ChatConversa>(`/chat/grupos/${id}/entrar`).then((r) => r.data),
+  membros: (id: number) => api.get<ChatMembro[]>(`/chat/grupos/${id}/membros`).then((r) => r.data),
+  adicionar: (id: number, usuarioId: number) => api.post<ChatMembro>(`/chat/grupos/${id}/membros`, { usuarioId }).then((r) => r.data),
+  /** Administrador remove alguém; com o próprio id, sai do grupo. */
+  remover: (id: number, usuarioId: number) => api.delete(`/chat/grupos/${id}/membros/${usuarioId}`),
+  definirAdmin: (id: number, usuarioId: number, valor: boolean) => api.put(`/chat/grupos/${id}/membros/${usuarioId}/admin`, null, { params: { valor } }),
 };
 
 export const adminService = {
