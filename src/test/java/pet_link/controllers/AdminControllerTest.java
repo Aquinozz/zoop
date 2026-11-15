@@ -42,6 +42,9 @@ class AdminControllerTest {
     @MockBean
     private AdminService service;
 
+    @MockBean
+    private pet_link.services.GrupoService grupoService;
+
     private HttpHeaders auth(String email, String... roles) {
         when(tokenProvider.getUsername(anyString())).thenReturn(email);
         when(tokenProvider.getRoles(anyString())).thenReturn(ControllerTestSupport.roles(roles));

@@ -48,7 +48,8 @@ export default function PrivacidadePage() {
         tutores aparecem na comunidade, nas conversas e para os profissionais com quem eles agendam. Os pets aparecem no
         seu perfil da comunidade, a menos que você os oculte. A ficha do pet só é vista pelos profissionais com quem você
         agenda, e a sua lista de favoritos só por você. Nos grupos, seu nome, sua foto e suas mensagens aparecem para quem
-        participa; grupos públicos aparecem na busca com nome, descrição e número de membros.
+        participa; grupos públicos aparecem na busca com nome, descrição e número de membros. Todos participam do grupo Avisos Zoop, em que só
+        a equipe escreve e a lista de membros não aparece para ninguém.
       </p>
 
       <h2>4. Com quem compartilhamos</h2>

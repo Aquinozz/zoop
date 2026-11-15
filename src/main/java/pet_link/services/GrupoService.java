@@ -14,6 +14,7 @@ import pet_link.exceptions.ForbiddenException;
 import pet_link.exceptions.ResourceNotFoundException;
 import pet_link.models.ConversaModel;
 import pet_link.models.MembroModel;
+import pet_link.models.MensagemModel;
 import pet_link.models.Users;
 import pet_link.repositories.ConversaRepository;
 import pet_link.repositories.DenunciaRepository;
@@ -119,7 +120,7 @@ public class GrupoService {
     @Transactional(readOnly = true)
     public List<ChatDTO.Membro> membros(String email, Long id) {
         Users eu = chatService.usuario(email);
-        grupo(id);
+        if (grupo(id).isOficial()) throw new ForbiddenException("A lista de membros do grupo de avisos não é exibida.");
         chatService.membroDe(id, eu);
         return membroRepository.findByConversa_IdOrderByEntrouEmAsc(id).stream()
                 .sorted(Comparator.comparing(MembroModel::isAdmin).reversed())
@@ -160,7 +161,7 @@ public class GrupoService {
     @Transactional
     public void remover(String email, Long id, Long usuarioId) {
         Users eu = chatService.usuario(email);
-        grupo(id);
+        if (grupo(id).isOficial()) throw new BadRequestException("O grupo de avisos do Zoop não pode ser deixado.");
         if (!usuarioId.equals(eu.getId())) comoAdmin(id, eu);
         MembroModel membro = membroRepository.findByConversa_IdAndUsuario_Id(id, usuarioId)
                 .orElseThrow(() -> new ResourceNotFoundException("Essa pessoa não está no grupo."));
@@ -183,10 +184,53 @@ public class GrupoService {
                 .forEach(this::sair);
     }
 
+    /** Coloca no grupo de avisos quem ainda não está (contas criadas depois dele); a equipe fica de fora. */
+    @Transactional
+    public void garantirNosAvisos(Users usuario) {
+        if (ChatService.ehAdmin(usuario)) return;
+        conversaRepository.findFirstByOficialTrue()
+                .filter(avisos -> membroRepository.findByConversa_IdAndUsuario_Id(avisos.getId(), usuario.getId()).isEmpty())
+                .ifPresent(avisos -> chatService.adicionarMembro(avisos, usuario, false));
+    }
+
+    /** Avisos já enviados, do mais novo para o mais antigo, para o painel da equipe. */
+    @Transactional(readOnly = true)
+    public List<ChatDTO.Mensagem> avisos(String email) {
+        Users eu = chatService.usuario(email);
+        return mensagemRepository.findTop100ByConversa_IdOrderByIdDesc(avisos().getId()).stream()
+                .map(mensagem -> new ChatDTO.Mensagem(mensagem.getId(), mensagem.getTexto(), mensagem.getFoto(), mensagem.getCriadaEm(),
+                        mensagem.getAutor().getId().equals(eu.getId()), ComunidadeDTO.Autor.de(mensagem.getAutor())))
+                .toList();
+    }
+
+    /** A equipe publica no grupo de avisos; chega como mensagem não lida para todos. */
+    @Transactional
+    public ChatDTO.Mensagem publicarAviso(String email, String texto) {
+        Users eu = chatService.usuario(email);
+        ConversaModel avisos = avisos();
+        String limpo = texto.trim();
+        MensagemModel mensagem = new MensagemModel();
+        mensagem.setConversa(avisos);
+        mensagem.setAutor(eu);
+        mensagem.setTexto(limpo);
+        mensagem.setCriadaEm(LocalDateTime.now());
+        avisos.setAtualizadaEm(mensagem.getCriadaEm());
+        String previa = "Equipe Zoop: " + limpo;
+        avisos.setPrevia(previa.substring(0, Math.min(previa.length(), 120)));
+        mensagemRepository.save(mensagem);
+        log.info("Aviso publicado por {} no grupo de avisos", eu.getId());
+        return new ChatDTO.Mensagem(mensagem.getId(), limpo, null, mensagem.getCriadaEm(), true, ComunidadeDTO.Autor.de(eu));
+    }
+
+    private ConversaModel avisos() {
+        return conversaRepository.findFirstByOficialTrue().orElseThrow(() -> new ResourceNotFoundException("Grupo de avisos não encontrado."));
+    }
+
     /** Sem ninguém, o grupo é apagado; sem administrador, o membro mais antigo vira um. */
     private void sair(MembroModel membro) {
         ConversaModel grupo = membro.getConversa();
         membroRepository.delete(membro);
+        if (grupo.isOficial()) return;
         membroRepository.flush();
         List<MembroModel> restantes = membroRepository.findByConversa_IdOrderByEntrouEmAsc(grupo.getId());
         if (restantes.isEmpty()) {

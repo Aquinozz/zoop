@@ -47,6 +47,9 @@ class AuthenticationServiceTest {
     @Mock
     private PasswordEncoder passwordEncoder;
 
+    @Mock
+    private GrupoService grupoService;
+
     @InjectMocks
     private AuthenticationService service;
 

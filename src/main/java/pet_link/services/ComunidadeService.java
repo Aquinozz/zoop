@@ -286,6 +286,7 @@ public class ComunidadeService {
         if (dto.conversaId() != null) {
             if (denunciaRepository.existsByDenunciante_IdAndConversa_IdAndResolvidaEmIsNull(eu.getId(), dto.conversaId())) return;
             ConversaModel conversa = conversaRepository.findById(dto.conversaId())
+                    .filter(item -> !item.isOficial())
                     .filter(item -> membroRepository.findByConversa_IdAndUsuario_Id(item.getId(), eu.getId()).isPresent())
                     .orElseThrow(() -> new ResourceNotFoundException("Conversa não encontrada."));
             denuncia.setConversa(conversa);

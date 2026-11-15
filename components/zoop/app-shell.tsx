@@ -15,6 +15,7 @@ import {
   History,
   Home,
   LogOut,
+  Megaphone,
   Menu,
   MessageCircle,
   MessagesSquare,
@@ -72,6 +73,7 @@ const adminNav = [
   { href: "/admin", label: "Painel", icon: Home },
   { href: "/admin/profissionais", label: "Profissionais", icon: ClipboardList },
   { href: "/admin/usuarios", label: "Usuários", icon: Users },
+  { href: "/admin/avisos", label: "Avisos", icon: Megaphone },
   { href: "/comunidade", label: "Comunidade", icon: MessagesSquare },
 ];
 

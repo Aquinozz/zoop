@@ -10,15 +10,20 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import pet_link.dtos.AdminDTO;
+import pet_link.dtos.ChatDTO;
 import pet_link.dtos.PaginaDTO;
 import pet_link.dtos.PrestadorResponseDTO;
 import pet_link.services.AdminService;
+import pet_link.services.GrupoService;
+
+import java.util.List;
 
 @RestController
 @Tag(name = "Admin", description = "Painel do administrador")
@@ -27,6 +32,20 @@ import pet_link.services.AdminService;
 public class AdminController {
 
     private final AdminService service;
+    private final GrupoService grupoService;
+
+    @GetMapping("/avisos")
+    @Operation(summary = "Avisos já publicados no grupo Avisos Zoop, do mais novo ao mais antigo")
+    public List<ChatDTO.Mensagem> avisos(@AuthenticationPrincipal UserDetails principal) {
+        return grupoService.avisos(principal.getUsername());
+    }
+
+    @PostMapping("/avisos")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Publica um aviso para todos os membros no grupo Avisos Zoop")
+    public ChatDTO.Mensagem publicarAviso(@Valid @RequestBody ChatDTO.NovoAviso dto, @AuthenticationPrincipal UserDetails principal) {
+        return grupoService.publicarAviso(principal.getUsername(), dto.texto());
+    }
 
     @GetMapping("/resumo")
     @Operation(summary = "Números gerais da plataforma")

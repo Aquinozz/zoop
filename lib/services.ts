@@ -285,6 +285,9 @@ export const grupoService = {
 };
 
 export const adminService = {
+  /** Avisos do grupo "Avisos Zoop", do mais novo ao mais antigo. */
+  avisos: () => api.get<ChatMensagem[]>("/admin/avisos").then((r) => r.data),
+  publicarAviso: (texto: string) => api.post<ChatMensagem>("/admin/avisos", { texto }).then((r) => r.data),
   resumo: () => api.get<AdminResumo>("/admin/resumo").then((r) => r.data),
   usuarios: (params: { q?: string; page?: number }) =>
     api.get<Pagina<AdminUsuario>>("/admin/usuarios", { params }).then((r) => r.data),

@@ -14,6 +14,8 @@ public interface ConversaRepository extends JpaRepository<ConversaModel, Long> {
 
     Optional<ConversaModel> findByChave(String chave);
 
+    Optional<ConversaModel> findFirstByOficialTrue();
+
     /** Grupos públicos ativos cujo nome contém o termo (vazio traz todos), os mais movimentados primeiro. */
     @Query("""
             select c from ConversaModel c

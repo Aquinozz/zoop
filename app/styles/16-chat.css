@@ -103,3 +103,9 @@
   .zoop-chat__bloquear svg { width: 18px; height: 18px; }
 }
 
+/* Avisos Zoop (painel do admin) */
+.zoop-avisos__form { padding: 20px 22px; }
+.zoop-avisos { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.zoop-avisos li { display: grid; gap: 6px; padding: 14px 18px; }
+.zoop-avisos small { color: var(--zoop-muted); font-size: var(--zoop-text-xs); }
+.zoop-avisos p { margin: 0; color: var(--zoop-ink); font-size: .92rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }

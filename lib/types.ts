@@ -389,6 +389,8 @@ export interface ChatGrupo {
   publico: boolean;
   membros: number;
   souAdmin: boolean;
+  /** Grupo "Avisos Zoop": todos participam e só a equipe envia (pelo painel do admin). */
+  oficial: boolean;
 }
 
 export interface ChatGrupoResumo {

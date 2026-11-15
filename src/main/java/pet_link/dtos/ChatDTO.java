@@ -21,7 +21,8 @@ public final class ChatDTO {
                            long naoLidas, boolean bloqueada, boolean bloqueadaPorMim) {
     }
 
-    public record Grupo(String nome, String descricao, String fotoUrl, boolean publico, long membros, boolean souAdmin) {
+    /** `oficial` é o grupo de avisos do Zoop: só a equipe envia. */
+    public record Grupo(String nome, String descricao, String fotoUrl, boolean publico, long membros, boolean souAdmin, boolean oficial) {
     }
 
     public record Mensagem(Long id, String texto, String foto, LocalDateTime criadaEm, boolean minha, ComunidadeDTO.Autor autor) {
@@ -48,5 +49,8 @@ public final class ChatDTO {
     }
 
     public record NovoMembro(@NotNull Long usuarioId) {
+    }
+
+    public record NovoAviso(@NotBlank(message = "Escreva o aviso.") @Size(max = 2000, message = "O aviso pode ter até 2000 caracteres.") String texto) {
     }
 }

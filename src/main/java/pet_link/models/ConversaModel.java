@@ -39,6 +39,10 @@ public class ConversaModel {
     @Column(nullable = false)
     private boolean publico;
 
+    /** Grupo "Avisos Zoop": todos participam, só a equipe envia, ninguém sai e a lista de membros não aparece. */
+    @Column(nullable = false)
+    private boolean oficial;
+
     @Column(nullable = false)
     private LocalDateTime criadaEm;
 

@@ -40,6 +40,7 @@ public class AuthenticationService {
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final TokenProvider tokenProvider;
+    private final GrupoService grupoService;
 
     /** Cinco senhas erradas seguidas na mesma conta bloqueiam o login dela por 15 minutos. */
     private final LimiteDeTentativas senhasErradas = new LimiteDeTentativas(5, Duration.ofMinutes(15));
@@ -110,6 +111,12 @@ public class AuthenticationService {
 
             String token = tokenProvider.gerarToken(authentication);
             senhasErradas.limpar(conta);
+            // Contas criadas depois do grupo de avisos entram nele aqui; uma falha nisso não impede o login.
+            try {
+                userRepository.findByEmail(conta).ifPresent(grupoService::garantirNosAvisos);
+            } catch (RuntimeException e) {
+                log.warn("Não foi possível incluir {} no grupo de avisos: {}", conta, e.getMessage());
+            }
 
             log.info("Login realizado com sucesso para: {}", dto.getEmail());
 

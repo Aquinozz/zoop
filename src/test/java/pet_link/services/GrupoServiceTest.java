@@ -143,6 +143,55 @@ class GrupoServiceTest {
     }
 
     @Test
+    void grupoDeAvisos_ninguemSaiNemVeOsMembros() {
+        grupo.setOficial(true);
+
+        assertThatThrownBy(() -> service.remover(bia.getEmail(), 30L, 2L)).isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> service.membros(bia.getEmail(), 30L)).isInstanceOf(ForbiddenException.class);
+        verify(membroRepository, never()).delete(any());
+    }
+
+    @Test
+    void grupoDeAvisos_contaExcluidaSaiSemPromoverNinguem() {
+        grupo.setOficial(true);
+        when(membroRepository.findByUsuario_Id(2L)).thenReturn(List.of(daBia));
+
+        service.sairDeTodos(bia);
+
+        verify(membroRepository).delete(daBia);
+        verify(conversaRepository, never()).apagar(any());
+        assertThat(daAna.isAdmin()).isTrue();
+    }
+
+    @Test
+    void garantirNosAvisos_incluiQuemFaltaEDeixaAEquipeDeFora() {
+        grupo.setOficial(true);
+        when(conversaRepository.findFirstByOficialTrue()).thenReturn(Optional.of(grupo));
+        Users carla = usuario(3L, "carla@email.com");
+        Users equipe = Users.builder().id(9L).nome("Admin").email("admin@zoop").roles(Set.of(new RolesEntity("ROLE_ADMIN"))).build();
+
+        service.garantirNosAvisos(carla);
+        service.garantirNosAvisos(ana);
+        service.garantirNosAvisos(equipe);
+
+        verify(chatService).adicionarMembro(grupo, carla, false);
+        verify(chatService, never()).adicionarMembro(grupo, ana, false);
+        verify(chatService, never()).adicionarMembro(grupo, equipe, false);
+    }
+
+    @Test
+    void publicarAviso_atualizaAPreviaComoEquipe() {
+        grupo.setOficial(true);
+        when(conversaRepository.findFirstByOficialTrue()).thenReturn(Optional.of(grupo));
+        Users equipe = usuario(9L, "admin@zoop");
+
+        service.publicarAviso(equipe.getEmail(), "  Novidade: agora tem grupos!  ");
+
+        assertThat(grupo.getPrevia()).isEqualTo("Equipe Zoop: Novidade: agora tem grupos!");
+        verify(mensagemRepository).save(org.mockito.ArgumentMatchers.argThat(mensagem -> "Novidade: agora tem grupos!".equals(mensagem.getTexto())));
+    }
+
+    @Test
     void adicionar_avisaQuemFoiAdicionado() {
         Users carla = usuario(3L, "carla@email.com");
 

@@ -148,6 +148,7 @@ public class ChatService {
         MembroModel membro = membroDe(conversaId, eu);
         ConversaModel conversa = membro.getConversa();
         if (conversa.getBloqueadaPor() != null) throw new ForbiddenException("Esta conversa está bloqueada e não aceita novas mensagens.");
+        if (conversa.isOficial()) throw new ForbiddenException("Só a equipe do Zoop envia mensagens no grupo de avisos.");
         String limpo = texto == null ? "" : texto.trim();
         boolean temFoto = foto != null && !foto.isEmpty();
         if (limpo.isEmpty() && !temFoto) throw new BadRequestException("Escreva uma mensagem ou envie uma foto.");
@@ -231,7 +232,7 @@ public class ChatService {
         ConversaModel conversa = eu.getConversa();
         Users bloqueou = conversa.getBloqueadaPor();
         ChatDTO.Grupo grupo = conversa.isGrupo()
-                ? new ChatDTO.Grupo(conversa.getNome(), conversa.getDescricao(), conversa.getFotoUrl(), conversa.isPublico(), membros, eu.isAdmin())
+                ? new ChatDTO.Grupo(conversa.getNome(), conversa.getDescricao(), conversa.getFotoUrl(), conversa.isPublico(), membros, eu.isAdmin(), conversa.isOficial())
                 : null;
         return new ChatDTO.Conversa(conversa.getId(), conversa.getTipo(), outro != null ? ComunidadeDTO.Autor.de(outro) : null, grupo,
                 conversa.getPrevia(), conversa.getAtualizadaEm(), naoLidas,

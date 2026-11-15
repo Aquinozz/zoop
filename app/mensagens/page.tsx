@@ -125,8 +125,8 @@ function Conversa({ conversa, onAtividade }: { conversa: ChatConversa; onAtivida
         <AvatarDa conversa={conversa} />
         {conversa.grupo ? (
           <span>
-            <button className="zoop-chat__titulo" type="button" onClick={() => setDetalhes(true)}><strong>{conversa.grupo.nome}</strong></button>
-            <small>{conversa.grupo.membros} {conversa.grupo.membros === 1 ? "membro" : "membros"} · {conversa.grupo.publico ? "público" : "privado"}</small>
+            {conversa.grupo.oficial ? <strong>{conversa.grupo.nome}</strong> : <button className="zoop-chat__titulo" type="button" onClick={() => setDetalhes(true)}><strong>{conversa.grupo.nome}</strong></button>}
+            <small>{conversa.grupo.oficial ? "Avisos da equipe do Zoop" : `${conversa.grupo.membros} ${conversa.grupo.membros === 1 ? "membro" : "membros"} · ${conversa.grupo.publico ? "público" : "privado"}`}</small>
           </span>
         ) : (
           <span>
@@ -134,11 +134,11 @@ function Conversa({ conversa, onAtividade }: { conversa: ChatConversa; onAtivida
             <small>{papelDe(conversa.com!)}</small>
           </span>
         )}
-        {conversa.grupo && <button className="zoop-text-button zoop-chat__bloquear" type="button" onClick={() => setDetalhes(true)}><Users /> Membros</button>}
+        {conversa.grupo && !conversa.grupo.oficial && <button className="zoop-text-button zoop-chat__bloquear" type="button" onClick={() => setDetalhes(true)}><Users /> Membros</button>}
         {!conversa.grupo && (!conversa.bloqueada || conversa.bloqueadaPorMim) && (
           <button className="zoop-text-button zoop-chat__bloquear" type="button" onClick={alternarBloqueio}><Ban /> {conversa.bloqueada ? "Desbloquear" : "Bloquear"}</button>
         )}
-        <button className="zoop-text-button zoop-chat__bloquear" type="button" onClick={() => setDenunciando(true)}><Flag /> Denunciar</button>
+        {!conversa.grupo?.oficial && <button className="zoop-text-button zoop-chat__bloquear" type="button" onClick={() => setDenunciando(true)}><Flag /> Denunciar</button>}
       </header>
       {denunciando && <DenunciaModal alvo={{ conversaId: conversa.id }} onClose={() => setDenunciando(false)} />}
       {detalhes && (
@@ -162,7 +162,7 @@ function Conversa({ conversa, onAtividade }: { conversa: ChatConversa; onAtivida
             <Fragment key={mensagem.id}>
               {novoDia && <p className="zoop-chat__dia">{sameDay(quando, new Date()) ? "Hoje" : formatShortDate(mensagem.criadaEm)}</p>}
               <div className={`zoop-chat__msg ${mensagem.minha ? "is-minha" : ""}`}>
-                {conversa.grupo && !mensagem.minha && <Link className="zoop-chat__autor" href={perfilHref(mensagem.autor)}>{mensagem.autor.nome}</Link>}
+                {conversa.grupo && !mensagem.minha && <Link className="zoop-chat__autor" href={perfilHref(mensagem.autor)}>{mensagem.autor.equipe ? "Equipe Zoop" : mensagem.autor.nome}</Link>}
                 {mensagem.foto && <FotoPrivada arquivo={mensagem.foto} alt={`Foto enviada por ${mensagem.minha ? "você" : mensagem.autor.nome}`} carregar={chatService.midia} />}
                 {mensagem.texto && <p>{mensagem.texto}</p>}
                 <small>{formatTime(mensagem.criadaEm)}</small>
@@ -172,7 +172,9 @@ function Conversa({ conversa, onAtividade }: { conversa: ChatConversa; onAtivida
         })}
       </div>
 
-      {conversa.bloqueada ? (
+      {conversa.grupo?.oficial ? (
+        <p className="zoop-chat__bloqueada" role="status">Só a equipe do Zoop envia mensagens neste grupo.</p>
+      ) : conversa.bloqueada ? (
         <p className="zoop-chat__bloqueada" role="status">
           {conversa.bloqueadaPorMim ? "Você bloqueou esta conversa. Ninguém envia mensagens até você desbloquear." : conversa.grupo ? "Este grupo foi bloqueado pela moderação e não aceita novas mensagens." : "Esta conversa foi bloqueada e não aceita novas mensagens."}
         </p>
@@ -267,7 +269,8 @@ function Mensagens() {
       ) : (
         <div className={`zoop-chat zoop-reveal ${ativa ? "has-ativa" : ""}`}>
           <nav className="zoop-panel zoop-chat__lista" aria-label="Conversas">
-            {conversas.map((conversa) => (
+            {/* O grupo de avisos fica fixado no topo. */}
+            {[...conversas].sort((a, b) => Number(!!b.grupo?.oficial) - Number(!!a.grupo?.oficial)).map((conversa) => (
               <Link className={conversa.id === ativaId ? "is-active" : ""} href={`/mensagens?c=${conversa.id}`} key={conversa.id}>
                 <AvatarDa conversa={conversa} />
                 <span>

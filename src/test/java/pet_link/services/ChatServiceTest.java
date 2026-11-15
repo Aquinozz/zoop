@@ -222,6 +222,14 @@ class ChatServiceTest {
     }
 
     @Test
+    void grupoDeAvisos_membroNaoEnvia() {
+        conversa.setTipo(ConversaTipo.GRUPO);
+        conversa.setOficial(true);
+        assertThatThrownBy(() -> service.enviar(tutor.getEmail(), 10L, "oi", null)).isInstanceOf(ForbiddenException.class);
+        verify(mensagemRepository, never()).save(any());
+    }
+
+    @Test
     void grupo_naoTemBloqueio() {
         conversa.setTipo(ConversaTipo.GRUPO);
         assertThatThrownBy(() -> service.definirBloqueio(tutor.getEmail(), 10L, true)).isInstanceOf(BadRequestException.class);
