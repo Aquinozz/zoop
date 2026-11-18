@@ -1,4 +1,9 @@
 .git
+.github
+.mvn
+mvnw
+mvnw.cmd
+.claude
 .gitignore
 .env
 .env.example

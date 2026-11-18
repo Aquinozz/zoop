@@ -13,6 +13,12 @@ FROM maven:3.9-eclipse-temurin-21 AS backend-build
 WORKDIR /app
 
 COPY pom.xml ./
+
+# As dependências ficam numa camada própria: só são baixadas de novo quando o pom.xml muda.
+RUN mvn -B -q dependency:go-offline \
+    -Daether.connector.http.retryHandler.count=3 \
+    -Daether.connector.http.retryHandler.requestTimeout=30000
+
 COPY src ./src
 
 RUN mvn -B -DskipTests \
@@ -31,9 +37,22 @@ RUN apt-get update \
 COPY package.json package-lock.json .npmrc ./
 
 RUN npm ci
-COPY . .
+
+# Só o que o build do frontend usa: com "COPY . .", mudar um arquivo Java refazia o build do frontend.
+COPY next.config.ts postcss.config.mjs tsconfig.json vite.config.ts ./
+COPY app ./app
+COPY components ./components
+COPY lib ./lib
+COPY public ./public
+COPY vendor ./vendor
+COPY worker ./worker
 
 RUN npm run build
+
+# O container só roda "vinext start": o Next completo e as ferramentas de lint e de tipos não são usados em produção.
+# Testado: node_modules cai de 812 MB para 445 MB e as páginas seguem respondendo. Se um dia o vinext passar a
+# exigir o "next" em execução, o container não sobe e o erro aparece no log do frontend.
+RUN rm -rf node_modules/next node_modules/@next node_modules/typescript node_modules/eslint* node_modules/@eslint*
 
 # --- Estagio 3: runtime (JRE + Node + nginx) ----------------------------
 # Base Ubuntu (temurin) garante o JRE 21; o Node e copiado do estagio 2
@@ -51,10 +70,8 @@ RUN apt-get update \
     && rm -f /etc/nginx/sites-enabled/default \
     && mkdir -p /app/uploads
 
+# Só o binário do Node: o entrypoint roda node_modules/.bin/vinext e não usa npm nem npx.
 COPY --from=frontend-build /usr/local/bin/node /usr/local/bin/node
-COPY --from=frontend-build /usr/local/bin/npm /usr/local/bin/npm
-COPY --from=frontend-build /usr/local/bin/npx /usr/local/bin/npx
-COPY --from=frontend-build /usr/local/lib/node_modules /usr/local/lib/node_modules
 
 COPY render/nginx.conf /etc/nginx/conf.d/default.conf
 COPY render/entrypoint.sh /app/entrypoint.sh
