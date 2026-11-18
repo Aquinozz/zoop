@@ -74,6 +74,7 @@ public class AdminService {
         Users usuario = userRepository.findById(usuarioId).orElseThrow(() -> new ResourceNotFoundException("Profissional não encontrado."));
         if (usuario.getPrestador() == null) throw new ResourceNotFoundException("Profissional não encontrado.");
         usuario.getPrestador().setVerificado(verificado);
+        log.info("Selo de verificado do profissional {} {}", usuarioId, verificado ? "concedido" : "retirado");
     }
 
     /**
@@ -104,6 +105,7 @@ public class AdminService {
             throw new BadRequestException("Este profissional tem uma assinatura em andamento no Stripe. Cancele-a por lá antes de mudar a isenção.");
         }
         usuario.getPrestador().setAssinaturaStatus(isento ? AssinaturaStatus.ISENTO : AssinaturaStatus.PENDENTE);
+        log.info("Profissional {} {}", usuarioId, isento ? "isento da mensalidade" : "passou a ser cobrado");
     }
 
     /**
@@ -127,6 +129,7 @@ public class AdminService {
     @Transactional
     public PrestadorResponseDTO editarProfissional(Long usuarioId, AdminDTO.EditarProfissional dto) {
         PrestadorResponseDTO atualizado = prestadorService.atualizarPorAdmin(usuarioId, dto);
+        log.info("Dados do profissional {} corrigidos pelo admin", usuarioId);
         notificacaoService.notificar(userRepository.getReferenceById(usuarioId),
                 "A equipe Zoop atualizou os dados do seu perfil profissional.", "/profissional/servicos");
         return atualizado;

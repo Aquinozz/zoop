@@ -215,7 +215,9 @@ public class ComunidadeService {
             post.getFotos().add(nome);
         }
 
-        return paraDTO(postRepository.save(post), eu, Map.of(), null, 0, false);
+        PostModel salvo = postRepository.save(post);
+        log.info("Usuário {} publicou o post {} ({} foto(s))", eu.getId(), salvo.getId(), arquivos.size());
+        return paraDTO(salvo, eu, Map.of(), null, 0, false);
     }
 
     @Transactional
@@ -224,6 +226,7 @@ public class ComunidadeService {
         PostModel post = postRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Publicação não encontrada."));
         exigirAutorOuAdmin(eu, post.getAutor());
         post.setStatus(ConteudoStatus.REMOVIDO);
+        log.info("Post {} removido pelo usuário {}", id, eu.getId());
     }
 
     @Transactional(readOnly = true)
@@ -255,6 +258,7 @@ public class ComunidadeService {
         ComentarioModel comentario = comentarioRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Comentário não encontrado."));
         exigirAutorOuAdmin(eu, comentario.getAutor());
         comentario.setStatus(ConteudoStatus.REMOVIDO);
+        log.info("Comentário {} removido pelo usuário {}", id, eu.getId());
     }
 
     /** Uma reação por pessoa em cada publicação: reagir de novo troca o tipo. */
@@ -303,6 +307,7 @@ public class ComunidadeService {
         denuncia.setMotivo(dto.motivo().trim());
         denuncia.setCriadaEm(LocalDateTime.now());
         denunciaRepository.save(denuncia);
+        log.info("Denúncia {} registrada pelo usuário {}", denuncia.getId(), eu.getId());
     }
 
     @Transactional(readOnly = true)

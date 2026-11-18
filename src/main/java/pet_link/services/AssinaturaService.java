@@ -53,6 +53,7 @@ public class AssinaturaService {
         if (status == AssinaturaStatus.ATRASADA && prestador.getStripeCustomerId() != null) {
             throw new BadRequestException("Há um pagamento pendente na sua assinatura. Use \"Atualizar pagamento\" para regularizar.");
         }
+        log.info("Checkout da mensalidade iniciado pelo profissional {}", usuario.getId());
         return stripe.criarCheckout(usuario.getId(), usuario.getEmail(), prestador.getStripeCustomerId());
     }
 
@@ -62,6 +63,7 @@ public class AssinaturaService {
         exigirCobrancaLigada();
         PrestadorModel prestador = prestadorDe(email);
         if (prestador.getStripeCustomerId() == null) throw new BadRequestException("Você ainda não tem uma assinatura para gerenciar.");
+        log.info("Portal de pagamento aberto pelo profissional {}", prestador.getId());
         return stripe.criarPortal(prestador.getStripeCustomerId());
     }
 
@@ -75,7 +77,11 @@ public class AssinaturaService {
     public void processarEvento(String corpo, String cabecalhoDeAssinatura) throws SignatureVerificationException {
         StripeGateway.Evento evento = stripe.validarEvento(corpo, cabecalhoDeAssinatura);
         boolean interessa = evento.tipo().equals("checkout.session.completed") || evento.tipo().startsWith("customer.subscription.");
-        if (!interessa || evento.assinaturaId() == null) return;
+        if (!interessa || evento.assinaturaId() == null) {
+            log.debug("Stripe: evento {} ignorado", evento.tipo());
+            return;
+        }
+        log.info("Stripe: processando o evento {} da assinatura {}", evento.tipo(), evento.assinaturaId());
 
         StripeGateway.Assinatura assinatura = stripe.buscarAssinatura(evento.assinaturaId());
         Optional<PrestadorModel> dono = prestadorRepository.findByStripeSubscriptionId(assinatura.id());

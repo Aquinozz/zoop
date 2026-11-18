@@ -72,6 +72,7 @@ public class GrupoService {
         Users eu = chatService.usuario(email);
         ConversaModel grupo = comoAdmin(id, eu).getConversa();
         preencher(grupo, dados);
+        log.info("Usuário {} editou o grupo {}", eu.getId(), id);
         return chatService.dto(grupo, eu);
     }
 
@@ -112,6 +113,7 @@ public class GrupoService {
                 throw new ForbiddenException("Este grupo é privado: só entra quem um administrador adiciona.");
             }
             chatService.adicionarMembro(grupo, eu, false);
+            log.info("Usuário {} entrou no grupo {}", eu.getId(), id);
         }
         return chatService.dto(grupo, eu);
     }
@@ -139,6 +141,7 @@ public class GrupoService {
             throw new BadRequestException("Essa pessoa já está no grupo.");
         }
         chatService.adicionarMembro(grupo, novo, false);
+        log.info("Usuário {} adicionou o usuário {} ao grupo {}", eu.getId(), novo.getId(), id);
         notificacaoService.notificar(novo, ComunidadeDTO.Autor.de(eu).nome() + " adicionou você ao grupo " + grupo.getNome() + ".", "/mensagens?c=" + grupo.getId());
         return new ChatDTO.Membro(ComunidadeDTO.Autor.de(novo), false, false);
     }
@@ -155,6 +158,7 @@ public class GrupoService {
         if (!membroRepository.existsByConversa_IdAndAdminTrue(id)) {
             throw new BadRequestException("O grupo precisa de pelo menos um administrador. Nomeie outro antes.");
         }
+        log.info("Usuário {} {} o usuário {} como administrador do grupo {}", eu.getId(), admin ? "nomeou" : "tirou", usuarioId, id);
     }
 
     /** Administrador remove alguém, ou o próprio membro sai. */
@@ -166,6 +170,8 @@ public class GrupoService {
         MembroModel membro = membroRepository.findByConversa_IdAndUsuario_Id(id, usuarioId)
                 .orElseThrow(() -> new ResourceNotFoundException("Essa pessoa não está no grupo."));
         sair(membro);
+        if (usuarioId.equals(eu.getId())) log.info("Usuário {} saiu do grupo {}", eu.getId(), id);
+        else log.info("Usuário {} removeu o usuário {} do grupo {}", eu.getId(), usuarioId, id);
     }
 
     /** Apaga o grupo para todos: mensagens, fotos, membros e as denúncias sobre ele. */

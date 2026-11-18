@@ -107,6 +107,7 @@ public class ChatService {
             conversa = conversaRepository.save(conversa);
             adicionarMembro(conversa, eu, false);
             adicionarMembro(conversa, outro, false);
+            log.info("Usuário {} abriu a conversa {} com o usuário {}", eu.getId(), conversa.getId(), outro.getId());
         }
         return dto(conversa, eu);
     }
@@ -125,6 +126,7 @@ public class ChatService {
             }
             conversa.setBloqueadaPor(null);
         }
+        log.info("Usuário {} {} a conversa {}", eu.getId(), bloquear ? "bloqueou" : "desbloqueou", conversaId);
         return dto(conversa, eu);
     }
 
@@ -170,7 +172,9 @@ public class ChatService {
         conversa.setAtualizadaEm(mensagem.getCriadaEm());
         conversa.setPrevia(previa.substring(0, Math.min(previa.length(), MAX_PREVIA)));
         membro.setLeuEm(mensagem.getCriadaEm());
-        return paraDTO(mensagemRepository.save(mensagem), eu);
+        MensagemModel salva = mensagemRepository.save(mensagem);
+        log.debug("Mensagem {} enviada na conversa {} pelo usuário {} (foto: {})", salva.getId(), conversaId, eu.getId(), temFoto);
+        return paraDTO(salva, eu);
     }
 
     @Transactional(readOnly = true)

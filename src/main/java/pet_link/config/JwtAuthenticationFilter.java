@@ -66,6 +66,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 // O token vale 15 min: sem esta consulta, a conta desativada ou excluída seguiria entrando até ele vencer.
                 UserRepository usuarios = userRepository.getIfAvailable();
                 if (username != null && usuarios != null && !usuarios.contaAtivaPorEmail(username)) {
+                    log.debug("Token de conta inativa recusado em {}", request.getRequestURI());
                     request.setAttribute(ERRO_TOKEN, "Sua conta não está mais ativa. Entre novamente.");
                 } else if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
 
@@ -84,8 +85,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 }
             } catch (ExpiredJwtException e) {
                 // Segue sem autenticar: rotas públicas continuam funcionando e as protegidas respondem 401.
+                log.debug("Token expirado em {}", request.getRequestURI());
                 request.setAttribute(ERRO_TOKEN, "Sua sessão expirou. Entre novamente.");
             } catch (JwtException | IllegalArgumentException e) {
+                log.warn("Token inválido em {}: {}", request.getRequestURI(), e.getClass().getSimpleName());
                 request.setAttribute(ERRO_TOKEN, "Token de acesso inválido. Entre novamente.");
             } catch (DataAccessException e) {
                 // Banco sem conexão livre (sobrecarga): sem esta resposta, a exceção virava 401 e o site deslogava a pessoa.
