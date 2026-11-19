@@ -6,7 +6,7 @@ import Link from "next/link";
 import { PublicHeader } from "@/components/zoop/public-header";
 import { authService } from "@/lib/services";
 
-/** Moldura das páginas de termos e de privacidade: cabeçalho público, título, data e texto corrido. */
+/** Moldura das páginas de termos, privacidade e LGPD: cabeçalho público, título, data e texto corrido. */
 export function DocumentoLegal({ titulo, atualizadoEm, children }: { titulo: string; atualizadoEm: string; children: ReactNode }) {
   return (
     <div className="site-shell">
@@ -16,7 +16,8 @@ export function DocumentoLegal({ titulo, atualizadoEm, children }: { titulo: str
         <p className="zoop-legal__data">Última atualização: {atualizadoEm}</p>
         {children}
         <p className="zoop-legal__rodape">
-          Veja também os <Link href="/termos">termos de uso</Link> e a <Link href="/privacidade">política de privacidade</Link>.
+          Veja também os <Link href="/termos">termos de uso</Link>, a <Link href="/privacidade">política de privacidade</Link> e os{" "}
+          <Link href="/lgpd">seus direitos pela LGPD</Link>.
         </p>
       </main>
     </div>
