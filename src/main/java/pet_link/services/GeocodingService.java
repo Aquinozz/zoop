@@ -2,6 +2,7 @@ package pet_link.services;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
@@ -17,7 +18,11 @@ public class GeocodingService {
     private final RestTemplate restTemplate;
 
     public GeocodingService() {
-        this.restTemplate = new RestTemplate();
+        // Sem tempo limite, um Nominatim lento prende a conexão do banco no cadastro de profissional (que roda numa transação).
+        SimpleClientHttpRequestFactory fabrica = new SimpleClientHttpRequestFactory();
+        fabrica.setConnectTimeout(2000);
+        fabrica.setReadTimeout(5000);
+        this.restTemplate = new RestTemplate(fabrica);
         // O Nominatim recusa (403) clientes sem identificação, como o User-Agent padrão do Java.
         this.restTemplate.getInterceptors().add((request, body, execution) -> {
             request.getHeaders().set("User-Agent", "Zoop/1.0 (+https://github.com/Aquinozz/zoop)");
