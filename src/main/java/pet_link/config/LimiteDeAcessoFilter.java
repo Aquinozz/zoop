@@ -19,6 +19,7 @@ import java.util.Set;
 
 /**
  * Freia força bruta e cadastros em massa: limita, por IP, as chamadas de login e de criação de conta.
+ * Também limita a busca "perto de mim", que é pública e cada chamada pode gastar a cota paga do Mapbox.
  * O limite de senhas erradas por e-mail fica no AuthenticationService.
  */
 @Slf4j
@@ -26,10 +27,12 @@ import java.util.Set;
 public class LimiteDeAcessoFilter extends OncePerRequestFilter {
 
     private static final String LOGIN = "/auth/login";
+    private static final String PROXIMOS = "/prestadores/proximos";
     private static final Set<String> CADASTROS = Set.of("/auth/register", "/auth/register-profissional");
 
     private final LimiteDeTentativas logins = new LimiteDeTentativas(30, Duration.ofMinutes(5));
     private final LimiteDeTentativas cadastros = new LimiteDeTentativas(10, Duration.ofHours(1));
+    private final LimiteDeTentativas proximos = new LimiteDeTentativas(30, Duration.ofMinutes(1));
 
     /**
      * Quantos proxies nossos acrescentam o IP de quem os chamou ao X-Forwarded-For. No Render o nginx acrescenta
@@ -41,7 +44,9 @@ public class LimiteDeAcessoFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(@Nonnull HttpServletRequest request) {
         String path = request.getRequestURI();
-        return !"POST".equals(request.getMethod()) || !(LOGIN.equals(path) || CADASTROS.contains(path));
+        boolean escrita = "POST".equals(request.getMethod()) && (LOGIN.equals(path) || CADASTROS.contains(path));
+        boolean busca = "GET".equals(request.getMethod()) && PROXIMOS.equals(path);
+        return !escrita && !busca;
     }
 
     @Override
@@ -49,7 +54,8 @@ public class LimiteDeAcessoFilter extends OncePerRequestFilter {
                                     @Nonnull HttpServletResponse response,
                                     @Nonnull FilterChain filterChain) throws ServletException, IOException {
         String ip = ipDoCliente(request);
-        LimiteDeTentativas limite = LOGIN.equals(request.getRequestURI()) ? logins : cadastros;
+        String path = request.getRequestURI();
+        LimiteDeTentativas limite = LOGIN.equals(path) ? logins : PROXIMOS.equals(path) ? proximos : cadastros;
         if (limite.tentar(ip)) {
             filterChain.doFilter(request, response);
             return;

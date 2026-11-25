@@ -25,6 +25,13 @@ class LimiteDeAcessoFilterTest {
         return request;
     }
 
+    private static MockHttpServletRequest get(String path, String encaminhado) {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", path);
+        request.setRemoteAddr("10.0.0.1");
+        request.addHeader("X-Forwarded-For", encaminhado);
+        return request;
+    }
+
     private int status(MockHttpServletRequest request) throws Exception {
         MockHttpServletResponse response = new MockHttpServletResponse();
         filtro.doFilter(request, response, new MockFilterChain());
@@ -59,6 +66,19 @@ class LimiteDeAcessoFilterTest {
             assertThat(status(post(path, "200.0.0.9, 10.1.1.1"))).isEqualTo(200);
         }
         assertThat(status(post("/auth/register", "200.0.0.9, 10.1.1.1"))).isEqualTo(429);
+    }
+
+    @Test
+    void recusaABuscaPorPertoDepoisDeTrintaChamadasPorMinutoDoMesmoIp() throws Exception {
+        for (int i = 0; i < 30; i++) {
+            assertThat(status(get("/prestadores/proximos", "200.0.0.9, 10.1.1.1"))).isEqualTo(200);
+        }
+        assertThat(status(get("/prestadores/proximos", "200.0.0.9, 10.1.1.1"))).isEqualTo(429);
+        assertThat(status(get("/prestadores/proximos", "200.0.0.8, 10.1.1.1"))).isEqualTo(200);
+        // As outras buscas públicas ficam de fora.
+        for (int i = 0; i < 50; i++) {
+            assertThat(status(get("/prestadores/busca", "200.0.0.9, 10.1.1.1"))).isEqualTo(200);
+        }
     }
 
     @Test
