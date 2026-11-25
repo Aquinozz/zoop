@@ -19,7 +19,7 @@ import java.util.Objects;
  * Lembra tutor e profissional dos atendimentos confirmados: um na véspera (até 24 h antes) e outro pouco antes
  * (até 2 h antes). Cada lembrete guarda o horário para o qual saiu; remarcado, ele sai de novo para o horário novo.
  */
-// ponytail: roda em cada instância; com mais de uma, travar a rodada (ShedLock ou "select ... for update skip locked").
+// Roda em cada instância; com mais de uma, travar a rodada (ShedLock ou "select ... for update skip locked").
 @Slf4j
 @Service
 @RequiredArgsConstructor

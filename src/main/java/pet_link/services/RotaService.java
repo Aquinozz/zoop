@@ -28,7 +28,7 @@ public class RotaService {
             "https://api.mapbox.com/directions-matrix/v1/mapbox/driving-traffic/%s?sources=0&annotations=duration,distance&access_token=%s";
     /** Com trânsito o Mapbox aceita até 10 coordenadas por chamada: a origem e 9 profissionais. */
     private static final int POR_CHAMADA = 9;
-    // ponytail: só os 18 mais próximos em linha reta ganham tempo (2 chamadas por busca); o resto fica com os km.
+    // Só os 18 mais próximos em linha reta ganham tempo (2 chamadas por busca); o resto fica com os km.
     private static final int MAXIMO = 18;
     /** O trânsito muda devagar: a mesma origem (arredondada em ~100 m) reaproveita o resultado por 5 minutos. */
     private static final long VALIDADE_MS = 5 * 60_000;
@@ -53,7 +53,7 @@ public class RotaService {
         if (token == null || token.isBlank()) return;
         String origem = String.format(Locale.ROOT, "%.3f,%.3f", lat, lng);
         long agora = System.currentTimeMillis();
-        // ponytail: limpeza simples quando cresce demais; um cache com expiração só se o volume pedir.
+        // Limpeza simples quando cresce demais; um cache com expiração só se o volume pedir.
         if (cache.size() > 5000) cache.clear();
 
         List<PrestadorResponseDTO> faltando = prestadores.stream().limit(MAXIMO)

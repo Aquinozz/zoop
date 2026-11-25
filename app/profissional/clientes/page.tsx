@@ -31,7 +31,7 @@ export default function ClientsPage() {
 
   const load = useCallback(() => {
     // Último ano e o que vem pela frente: a lista inteira crescia sem fim (milhares de atendimentos por ano numa clínica).
-    // ponytail: agrupado no navegador; com muitos clientes, agrupar no servidor (um item por pet) e paginar.
+    // Agrupado no navegador; com muitos clientes, agrupar no servidor (um item por pet) e paginar.
     const umAnoAtras = new Date();
     umAnoAtras.setFullYear(umAnoAtras.getFullYear() - 1);
     agendamentoService.listar({ de: isoDay(umAnoAtras) }).then((data) => { setAppointments(data); setError(false); }).catch(() => setError(true));
