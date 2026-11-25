@@ -21,7 +21,7 @@ if (!/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(BASE) && process.env.E2
 const PROFISSIONAL_EMAIL = "clinica@petfeliz.com";
 // Conta da equipe (admin): os mesmos valores do backend; sem eles, o padrão do DataInitializer.
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? "admin@petlink.com";
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? "admin123";
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
 const comentario = `Atendimento excelente (e2e ${Date.now()})`;
 const page = await openBrowser();
 const passo = (texto) => console.log(`• ${texto}`);

@@ -143,7 +143,7 @@ zoop/
 - API: `http://localhost:8080`
 - Swagger (apenas admin): `http://localhost:8080/swagger-ui/index.html`
 
-Na primeira subida, o `DataInitializer` cria um admin, um tutor de exemplo e profissionais de demonstração.
+Na primeira subida, o `DataInitializer` cria o admin (com o e-mail e a senha de `ADMIN_EMAIL` e `ADMIN_PASSWORD`), um tutor de exemplo e profissionais de demonstração.
 
 O login e o cadastro têm limite de tentativas: 30 logins a cada 5 minutos e 10 contas por hora por IP, e cinco senhas erradas seguidas bloqueiam a conta por 15 minutos. A contagem fica em memória e zera a cada deploy.
 
@@ -289,7 +289,7 @@ O `.env` (ignorado pelo Git) é lido pelo Docker Compose e pelo Spring Boot. As 
 | `JWT_EXPIRATION` | Validade do token em ms (padrão 900000 = 15 min) |
 | `UPLOAD_DIR` | Pasta de imagens da versão antiga; o que ainda estiver nela é importado para o banco na primeira leitura (padrão `./uploads`) |
 | `ADMIN_EMAIL` | E-mail do admin inicial |
-| `ADMIN_PASSWORD` | Senha do admin inicial |
+| `ADMIN_PASSWORD` | Senha do admin inicial. Não tem valor padrão: sem ela o admin não é criado e o erro aparece no log. O `npm run test:e2e` também lê esta variável |
 | `APP_PROXIES_CONFIAVEIS` | Quantos proxies próprios acrescentam IP ao `X-Forwarded-For` antes do backend, para achar o IP real no limite de tentativas (padrão 1: o nginx do container) |
 | `CONTATO_EMAIL` | E-mail mostrado em "Esqueceu a senha?" no login (padrão: `ADMIN_EMAIL`) |
 | `API_TARGET` | (frontend, dev) endereço do backend para o proxy do Vite |

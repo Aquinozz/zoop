@@ -17,13 +17,16 @@ import pet_link.repositories.UserRepository;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+import org.springframework.test.util.ReflectionTestUtils;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest(properties = {
         "spring.jpa.database-platform=org.hibernate.dialect.H2Dialect",
         // No H2 o esquema sai das entidades; as migrações são do Postgres e rodam no teste de contexto do CI.
         "spring.flyway.enabled=false",
-        "spring.jpa.hibernate.ddl-auto=create-drop"
+        "spring.jpa.hibernate.ddl-auto=create-drop",
+        "ADMIN_PASSWORD=senha-do-teste"
 })
 @Import(DataInitializer.class)
 class DataInitializerTest {
@@ -57,7 +60,24 @@ class DataInitializerTest {
         assertThat(admin.getRoles())
                 .hasSize(1)
                 .anyMatch(r -> r.getAuthority().equals("ROLE_ADMIN"));
-        assertThat(passwordEncoder.matches("admin123", admin.getSenha())).isTrue();
+        assertThat(passwordEncoder.matches("senha-do-teste", admin.getSenha())).isTrue();
+    }
+
+    @Test
+    void run_semAdminPassword_naoCriaOAdmin_eNaoFalha() throws Exception {
+        // O admin padrão já nasce na subida do contexto de teste; por isso o teste usa um e-mail que ainda não existe.
+        Object email = ReflectionTestUtils.getField(dataInitializer, "adminEmail");
+        Object senha = ReflectionTestUtils.getField(dataInitializer, "adminPassword");
+        ReflectionTestUtils.setField(dataInitializer, "adminEmail", "outro-admin@teste.com");
+        ReflectionTestUtils.setField(dataInitializer, "adminPassword", "");
+        try {
+            dataInitializer.run();
+        } finally {
+            ReflectionTestUtils.setField(dataInitializer, "adminEmail", email);
+            ReflectionTestUtils.setField(dataInitializer, "adminPassword", senha);
+        }
+
+        assertThat(userRepository.findByEmail("outro-admin@teste.com")).isEmpty();
     }
 
     @Test

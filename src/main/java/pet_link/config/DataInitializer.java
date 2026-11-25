@@ -60,7 +60,8 @@ public class DataInitializer implements CommandLineRunner {
     @Value("${ADMIN_EMAIL:admin@petlink.com}")
     private String adminEmail;
 
-    @Value("${ADMIN_PASSWORD:admin123}")
+    /** Sem valor padrão: uma senha escrita no código é pública. Vazia, o admin não é criado. */
+    @Value("${ADMIN_PASSWORD:}")
     private String adminPassword;
 
     /** Acrescenta dias à semana de atendimento do profissional e refaz o texto do horário a partir dela. */
@@ -192,13 +193,17 @@ public class DataInitializer implements CommandLineRunner {
 
         // Admin de acesso
         if (userRepository.findByEmail(adminEmail).isEmpty()) {
-            Users admin = new Users();
-            admin.setNome("Administrador");
-            admin.setEmail(adminEmail);
-            admin.setSenha(passwordEncoder.encode(adminPassword));
-            admin.getRoles().add(roleAdmin);
-            userRepository.save(admin);
-            log.warn("Usuário admin criado com credenciais padrão. Altere a senha no .env.");
+            if (adminPassword.isBlank()) {
+                log.error("ADMIN_PASSWORD não definida: o administrador não foi criado. Defina a variável e reinicie.");
+            } else {
+                Users admin = new Users();
+                admin.setNome("Administrador");
+                admin.setEmail(adminEmail);
+                admin.setSenha(passwordEncoder.encode(adminPassword));
+                admin.getRoles().add(roleAdmin);
+                userRepository.save(admin);
+                log.info("Usuário admin criado com o e-mail de ADMIN_EMAIL.");
+            }
         }
 
         // Tutor de teste
@@ -302,9 +307,10 @@ public class DataInitializer implements CommandLineRunner {
         }
 
         // Publicação inicial da comunidade, assinada pela equipe (sem membros ou interações de exemplo).
-        if (postRepository.count() == 0) {
+        Users equipe = userRepository.findByEmail(adminEmail).orElse(null);
+        if (equipe != null && postRepository.count() == 0) {
             PostModel boasVindas = new PostModel();
-            boasVindas.setAutor(userRepository.findByEmail(adminEmail).orElseThrow());
+            boasVindas.setAutor(equipe);
             boasVindas.setTipo(PostTipo.RELATO);
             boasVindas.setCriadoEm(java.time.LocalDateTime.now());
             boasVindas.setTexto("""
