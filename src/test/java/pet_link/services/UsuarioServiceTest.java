@@ -115,6 +115,7 @@ class UsuarioServiceTest {
         verify(arquivoService).removerPorUrl("/uploads/pets/rex.jpg");
         verify(arquivoService).removerPorUrl("/uploads/usuarios/u7.jpg");
         verify(appointmentService).cancelarFuturosDe(tutor);
+        verify(appointmentService).apagarEnderecosDe(tutor);
         verify(comentarioRepository).apagarDoAutor(7L);
         verify(seguidorRepository).apagarDoUsuario(7L);
         verify(notificacaoRepository).apagarTodas(7L);

@@ -475,6 +475,16 @@ public class AppointmentService {
                 });
     }
 
+    /** Exclusão da conta do tutor: o endereço das visitas a domicílio sai de todos os agendamentos, inclusive dos passados. */
+    @Transactional
+    public void apagarEnderecosDe(Users tutor) {
+        repository.findByTutor_Id(tutor.getId()).forEach(agendamento -> {
+            agendamento.setEnderecoAtendimento(null);
+            agendamento.setLatitudeAtendimento(null);
+            agendamento.setLongitudeAtendimento(null);
+        });
+    }
+
     private boolean ehPrestadorDono(AppointmentModel appointment, Users current) {
         return temRole(current, UserRole.ROLE_PROFISSIONAL)
                 && appointment.getPrestador() != null

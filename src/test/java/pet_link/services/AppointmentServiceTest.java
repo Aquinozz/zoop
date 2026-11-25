@@ -713,6 +713,22 @@ class AppointmentServiceTest {
     }
 
     @Test
+    void apagarEnderecosDe_limpaOEnderecoDosAgendamentosDoTutor_inclusiveOsPassados() {
+        AppointmentModel passado = agendamento(AppointmentStatus.FINALIZADO);
+        passado.setAtendimentoDomiciliar(true);
+        passado.setEnderecoAtendimento("Rua das Flores, 10");
+        passado.setLatitudeAtendimento(-12.9);
+        passado.setLongitudeAtendimento(-38.5);
+        when(repository.findByTutor_Id(tutor.getId())).thenReturn(List.of(passado));
+
+        service.apagarEnderecosDe(tutor);
+
+        assertThat(passado.getEnderecoAtendimento()).isNull();
+        assertThat(passado.getLatitudeAtendimento()).isNull();
+        assertThat(passado.getLongitudeAtendimento()).isNull();
+    }
+
+    @Test
     void criar_emDataBloqueadaPeloProfissional_lancaBadRequest() {
         AppointmentRequestDTO dto = dto(pet.getId(), prestador.getId(), tutor.getId());
         prestador.getPrestador().getDiasBloqueados().add(dto.getDataHora().toLocalDate());

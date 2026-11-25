@@ -73,10 +73,12 @@ export default function PrivacidadePage() {
       <h2>6. Por quanto tempo guardamos</h2>
       <p>
         Enquanto a conta existir. Ao excluí-la, os dados pessoais são apagados ou anonimizados na hora: nome, e-mail, fotos,
-        apresentação, telefone, endereço, ficha dos pets, favoritos, publicações, comentários, seguidores e notificações, e você sai de todos os grupos. Agendamentos passados,
-        avaliações e conversas continuam no histórico da outra pessoa, mas sem identificar você (aparece &quot;Conta
-        excluída&quot;). Os agendamentos futuros são cancelados, e a mensalidade do profissional é encerrada no Stripe, que
-        mantém os registros de pagamento pelo prazo exigido em lei.
+        apresentação, telefone, endereço (inclusive o das visitas a domicílio), ficha dos pets, favoritos, publicações, comentários, seguidores e notificações, e você sai de todos os grupos. Agendamentos passados,
+        avaliações e conversas continuam no histórico da outra pessoa, com o seu nome trocado por &quot;Conta
+        excluída&quot;. O texto e as fotos das mensagens que você enviou continuam visíveis para a outra pessoa e, nos
+        grupos, para os membros; por isso, evite colocar dados pessoais nas conversas. Os agendamentos futuros são
+        cancelados, e a mensalidade do profissional é encerrada no Stripe, que mantém os registros de pagamento pelo
+        prazo exigido em lei.
       </p>
 
       <h2>7. Seus direitos</h2>

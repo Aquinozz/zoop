@@ -81,7 +81,7 @@ public class UsuarioService {
      * Apaga fotos, ficha dos pets, publicações, comentários, seguidores, favoritos e notificações, e sai dos grupos; cancela os atendimentos por vir e a
      * mensalidade no Stripe. O login deixa de existir (e-mail e senha trocados), e o token atual para de valer.
      */
-    // ponytail: mensagens de chat ficam com a outra parte, só o nome some; apagar o texto delas se um titular pedir.
+    // O texto e as fotos das mensagens ficam com a outra parte e só o nome some; a política de privacidade avisa isso.
     @Transactional
     public void excluirConta(String email, String senha) {
         Users usuario = userRepository.findByEmail(email)
@@ -100,6 +100,7 @@ public class UsuarioService {
         }
 
         appointmentService.cancelarFuturosDe(usuario);
+        appointmentService.apagarEnderecosDe(usuario);
 
         for (PostModel post : postRepository.findByAutor_Id(usuario.getId())) {
             post.getFotos().forEach(arquivoService::removerPorUrl);
