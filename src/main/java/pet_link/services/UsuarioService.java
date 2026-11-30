@@ -138,6 +138,13 @@ public class UsuarioService {
             prestador.setLatitude(null);
             prestador.setLongitude(null);
             prestador.setHorarioFuncionamento(null);
+            prestador.setDocumento(null);
+            prestador.setCrmv(null);
+            prestador.setCrmvUf(null);
+            prestador.setCnpjSituacao(null);
+            prestador.setCnpjCnae(null);
+            prestador.setCnpjRazaoSocial(null);
+            prestador.setVerificacaoMotivo(null);
             if (COBRANDO.contains(prestador.getAssinaturaStatus())) prestador.setAssinaturaStatus(AssinaturaStatus.CANCELADA);
         }
 

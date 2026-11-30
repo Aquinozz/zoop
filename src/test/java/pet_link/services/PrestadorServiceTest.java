@@ -51,6 +51,15 @@ class PrestadorServiceTest {
     @Mock
     private RotaService rotaService;
 
+    @Mock
+    private CnpjService cnpjService;
+
+    @Mock
+    private pet_link.repositories.RolesRepository rolesRepository;
+
+    @Mock
+    private org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
+
     @InjectMocks
     private PrestadorService service;
 
@@ -270,5 +279,80 @@ class PrestadorServiceTest {
         assertThatThrownBy(() -> service.atualizarPerfil(dto, "vet@test.com"))
                 .isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("Tosa");
+    }
+
+    private pet_link.dtos.PrestadorRequestDTO cadastro(pet_link.enums.PrestadorType tipo, String documento) {
+        pet_link.dtos.PrestadorRequestDTO dto = new pet_link.dtos.PrestadorRequestDTO();
+        dto.setType(tipo);
+        dto.setNomePrestador("Clínica Teste");
+        dto.setEmail("nova@test.com");
+        dto.setSenha("123456");
+        dto.setTelefone("11999999999");
+        dto.setServicos("Consulta");
+        dto.setCidade("São Paulo");
+        dto.setBairro("Centro");
+        dto.setLatitude(-23.5);
+        dto.setLongitude(-46.6);
+        dto.setAceitouTermos(true);
+        dto.setDocumento(documento);
+        return dto;
+    }
+
+    @Test
+    void registrar_semDocumentoValido_lancaBadRequest() {
+        assertThatThrownBy(() -> service.registrar(cadastro(pet_link.enums.PrestadorType.PASSEADOR, null)))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("CPF ou CNPJ");
+        assertThatThrownBy(() -> service.registrar(cadastro(pet_link.enums.PrestadorType.PASSEADOR, "529.982.247-24")))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("CPF ou CNPJ");
+    }
+
+    @Test
+    void registrar_veterinarioSemCrmv_lancaBadRequest() {
+        pet_link.dtos.PrestadorRequestDTO dto = cadastro(pet_link.enums.PrestadorType.VETERINARIO, "529.982.247-25");
+        dto.setCrmvUf("SP");
+        assertThatThrownBy(() -> service.registrar(dto)).isInstanceOf(BadRequestException.class).hasMessageContaining("CRMV");
+        dto.setCrmv("12345");
+        dto.setCrmvUf("XX");
+        assertThatThrownBy(() -> service.registrar(dto)).isInstanceOf(BadRequestException.class).hasMessageContaining("CRMV");
+    }
+
+    @Test
+    void registrar_cnpjInativo_lancaBadRequest() {
+        when(cnpjService.consultar("11222333000181")).thenReturn(Optional.of(new CnpjService.Dados("X", "BAIXADA", null, null)));
+        assertThatThrownBy(() -> service.registrar(cadastro(pet_link.enums.PrestadorType.PETSHOP, "11.222.333/0001-81")))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("BAIXADA");
+    }
+
+    private PrestadorModel registrarEGuardar(pet_link.dtos.PrestadorRequestDTO dto) {
+        when(rolesRepository.findByNome(anyString())).thenReturn(Optional.of(new RolesEntity()));
+        when(userRepository.save(any(Users.class))).thenAnswer(invocacao -> invocacao.getArgument(0));
+        service.registrar(dto);
+        org.mockito.ArgumentCaptor<PrestadorModel> salvo = org.mockito.ArgumentCaptor.forClass(PrestadorModel.class);
+        verify(prestadorRepository).save(salvo.capture());
+        return salvo.getValue();
+    }
+
+    @Test
+    void registrar_comBrasilApiForaDoAr_cadastraSemOsDadosDoCnpj() {
+        when(cnpjService.consultar("11222333000181")).thenReturn(Optional.empty());
+        PrestadorModel salvo = registrarEGuardar(cadastro(pet_link.enums.PrestadorType.PETSHOP, "11.222.333/0001-81"));
+        assertThat(salvo.getDocumento()).isEqualTo("11222333000181");
+        assertThat(salvo.getCnpjSituacao()).isNull();
+        assertThat(salvo.getVerificado()).isFalse();
+    }
+
+    @Test
+    void registrar_clinicaComCnpjAtivo_guardaCrmvEOsDadosDaReceita() {
+        when(cnpjService.consultar("11222333000181"))
+                .thenReturn(Optional.of(new CnpjService.Dados("CLINICA LTDA", "ATIVA", 7500100L, "Atividades veterinárias")));
+        pet_link.dtos.PrestadorRequestDTO dto = cadastro(pet_link.enums.PrestadorType.CLINICA_VETERINARIA, "11.222.333/0001-81");
+        dto.setCrmv("12.345");
+        dto.setCrmvUf("sp");
+        PrestadorModel salvo = registrarEGuardar(dto);
+        assertThat(salvo.getCrmv()).isEqualTo("12345");
+        assertThat(salvo.getCrmvUf()).isEqualTo("SP");
+        assertThat(salvo.getCnpjSituacao()).isEqualTo("ATIVA");
+        assertThat(salvo.getCnpjCnae()).isEqualTo("7500100 Atividades veterinárias");
+        assertThat(salvo.getCnpjRazaoSocial()).isEqualTo("CLINICA LTDA");
     }
 }

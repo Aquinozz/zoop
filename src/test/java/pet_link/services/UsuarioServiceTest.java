@@ -132,6 +132,9 @@ class UsuarioServiceTest {
         prestador.setTelefone("71 99999-0000");
         prestador.setStripeSubscriptionId("sub_123");
         prestador.setAssinaturaStatus(AssinaturaStatus.ATIVA);
+        prestador.setDocumento("11222333000181");
+        prestador.setCrmv("12345");
+        prestador.setCnpjRazaoSocial("PET FELIZ LTDA");
         profissional.setPrestador(prestador);
         when(passwordEncoder.matches("123456", "hash")).thenReturn(true);
         when(stripe.ativo()).thenReturn(true);
@@ -142,6 +145,9 @@ class UsuarioServiceTest {
         assertThat(prestador.getAssinaturaStatus()).isEqualTo(AssinaturaStatus.CANCELADA);
         assertThat(prestador.getNome()).isEqualTo("Conta excluída");
         assertThat(prestador.getTelefone()).isNull();
+        assertThat(prestador.getDocumento()).isNull();
+        assertThat(prestador.getCrmv()).isNull();
+        assertThat(prestador.getCnpjRazaoSocial()).isNull();
     }
 
     @Test

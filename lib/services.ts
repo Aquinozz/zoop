@@ -298,12 +298,14 @@ export const adminService = {
   /** Recuperação de senha: define uma senha nova, que o admin repassa à pessoa. */
   redefinirSenha: (id: number, senha: string) => api.put(`/admin/usuarios/${id}/senha`, { senha }).then((r) => r.data),
   /** Todos os profissionais, inclusive os que não estão com a mensalidade em dia. */
-  profissionais: (params: { q?: string; page?: number }) =>
+  profissionais: (params: { q?: string; page?: number; pendentes?: boolean }) =>
     api.get<Pagina<PrestadorResponseDto>>("/admin/profissionais", { params }).then((r) => r.data),
   editarProfissional: (id: number, data: EditarProfissionalDto) =>
     api.put<PrestadorResponseDto>(`/admin/profissionais/${id}`, data).then((r) => r.data),
   definirVerificado: (id: number, valor: boolean) =>
     api.put(`/admin/profissionais/${id}/verificado`, null, { params: { valor } }).then((r) => r.data),
+  recusarVerificacao: (id: number, motivo: string) =>
+    api.put(`/admin/profissionais/${id}/verificacao/recusa`, { motivo }).then((r) => r.data),
   /** O profissional entra com o e-mail e a senha definidos aqui. */
   criarProfissional: (data: NovoPrestadorDto) => api.post<PrestadorResponseDto>("/prestadores", data).then((r) => r.data),
 };

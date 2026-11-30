@@ -111,4 +111,23 @@ class AdminServiceTest {
         assertThatThrownBy(() -> service.definirIsento(9L, true)).isInstanceOf(pet_link.exceptions.BadRequestException.class);
         assertThat(prestador.getAssinaturaStatus()).isEqualTo(pet_link.enums.AssinaturaStatus.ATIVA);
     }
+
+    @Test
+    void recusarVerificacao_guardaOMotivoEAvisa_eAprovarDepoisLimpaARecusa() {
+        Users profissional = usuario(9L, "vet@email.com", "ROLE_PROFISSIONAL");
+        pet_link.models.PrestadorModel prestador = new pet_link.models.PrestadorModel();
+        prestador.setVerificado(false);
+        profissional.setPrestador(prestador);
+
+        service.recusarVerificacao(9L, " CRMV não encontrado no CFMV ");
+
+        assertThat(prestador.getVerificacaoRecusadaEm()).isNotNull();
+        assertThat(prestador.getVerificacaoMotivo()).isEqualTo("CRMV não encontrado no CFMV");
+        verify(notificacaoService).notificar(eq(profissional), contains("CRMV não encontrado"), anyString());
+
+        service.definirVerificado(9L, true);
+        assertThat(prestador.getVerificado()).isTrue();
+        assertThat(prestador.getVerificacaoRecusadaEm()).isNull();
+        assertThat(prestador.getVerificacaoMotivo()).isNull();
+    }
 }

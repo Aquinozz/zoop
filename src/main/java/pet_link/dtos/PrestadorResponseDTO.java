@@ -13,6 +13,7 @@ import pet_link.models.Users;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
 
@@ -54,6 +55,16 @@ public class PrestadorResponseDTO {
     private boolean verificado = true;
     /** Só é preenchido nas respostas do painel do admin. */
     private AssinaturaStatus assinaturaStatus;
+    /** Dados para a equipe decidir o selo; só é preenchido nas respostas do painel do admin, nunca no perfil público. */
+    private Verificacao verificacao;
+
+    public record Verificacao(String documento, String crmv, String crmvUf, String cnpjSituacao, String cnpjCnae,
+                              String cnpjRazaoSocial, LocalDateTime recusadaEm, String motivo) {
+        public static Verificacao de(PrestadorModel p) {
+            return new Verificacao(p.getDocumento(), p.getCrmv(), p.getCrmvUf(), p.getCnpjSituacao(), p.getCnpjCnae(),
+                    p.getCnpjRazaoSocial(), p.getVerificacaoRecusadaEm(), p.getVerificacaoMotivo());
+        }
+    }
 
     public PrestadorResponseDTO(Users prestador) {
         if (prestador != null) {

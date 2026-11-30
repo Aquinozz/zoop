@@ -41,3 +41,10 @@
 @media (max-width: 640px) {
   .zoop-admin-lista article.zoop-admin-lista--acoes { grid-template-columns: auto minmax(0, 1fr); }
 }
+
+/* Verificação do profissional: filtro dos pendentes e dados informados no cadastro */
+.zoop-admin-busca { flex-wrap: wrap; }
+.zoop-admin-busca label.zoop-admin-busca__filtro { flex: 0 0 auto; gap: 6px; color: var(--zoop-ink-soft); font-size: .85rem; font-weight: 600; cursor: pointer; }
+.zoop-admin-busca__filtro input { flex: 0 0 auto; width: 16px; height: 16px; accent-color: var(--zoop-lime-ink); }
+.zoop-admin-lista small.zoop-admin-verificacao { display: grid; gap: 1px; white-space: normal; }
+.zoop-admin-verificacao a { color: var(--zoop-lime-ink); font-weight: 600; }

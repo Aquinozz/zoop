@@ -8,7 +8,7 @@ import { useZoopNotice } from "@/components/zoop/app-shell";
 import { EmptyState, ErrorState, LoadingState, Modal, PageIntro, PersonAvatar, StatusPill } from "@/components/zoop/ui";
 import { errorMessage, formatPrestadorType, formatRating, initialsOf, placeOf, prestadorTypeLabels } from "@/lib/format";
 import { adminService } from "@/lib/services";
-import type { AssinaturaStatus, EditarProfissionalDto, NovoPrestadorDto, Pagina, PrestadorResponseDto, TipoPrestador } from "@/lib/types";
+import type { AssinaturaStatus, EditarProfissionalDto, NovoPrestadorDto, Pagina, PrestadorResponseDto, TipoPrestador, VerificacaoProfissional } from "@/lib/types";
 
 const assinaturas: Record<AssinaturaStatus, { rotulo: string; tom: "success" | "warning" | "info" | "neutral" }> = {
   ISENTO: { rotulo: "Isento", tom: "neutral" },
@@ -18,6 +18,64 @@ const assinaturas: Record<AssinaturaStatus, { rotulo: string; tom: "success" | "
   ATRASADA: { rotulo: "Pagamento pendente", tom: "warning" },
   CANCELADA: { rotulo: "Cancelada", tom: "neutral" },
 };
+
+/** Busca pública de profissionais do CFMV, onde a equipe confere o CRMV. */
+const BUSCA_CFMV = "https://siscad.cfmv.gov.br/paginas/busca";
+
+function formatarDocumento(documento: string) {
+  return documento.length === 14
+    ? documento.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5")
+    : documento.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, "$1.$2.$3-$4");
+}
+
+/** O que o profissional informou no cadastro e o resultado da consulta do CNPJ. */
+function DadosDaVerificacao({ verificacao }: { verificacao: VerificacaoProfissional }) {
+  if (!verificacao.documento && !verificacao.crmv) return null;
+  const cnpj = verificacao.documento?.length === 14;
+  return (
+    <small className="zoop-admin-verificacao">
+      {verificacao.documento && <span>{cnpj ? "CNPJ" : "CPF"} {formatarDocumento(verificacao.documento)}</span>}
+      {cnpj && <span>{verificacao.cnpjSituacao ? `Receita: ${verificacao.cnpjSituacao}${verificacao.cnpjRazaoSocial ? ` · ${verificacao.cnpjRazaoSocial}` : ""}${verificacao.cnpjCnae ? ` · CNAE ${verificacao.cnpjCnae}` : ""}` : "CNPJ não consultado na Receita"}</span>}
+      {verificacao.crmv && <span>CRMV {verificacao.crmv}-{verificacao.crmvUf} · <a href={BUSCA_CFMV} target="_blank" rel="noreferrer">conferir no CFMV</a></span>}
+      {verificacao.recusadaEm && <span>Selo recusado: {verificacao.motivo}</span>}
+    </small>
+  );
+}
+
+function RecusarSelo({ profissional, onClose, onRecusado }: { profissional: PrestadorResponseDto; onClose: () => void; onRecusado: () => void }) {
+  const [motivo, setMotivo] = useState("");
+  const [salvando, setSalvando] = useState(false);
+  const [erro, setErro] = useState("");
+
+  async function recusar(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setErro("");
+    setSalvando(true);
+    try {
+      await adminService.recusarVerificacao(profissional.id, motivo.trim());
+      onRecusado();
+    } catch (err) {
+      setErro(errorMessage(err, "Não foi possível recusar o selo."));
+      setSalvando(false);
+    }
+  }
+
+  return (
+    <Modal onClose={onClose} labelledBy="recusar-selo-title">
+      <span className="zoop-eyebrow">Recusar selo</span>
+      <h2 id="recusar-selo-title">{profissional.nomePrestador}</h2>
+      <form className="zoop-form-grid" onSubmit={recusar}>
+        <label className="is-wide"><span>Motivo, enviado ao profissional</span><textarea value={motivo} onChange={(event) => setMotivo(event.target.value)} maxLength={300} rows={3} placeholder="Ex.: não encontramos o CRMV informado no CFMV." required /></label>
+        <p className="zoop-booking-hint is-wide">O profissional continua na busca e recebendo agendamentos, só não ganha o selo de verificado.</p>
+        {erro && <p className="zoop-auth-error is-wide" role="alert">{erro}</p>}
+        <div className="zoop-modal-actions is-wide">
+          <button className="zoop-secondary-button" type="button" onClick={onClose}>Voltar</button>
+          <button className="zoop-primary-button" type="submit" disabled={salvando || !motivo.trim()}>{salvando ? "Recusando..." : "Recusar selo"}</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
 
 const vazio: NovoPrestadorDto = { type: "VETERINARIO", nomePrestador: "", email: "", senha: "", telefone: "", servicos: "", descricao: "", cidade: "", bairro: "" };
 
@@ -118,17 +176,19 @@ export default function AdminProfissionaisPage() {
   const [erroChave, setErroChave] = useState("");
   const [criando, setCriando] = useState(false);
   const [editando, setEditando] = useState<PrestadorResponseDto | null>(null);
-  const chave = `${busca}:${pagina}:${versao}`;
+  const [recusando, setRecusando] = useState<PrestadorResponseDto | null>(null);
+  const [pendentes, setPendentes] = useState(false);
+  const chave = `${busca}:${pendentes}:${pagina}:${versao}`;
 
   useEffect(() => {
     let cancelado = false;
-    adminService.profissionais({ q: busca || undefined, page: pagina })
+    adminService.profissionais({ q: busca || undefined, page: pagina, pendentes: pendentes || undefined })
       .then((dados) => { if (!cancelado) setResultado({ chave, dados }); })
       .catch(() => { if (!cancelado) setErroChave(chave); });
     return () => {
       cancelado = true;
     };
-  }, [busca, pagina, chave]);
+  }, [busca, pendentes, pagina, chave]);
 
   const dados = resultado?.chave === chave ? resultado.dados : null;
 
@@ -168,6 +228,7 @@ export default function AdminProfissionaisPage() {
       <form className="zoop-admin-busca zoop-reveal" role="search" onSubmit={(event) => { event.preventDefault(); setBusca(texto.trim()); setPagina(0); }}>
         <label><Search aria-hidden="true" /><input value={texto} onChange={(event) => setTexto(event.target.value)} placeholder="Buscar por nome ou serviço" aria-label="Buscar por nome ou serviço" /></label>
         <button className="zoop-secondary-button" type="submit">Buscar</button>
+        <label className="zoop-admin-busca__filtro"><input type="checkbox" checked={pendentes} onChange={(event) => { setPendentes(event.target.checked); setPagina(0); }} /> Aguardando verificação</label>
       </form>
 
       {erroChave === chave ? (
@@ -175,14 +236,14 @@ export default function AdminProfissionaisPage() {
       ) : !dados ? (
         <LoadingState label="Carregando profissionais..." />
       ) : dados.itens.length === 0 ? (
-        <EmptyState title="Nenhum profissional encontrado" description="Tente outro termo ou cadastre um novo profissional." icon={<Stethoscope />} />
+        <EmptyState title="Nenhum profissional encontrado" description={pendentes ? "Ninguém aguardando a verificação." : "Tente outro termo ou cadastre um novo profissional."} icon={<Stethoscope />} />
       ) : (
         <>
           <section className="zoop-panel zoop-admin-lista zoop-reveal" aria-label={`${dados.total} profissionais`}>
             {dados.itens.map((profissional) => (
               <article key={profissional.id}>
                 <PersonAvatar initials={initialsOf(profissional.nomePrestador)} name={profissional.nomePrestador} tone="teal" size="sm" photoUrl={profissional.fotoUrl} />
-                <span><strong>{profissional.nomePrestador}</strong><small>{formatPrestadorType(profissional.type)} · {placeOf(profissional)} · {profissional.email}</small></span>
+                <span><strong>{profissional.nomePrestador}</strong><small>{formatPrestadorType(profissional.type)} · {placeOf(profissional)} · {profissional.email}</small>{profissional.verificacao && <DadosDaVerificacao verificacao={profissional.verificacao} />}</span>
                 <div className="zoop-admin-lista__estado">
                   {profissional.assinaturaStatus && <StatusPill tone={assinaturas[profissional.assinaturaStatus].tom}>{assinaturas[profissional.assinaturaStatus].rotulo}</StatusPill>}
                   <small className="zoop-admin-lista__nota"><Star fill="currentColor" aria-hidden="true" /> {formatRating(profissional.avaliacaoMedia)}</small>
@@ -191,6 +252,7 @@ export default function AdminProfissionaisPage() {
                   <button className="zoop-text-button" type="button" onClick={() => setEditando(profissional)}>Editar dados</button>
                   {isencao(profissional) && <button className="zoop-text-button" type="button" onClick={() => alternarIsencao(profissional)}>{isencao(profissional)}</button>}
                   <button className="zoop-text-button" type="button" onClick={() => verificar(profissional)}>{profissional.verificado === false ? "Conceder selo de verificado" : "Retirar selo de verificado"}</button>
+                  {profissional.verificado === false && !profissional.verificacao?.recusadaEm && <button className="zoop-text-button" type="button" onClick={() => setRecusando(profissional)}>Recusar selo</button>}
                   <Link className="zoop-text-button" href={`/profissionais/${profissional.id}`}>Ver perfil</Link>
                 </div>
               </article>
@@ -214,6 +276,18 @@ export default function AdminProfissionaisPage() {
             setEditando(null);
             setVersao((atual) => atual + 1);
             notice(`Dados de ${profissional.nomePrestador} salvos.`);
+          }}
+        />
+      )}
+
+      {recusando && (
+        <RecusarSelo
+          profissional={recusando}
+          onClose={() => setRecusando(null)}
+          onRecusado={() => {
+            notice(`Selo recusado. ${recusando.nomePrestador} recebeu o motivo.`);
+            setRecusando(null);
+            setVersao((atual) => atual + 1);
           }}
         />
       )}

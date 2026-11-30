@@ -57,9 +57,10 @@ public class AdminController {
     @Operation(summary = "Profissionais com a situação da mensalidade, inclusive os bloqueados")
     public PaginaDTO<PrestadorResponseDTO> profissionais(
             @RequestParam(required = false) String q,
+            @RequestParam(defaultValue = "false") boolean pendentes,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
-        return service.profissionais(q, page, size);
+        return service.profissionais(q, pendentes, page, size);
     }
 
     @PutMapping("/profissionais/{id}")
@@ -73,6 +74,13 @@ public class AdminController {
     @Operation(summary = "Concede ou retira o selo de profissional verificado")
     public void definirVerificado(@PathVariable Long id, @RequestParam boolean valor) {
         service.definirVerificado(id, valor);
+    }
+
+    @PutMapping("/profissionais/{id}/verificacao/recusa")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Recusa o selo de verificado e avisa o profissional do motivo")
+    public void recusarVerificacao(@PathVariable Long id, @Valid @RequestBody AdminDTO.RecusaVerificacao dto) {
+        service.recusarVerificacao(id, dto.motivo());
     }
 
     @PutMapping("/usuarios/{id}/ativo")

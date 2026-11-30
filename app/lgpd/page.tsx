@@ -4,7 +4,7 @@ import { DocumentoLegal, EmailDeContato } from "@/components/zoop/documento-lega
 
 export default function LgpdPage() {
   return (
-    <DocumentoLegal titulo="LGPD: seus direitos na Zoop" atualizadoEm="19 de novembro de 2026">
+    <DocumentoLegal titulo="LGPD: seus direitos na Zoop" atualizadoEm="30 de novembro de 2026">
       <p>
         A Lei Geral de Proteção de Dados (Lei 13.709/2018) garante que você saiba o que é feito com os seus dados pessoais
         e decida sobre eles. Esta página reúne, num lugar só, como cada direito funciona na Zoop. Os detalhes sobre quais dados
@@ -71,7 +71,8 @@ export default function LgpdPage() {
       <h2>4. Bases legais</h2>
       <p>
         Tratamos dados para cumprir o contrato com você (conta, agendamentos, chat e avaliações), para cumprir obrigações
-        legais (registros de cobrança) e por legítimo interesse (segurança e moderação). Não vendemos dados nem fazemos perfis
+        legais (registros de cobrança) e por legítimo interesse (segurança, moderação e a conferência do CPF/CNPJ e do CRMV dos
+        profissionais para o selo de verificado). Não vendemos dados nem fazemos perfis
         para publicidade.
       </p>
 

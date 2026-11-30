@@ -148,6 +148,21 @@ export interface PrestadorResponseDto {
   verificado?: boolean;
   /** Só vem nas respostas do painel do admin. */
   assinaturaStatus?: AssinaturaStatus | null;
+  /** Dados para a equipe decidir o selo; só vem no painel do admin. */
+  verificacao?: VerificacaoProfissional | null;
+}
+
+export interface VerificacaoProfissional {
+  /** CPF (11 dígitos) ou CNPJ (14), só números. */
+  documento?: string | null;
+  crmv?: string | null;
+  crmvUf?: string | null;
+  /** Da consulta à Receita no cadastro; nulo = não foi possível consultar. */
+  cnpjSituacao?: string | null;
+  cnpjCnae?: string | null;
+  cnpjRazaoSocial?: string | null;
+  recusadaEm?: string | null;
+  motivo?: string | null;
 }
 
 export interface AtualizarPerfilDto {
@@ -460,6 +475,11 @@ export interface NovoPrestadorDto {
   bairro: string;
   /** Só no cadastro feito pelo próprio profissional. */
   aceitouTermos?: boolean;
+  /** CPF ou CNPJ; obrigatório no cadastro feito pelo próprio profissional. */
+  documento?: string;
+  /** Obrigatórios para veterinário e clínica no cadastro feito pelo próprio profissional. */
+  crmv?: string;
+  crmvUf?: string;
 }
 
 /** Assunto do aviso (a cor do ícone sai dele). */

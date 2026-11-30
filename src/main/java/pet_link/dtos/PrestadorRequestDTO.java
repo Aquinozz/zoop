@@ -42,6 +42,14 @@ public class PrestadorRequestDTO {
 
     private Double longitude;
 
+    /** CPF ou CNPJ; obrigatório só no cadastro feito pelo próprio profissional. */
+    private String documento;
+
+    /** Obrigatórios para veterinário e clínica no cadastro feito pelo próprio profissional. */
+    private String crmv;
+
+    private String crmvUf;
+
     /** Obrigatório só no cadastro feito pelo próprio profissional; o admin não aceita termos por ele. */
     private Boolean aceitouTermos;
 }

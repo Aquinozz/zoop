@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pet_link.dtos.AdminDTO;
@@ -17,6 +18,7 @@ import pet_link.enums.UserRole;
 import pet_link.exceptions.BadRequestException;
 import pet_link.exceptions.ForbiddenException;
 import pet_link.exceptions.ResourceNotFoundException;
+import pet_link.models.PrestadorModel;
 import pet_link.models.Users;
 import pet_link.repositories.AppointmentRepository;
 import pet_link.repositories.DenunciaRepository;
@@ -25,6 +27,8 @@ import pet_link.repositories.PostRepository;
 import pet_link.repositories.PrestadorRepository;
 import pet_link.repositories.PrestadorSpecs;
 import pet_link.repositories.UserRepository;
+
+import java.time.LocalDateTime;
 
 @Slf4j
 @Service
@@ -57,13 +61,18 @@ public class AdminService {
 
     /** Todos os profissionais, inclusive os que não estão com a mensalidade em dia, com a situação de cada um. */
     @Transactional(readOnly = true)
-    public PaginaDTO<PrestadorResponseDTO> profissionais(String q, int page, int size) {
+    public PaginaDTO<PrestadorResponseDTO> profissionais(String q, boolean pendentes, int page, int size) {
+        Specification<PrestadorModel> busca = PrestadorSpecs.busca(q, null, null, null, null, true, true);
+        // Aguardando a equipe: sem o selo, sem recusa e com a conta ainda existindo.
+        if (pendentes) busca = busca.and((root, query, cb) -> cb.and(cb.isFalse(root.get("verificado")),
+                cb.isNull(root.get("verificacaoRecusadaEm")), cb.isNull(root.get("user").get("excluidoEm"))));
         return PaginaDTO.de(
-                prestadorRepository.findAll(PrestadorSpecs.busca(q, null, null, null, null, true, true),
+                prestadorRepository.findAll(busca,
                         PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, MAX_PAGINA))),
                 prestador -> {
                     PrestadorResponseDTO dto = PrestadorResponseDTO.from(prestador);
                     dto.setAssinaturaStatus(prestador.getAssinaturaStatus() == null ? AssinaturaStatus.ISENTO : prestador.getAssinaturaStatus());
+                    dto.setVerificacao(PrestadorResponseDTO.Verificacao.de(prestador));
                     return dto;
                 });
     }
@@ -74,7 +83,24 @@ public class AdminService {
         Users usuario = userRepository.findById(usuarioId).orElseThrow(() -> new ResourceNotFoundException("Profissional não encontrado."));
         if (usuario.getPrestador() == null) throw new ResourceNotFoundException("Profissional não encontrado.");
         usuario.getPrestador().setVerificado(verificado);
+        if (verificado) {
+            usuario.getPrestador().setVerificacaoRecusadaEm(null);
+            usuario.getPrestador().setVerificacaoMotivo(null);
+        }
         log.info("Selo de verificado do profissional {} {}", usuarioId, verificado ? "concedido" : "retirado");
+    }
+
+    /** Recusa o selo de verificado; o profissional continua atendendo e recebe o motivo como notificação. */
+    @Transactional
+    public void recusarVerificacao(Long usuarioId, String motivo) {
+        Users usuario = userRepository.findById(usuarioId).orElseThrow(() -> new ResourceNotFoundException("Profissional não encontrado."));
+        PrestadorModel prestador = usuario.getPrestador();
+        if (prestador == null) throw new ResourceNotFoundException("Profissional não encontrado.");
+        prestador.setVerificado(false);
+        prestador.setVerificacaoRecusadaEm(LocalDateTime.now());
+        prestador.setVerificacaoMotivo(motivo.trim());
+        notificacaoService.notificar(usuario, "Não foi possível conceder o selo de verificado: " + motivo.trim(), "/profissional");
+        log.info("Selo de verificado do profissional {} recusado", usuarioId);
     }
 
     /**

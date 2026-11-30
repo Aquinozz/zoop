@@ -29,6 +29,7 @@ import pet_link.repositories.PrestadorSpecs;
 import pet_link.repositories.RolesRepository;
 import pet_link.repositories.UserRepository;
 import pet_link.utils.Disponibilidade;
+import pet_link.utils.Documento;
 import pet_link.utils.ImagemUpload;
 
 import org.springframework.web.multipart.MultipartFile;
@@ -55,12 +56,13 @@ public class PrestadorService {
     private final RotaService rotaService;
     private final AssinaturaService assinaturaService;
     private final PasswordEncoder passwordEncoder;
+    private final CnpjService cnpjService;
 
 
     /** Cadastro feito pelo admin: o profissional entra isento da mensalidade e já verificado. */
     @Transactional
     public PrestadorResponseDTO criar(PrestadorRequestDTO dto) {
-        return criar(dto, AssinaturaStatus.ISENTO, true, null);
+        return criar(dto, AssinaturaStatus.ISENTO, true, null, null);
     }
 
     /** Cadastro feito pelo próprio profissional: precisa assinar para ser liberado e começa sem o selo de verificado. */
@@ -69,10 +71,57 @@ public class PrestadorService {
         if (!Boolean.TRUE.equals(dto.getAceitouTermos())) {
             throw new BadRequestException("Aceite os termos de uso e a política de privacidade.");
         }
-        return criar(dto, assinaturaService.statusInicial(), false, LocalDateTime.now());
+        return criar(dto, assinaturaService.statusInicial(), false, LocalDateTime.now(), verificar(dto));
     }
 
-    private PrestadorResponseDTO criar(PrestadorRequestDTO dto, AssinaturaStatus assinatura, boolean verificado, LocalDateTime termosAceitosEm) {
+    /** O que o próprio profissional informa para a equipe conferir a aptidão, já validado. */
+    private record Verificacao(String documento, String crmv, String crmvUf, CnpjService.Dados cnpj) {
+        void aplicar(PrestadorModel prestador) {
+            prestador.setDocumento(documento);
+            prestador.setCrmv(crmv);
+            prestador.setCrmvUf(crmvUf);
+            if (cnpj != null) {
+                prestador.setCnpjSituacao(cnpj.situacao());
+                prestador.setCnpjCnae(cnpj.cnaeTexto());
+                prestador.setCnpjRazaoSocial(cnpj.razaoSocial());
+            }
+        }
+    }
+
+    private static final Set<PrestadorType> EXIGEM_CRMV = Set.of(PrestadorType.VETERINARIO, PrestadorType.CLINICA_VETERINARIA);
+
+    private Verificacao verificar(PrestadorRequestDTO dto) {
+        String documento = Documento.soDigitos(dto.getDocumento());
+        boolean cnpj = documento.length() == 14;
+        if (cnpj ? !Documento.cnpjValido(documento) : !Documento.cpfValido(documento)) {
+            throw new BadRequestException("Informe um CPF ou CNPJ válido.");
+        }
+
+        String crmv = null;
+        String uf = null;
+        if (EXIGEM_CRMV.contains(dto.getType())) {
+            crmv = Documento.soDigitos(dto.getCrmv());
+            uf = dto.getCrmvUf() == null ? "" : dto.getCrmvUf().trim().toUpperCase();
+            if (crmv.isEmpty() || crmv.length() > 10 || !UFS.contains(uf)) {
+                throw new BadRequestException("Informe o número do CRMV e o estado do registro.");
+            }
+        }
+
+        CnpjService.Dados dados = null;
+        if (cnpj) {
+            dados = cnpjService.consultar(documento).orElse(null);
+            if (dados != null && !dados.ativo()) {
+                throw new BadRequestException("Este CNPJ não está ativo na Receita Federal (situação: " + dados.situacao() + ").");
+            }
+        }
+        return new Verificacao(documento, crmv, uf, dados);
+    }
+
+    private static final Set<String> UFS = Set.of("AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG",
+            "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO");
+
+    private PrestadorResponseDTO criar(PrestadorRequestDTO dto, AssinaturaStatus assinatura, boolean verificado, LocalDateTime termosAceitosEm,
+                                       Verificacao verificacao) {
         log.info("Criando prestador: {}", dto.getNomePrestador());
 
         RolesEntity roleProfissional = rolesRepository.findByNome(UserRole.ROLE_PROFISSIONAL.name())
@@ -104,6 +153,7 @@ public class PrestadorService {
         prestador.setAssinaturaStatus(assinatura);
         prestador.setVerificado(verificado);
         prestador.setUser(usuarioSalvo);
+        if (verificacao != null) verificacao.aplicar(prestador);
 
         geocodePrestador(prestador, dto.getCidade(), dto.getBairro(), dto.getLatitude(), dto.getLongitude());
 

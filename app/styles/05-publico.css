@@ -117,6 +117,7 @@
 .zoop-auth-field > div:focus-within { border-color: var(--zoop-lime); box-shadow: 0 0 0 4px rgba(93,170,42,.11); }
 .zoop-auth-field svg { width: 19px; height: 19px; color: var(--zoop-muted); }
 .zoop-auth-field input { min-width: 0; width: 100%; height: 100%; color: var(--zoop-ink); background: transparent; border: 0; outline: 0; }
+.zoop-auth-row { display: grid; grid-template-columns: 1fr 112px; gap: 10px; }
 .zoop-auth-field button { width: 32px; height: 32px; display: grid; place-items: center; color: var(--zoop-muted); background: transparent; border: 0; cursor: pointer; }
 .zoop-auth-error { margin: 12px 0 0; padding: 10px 12px; color: var(--zoop-danger-ink); background: var(--zoop-danger-bg); border: 1px solid var(--zoop-danger-border); border-radius: var(--zoop-radius-md); font-size: var(--zoop-text-xs); font-weight: 600; line-height: 1.4; }
 .zoop-create-account button { color: var(--zoop-lime-ink); background: transparent; border: 0; cursor: pointer; font-weight: 700; }

@@ -103,6 +103,33 @@ public class PrestadorModel {
     /** Selo "Profissional verificado", concedido pelo admin. Nulo equivale a verdadeiro (profissionais anteriores). */
     private Boolean verificado;
 
+    /** CPF ou CNPJ (só dígitos), informado no cadastro para a verificação. Só a equipe vê. */
+    @Column(length = 14)
+    private String documento;
+
+    /** Registro no conselho, exigido de veterinários e clínicas. */
+    @Column(length = 10)
+    private String crmv;
+
+    @Column(length = 2)
+    private String crmvUf;
+
+    /** Resultado da consulta do CNPJ na BrasilAPI no cadastro; nulo quando não foi possível consultar. */
+    @Column(length = 40)
+    private String cnpjSituacao;
+
+    @Column(length = 200)
+    private String cnpjCnae;
+
+    @Column(length = 200)
+    private String cnpjRazaoSocial;
+
+    /** A equipe recusou o selo; o motivo é mostrado ao profissional. */
+    private LocalDateTime verificacaoRecusadaEm;
+
+    @Column(length = 300)
+    private String verificacaoMotivo;
+
     /** Aparece na busca e aceita agendamentos e mensagens: mensalidade em dia e conta não desativada pelo admin. */
     public boolean recebeAtendimentos() {
         return AssinaturaStatus.emDia(assinaturaStatus) && (user == null || user.isEnabled());

@@ -26,6 +26,10 @@ public final class AdminDTO {
     }
 
     /** `papel` é TUTOR, PROFISSIONAL ou ADMIN. */
+    /** Motivo da recusa do selo, mostrado ao profissional. */
+    public record RecusaVerificacao(@NotBlank @Size(max = 300) String motivo) {
+    }
+
     public record Usuario(Long id, String nome, String email, String papel, boolean ativo) {
     }
 }

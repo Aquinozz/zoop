@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { BriefcaseMedical, ClipboardList, Eye, EyeOff, LockKeyhole, Mail, MapPin, PawPrint, Phone, ShieldCheck, Stethoscope, User } from "lucide-react";
+import { BadgeCheck, BriefcaseMedical, IdCard, ClipboardList, Eye, EyeOff, LockKeyhole, Mail, MapPin, PawPrint, Phone, ShieldCheck, Stethoscope, User } from "lucide-react";
 import { errorMessage, prestadorTypeLabels } from "@/lib/format";
 import type { TipoPrestador } from "@/lib/types";
 
@@ -11,10 +11,14 @@ import { ZoopLogo } from "@/components/zoop/brand";
 import { authService } from "@/lib/services";
 import { useAuth } from "@/lib/auth";
 
+const UFS = ["AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO"];
+
 export default function CadastroPage() {
   const router = useRouter();
   const { signIn, setTutorId, setNome, setFotoUrl } = useAuth();
   const [role, setRole] = useState<"tutor" | "professional">("tutor");
+  const [tipo, setTipo] = useState<TipoPrestador>("VETERINARIO");
+  const pedeCrmv = tipo === "VETERINARIO" || tipo === "CLINICA_VETERINARIA";
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -54,6 +58,8 @@ export default function CadastroPage() {
           cidade: String(form.get("cidade") ?? "").trim(),
           bairro: String(form.get("bairro") ?? "").trim(),
           servicos: String(form.get("servicos") ?? "").trim(),
+          documento: String(form.get("documento") ?? "").trim(),
+          ...(pedeCrmv ? { crmv: String(form.get("crmv") ?? "").trim(), crmvUf: String(form.get("crmvUf") ?? "") } : {}),
           aceitouTermos: true,
         });
         const { token } = await authService.login({ email, senha });
@@ -116,7 +122,14 @@ export default function CadastroPage() {
           ) : (
             <>
               <label className="zoop-auth-field"><span>Nome do profissional ou do estabelecimento</span><div><User /><input name="nome" type="text" maxLength={120} autoComplete="organization" required /></div></label>
-              <label className="zoop-auth-field"><span>Tipo de serviço</span><div><Stethoscope /><select name="type" defaultValue="VETERINARIO" required>{(Object.keys(prestadorTypeLabels) as TipoPrestador[]).map((tipo) => <option key={tipo} value={tipo}>{prestadorTypeLabels[tipo]}</option>)}</select></div></label>
+              <label className="zoop-auth-field"><span>Tipo de serviço</span><div><Stethoscope /><select name="type" value={tipo} onChange={(event) => setTipo(event.target.value as TipoPrestador)} required>{(Object.keys(prestadorTypeLabels) as TipoPrestador[]).map((tipo) => <option key={tipo} value={tipo}>{prestadorTypeLabels[tipo]}</option>)}</select></div></label>
+              <label className="zoop-auth-field"><span>CPF ou CNPJ</span><div><IdCard /><input name="documento" type="text" inputMode="numeric" placeholder="Só números" pattern="[0-9.\-\/ ]{11,18}" title="CPF com 11 dígitos ou CNPJ com 14" required /></div></label>
+              {pedeCrmv && (
+                <div className="zoop-auth-row">
+                  <label className="zoop-auth-field"><span>CRMV</span><div><BadgeCheck /><input name="crmv" type="text" inputMode="numeric" maxLength={10} required /></div></label>
+                  <label className="zoop-auth-field"><span>Estado</span><div><MapPin /><select name="crmvUf" defaultValue="" required><option value="" disabled>UF</option>{UFS.map((uf) => <option key={uf}>{uf}</option>)}</select></div></label>
+                </div>
+              )}
               <label className="zoop-auth-field"><span>Telefone</span><div><Phone /><input name="telefone" type="tel" placeholder="(71) 99999-0000" autoComplete="tel" required /></div></label>
               <label className="zoop-auth-field"><span>Cidade</span><div><MapPin /><input name="cidade" type="text" autoComplete="address-level2" required /></div></label>
               <label className="zoop-auth-field"><span>Bairro</span><div><MapPin /><input name="bairro" type="text" required /></div></label>
@@ -124,7 +137,7 @@ export default function CadastroPage() {
               <label className="zoop-auth-field"><span>E-mail</span><div><Mail /><input name="email" type="email" placeholder="seuemail@exemplo.com" autoComplete="email" required /></div></label>
               <label className="zoop-auth-field"><span>Senha (6 a 72 caracteres)</span><div><LockKeyhole /><input name="senha" type={showPassword ? "text" : "password"} autoComplete="new-password" minLength={6} maxLength={72} required /><button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}>{showPassword ? <EyeOff /> : <Eye />}</button></div></label>
               <label className="zoop-auth-field"><span>Confirmar senha</span><div><LockKeyhole /><input name="confirmar" type={showPassword ? "text" : "password"} autoComplete="new-password" minLength={6} maxLength={72} required /></div></label>
-              <p className="zoop-auth-nota">Profissionais pagam uma mensalidade para aparecer na busca e receber agendamentos. Depois do cadastro você vê as condições e faz a assinatura em uma página segura do Stripe. O selo de profissional verificado é concedido pela equipe Zoop.</p>
+              <p className="zoop-auth-nota">Profissionais pagam uma mensalidade para aparecer na busca e receber agendamentos. Depois do cadastro você vê as condições e faz a assinatura em uma página segura do Stripe. O selo de profissional verificado é concedido pela equipe Zoop depois de conferir o CPF ou CNPJ e, para veterinários e clínicas, o CRMV.</p>
               {aceiteDosTermos}
               {error && <p className="zoop-auth-error" role="alert">{error}</p>}
               <button className={`zoop-primary-button zoop-login-submit ${loading ? "is-loading" : ""}`} type="submit" disabled={loading}><span>{loading ? "Criando conta..." : "Criar conta profissional"}</span><i /></button>
