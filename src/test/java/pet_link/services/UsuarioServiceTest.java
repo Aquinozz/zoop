@@ -66,6 +66,9 @@ class UsuarioServiceTest {
     @Mock
     private GrupoService grupoService;
 
+    @Mock
+    private GoogleService googleService;
+
     @InjectMocks
     private UsuarioService service;
 
@@ -93,7 +96,7 @@ class UsuarioServiceTest {
         pet.getVacinas().add(new VacinaPet());
         when(petRepository.findByTutor_Id(7L)).thenReturn(List.of(pet));
 
-        service.excluirConta("bianca@email.com", "123456");
+        service.excluirConta("bianca@email.com", "123456", null);
 
         assertThat(tutor.getNome()).isEqualTo("Conta excluída");
         assertThat(tutor.getEmail()).isEqualTo("excluida-7@zoop.invalid");
@@ -139,7 +142,7 @@ class UsuarioServiceTest {
         when(passwordEncoder.matches("123456", "hash")).thenReturn(true);
         when(stripe.ativo()).thenReturn(true);
 
-        service.excluirConta("clinica@petfeliz.com", "123456");
+        service.excluirConta("clinica@petfeliz.com", "123456", null);
 
         verify(stripe).cancelarAssinatura("sub_123");
         assertThat(prestador.getAssinaturaStatus()).isEqualTo(AssinaturaStatus.CANCELADA);
@@ -161,10 +164,23 @@ class UsuarioServiceTest {
         when(stripe.ativo()).thenReturn(true);
         doThrow(new BadRequestException("Stripe fora do ar")).when(stripe).cancelarAssinatura("sub_123");
 
-        assertThatThrownBy(() -> service.excluirConta("clinica@petfeliz.com", "123456")).isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> service.excluirConta("clinica@petfeliz.com", "123456", null)).isInstanceOf(BadRequestException.class);
 
         assertThat(profissional.getEmail()).isEqualTo("clinica@petfeliz.com");
         verify(appointmentService, never()).cancelarFuturosDe(any());
+    }
+
+    @Test
+    void excluirConta_comOGoogleDeOutraConta_recusa_eComOMesmo_exclui() {
+        Users tutor = usuario("bianca@email.com", "ROLE_TUTOR");
+        when(googleService.verificar("outra")).thenReturn(new GoogleService.Conta("outra@gmail.com", "Outra"));
+        assertThatThrownBy(() -> service.excluirConta("bianca@email.com", null, "outra")).isInstanceOf(BadRequestException.class);
+        assertThat(tutor.getNome()).isEqualTo("Bianca");
+
+        when(googleService.verificar("mesma")).thenReturn(new GoogleService.Conta("bianca@email.com", "Bianca"));
+        service.excluirConta("bianca@email.com", null, "mesma");
+        assertThat(tutor.getNome()).isEqualTo("Conta excluída");
+        verify(passwordEncoder, never()).matches(any(), any());
     }
 
     @Test
@@ -172,7 +188,7 @@ class UsuarioServiceTest {
         Users tutor = usuario("bianca@email.com", "ROLE_TUTOR");
         when(passwordEncoder.matches("errada", "hash")).thenReturn(false);
 
-        assertThatThrownBy(() -> service.excluirConta("bianca@email.com", "errada")).isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> service.excluirConta("bianca@email.com", "errada", null)).isInstanceOf(BadRequestException.class);
 
         assertThat(tutor.getNome()).isEqualTo("Bianca");
         verify(appointmentService, never()).cancelarFuturosDe(any());
@@ -182,6 +198,6 @@ class UsuarioServiceTest {
     void excluirConta_admin_recusa() {
         usuario("admin@teste.local", "ROLE_ADMIN");
 
-        assertThatThrownBy(() -> service.excluirConta("admin@teste.local", "qualquer")).isInstanceOf(ForbiddenException.class);
+        assertThatThrownBy(() -> service.excluirConta("admin@teste.local", "qualquer", null)).isInstanceOf(ForbiddenException.class);
     }
 }

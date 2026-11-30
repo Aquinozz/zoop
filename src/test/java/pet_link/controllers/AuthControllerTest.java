@@ -52,6 +52,9 @@ class AuthControllerTest {
     @MockBean
     private pet_link.services.PrestadorService prestadorService;
 
+    @MockBean
+    private pet_link.services.GoogleService googleService;
+
     private HttpHeaders auth(String email, String... roles) {
         when(tokenProvider.getUsername(anyString())).thenReturn(email);
         when(tokenProvider.getRoles(anyString())).thenReturn(ControllerTestSupport.roles(roles));
@@ -148,5 +151,16 @@ class AuthControllerTest {
         mockMvc.perform(get("/auth/me").headers(auth("tutor@email.com", "ROLE_TUTOR")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value("tutor@email.com"));
+    }
+
+    @Test
+    void google_mostraOClientIdSemLogin_eOLoginExigeACredencial() throws Exception {
+        org.mockito.Mockito.when(googleService.clientId()).thenReturn("123.apps.googleusercontent.com");
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/auth/google"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.clientId").value("123.apps.googleusercontent.com"));
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/auth/google")
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON).content("{\"credencial\":\"\"}"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isBadRequest());
     }
 }

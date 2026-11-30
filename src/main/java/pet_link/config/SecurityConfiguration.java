@@ -60,6 +60,7 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.POST, "/auth/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/auth/me").authenticated()
                         .requestMatchers(HttpMethod.GET, "/auth/contato").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/auth/google").permitAll()
 
                         .requestMatchers(HttpMethod.GET, "/prestadores/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/prestadores/upload-foto").hasRole("PROFISSIONAL")

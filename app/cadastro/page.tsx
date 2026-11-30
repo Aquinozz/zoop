@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { BadgeCheck, BriefcaseMedical, IdCard, ClipboardList, Eye, EyeOff, LockKeyhole, Mail, MapPin, PawPrint, Phone, ShieldCheck, Stethoscope, User } from "lucide-react";
@@ -8,8 +8,9 @@ import { errorMessage, prestadorTypeLabels } from "@/lib/format";
 import type { TipoPrestador } from "@/lib/types";
 
 import { ZoopLogo } from "@/components/zoop/brand";
+import { BotaoGoogle } from "@/components/zoop/google-login";
 import { authService } from "@/lib/services";
-import { useAuth } from "@/lib/auth";
+import { dashboardPathFor, useAuth } from "@/lib/auth";
 
 const UFS = ["AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO"];
 
@@ -23,10 +24,13 @@ export default function CadastroPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
+  // Usado pelo botão do Google, que não passa pela validação (required) do formulário.
+  const termosGoogle = useRef<HTMLInputElement>(null);
+
   // O navegador só envia o formulário com a caixa marcada (required); o backend confere de novo.
   const aceiteDosTermos = (
     <label className="zoop-auth-termos">
-      <input name="aceitouTermos" type="checkbox" required />
+      <input ref={termosGoogle} name="aceitouTermos" type="checkbox" required />
       <span>Li e aceito os <Link href="/termos" target="_blank">termos de uso</Link> e a <Link href="/privacidade" target="_blank">política de privacidade</Link>.</span>
     </label>
   );
@@ -72,15 +76,34 @@ export default function CadastroPage() {
         return;
       }
       await authService.register({ nome, email, senha, aceitouTermos: true });
-      const { token } = await authService.login({ email, senha });
-      signIn(token);
-      const me = await authService.me();
-      setTutorId(me.id);
-      setNome(me.nome);
-      setFotoUrl(me.fotoUrl ?? null);
-      router.push("/tutor");
+      await entrarComoTutor(await authService.login({ email, senha }));
     } catch (err: unknown) {
       setError(errorMessage(err, "Não foi possível criar sua conta. Verifique os dados e tente novamente."));
+      setLoading(false);
+    }
+  }
+
+  async function entrarComoTutor({ token }: { token: string }) {
+    signIn(token);
+    const me = await authService.me();
+    if (me.role === "ROLE_TUTOR") setTutorId(me.id);
+    setNome(me.nome);
+    setFotoUrl(me.fotoUrl ?? null);
+    // Quem já tinha conta com o mesmo Gmail (inclusive profissional) entra nela.
+    router.push(dashboardPathFor(me.role));
+  }
+
+  async function cadastrarComGoogle(credencial: string) {
+    setError("");
+    if (!termosGoogle.current?.checked) {
+      setError("Marque o aceite dos termos de uso e da política de privacidade para continuar com o Google.");
+      return;
+    }
+    setLoading(true);
+    try {
+      await entrarComoTutor(await authService.loginGoogle(credencial, true));
+    } catch (err: unknown) {
+      setError(errorMessage(err, "Não foi possível criar sua conta com o Google."));
       setLoading(false);
     }
   }
@@ -118,6 +141,7 @@ export default function CadastroPage() {
               {aceiteDosTermos}
               {error && <p className="zoop-auth-error" role="alert">{error}</p>}
               <button className={`zoop-primary-button zoop-login-submit ${loading ? "is-loading" : ""}`} type="submit" disabled={loading}><span>{loading ? "Criando conta..." : "Criar conta"}</span><i /></button>
+              <BotaoGoogle texto="signup_with" divisor="antes" onCredencial={cadastrarComGoogle} />
             </>
           ) : (
             <>

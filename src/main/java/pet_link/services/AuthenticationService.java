@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Locale;
 import java.util.Set;
+import java.util.UUID;
 
 import pet_link.config.TokenProvider;
 import pet_link.dtos.LoginRequestDto;
@@ -41,6 +42,7 @@ public class AuthenticationService {
     private final AuthenticationManager authenticationManager;
     private final TokenProvider tokenProvider;
     private final GrupoService grupoService;
+    private final GoogleService googleService;
 
     /** Cinco senhas erradas seguidas na mesma conta bloqueiam o login dela por 15 minutos. */
     private final LimiteDeTentativas senhasErradas = new LimiteDeTentativas(5, Duration.ofMinutes(15));
@@ -70,7 +72,21 @@ public class AuthenticationService {
             throw new BadRequestException("Usuário já cadastrado");
         }
 
-        RolesEntity role = rolesRepository.findByNome(UserRole.ROLE_TUTOR.name())
+        Users user = Users.builder()
+                .nome(registerRequestDto.getNome())
+                .email(email)
+                .senha(passwordEncoder.encode(registerRequestDto.getSenha()))
+                .roles(Set.of(roleTutor()))
+                .termosAceitosEm(LocalDateTime.now())
+                .build();
+
+        userRepository.save(user);
+
+        log.info("Usuário registrado com sucesso: {}", registerRequestDto.getEmail());
+    }
+
+    private RolesEntity roleTutor() {
+        return rolesRepository.findByNome(UserRole.ROLE_TUTOR.name())
                 .orElseGet(() -> {
                     log.info("Role ROLE_TUTOR não encontrada, criando nova");
                     return rolesRepository.save(
@@ -79,18 +95,39 @@ public class AuthenticationService {
                                     .build()
                     );
                 });
+    }
 
-        Users user = Users.builder()
-                .nome(registerRequestDto.getNome())
-                .email(email)
-                .senha(passwordEncoder.encode(registerRequestDto.getSenha()))
-                .roles(Set.of(role))
-                .termosAceitosEm(LocalDateTime.now())
-                .build();
-
-        userRepository.save(user);
-
-        log.info("Usuário registrado com sucesso: {}", registerRequestDto.getEmail());
+    /**
+     * Entra com o Google. Se já existe conta com o mesmo e-mail (verificado pelo Google), entra nela, seja de tutor ou de
+     * profissional. Se não existe, cria uma conta de tutor, desde que a pessoa tenha aceitado os termos na tela de cadastro.
+     * Profissionais se cadastram pelo formulário (precisam de CPF/CNPJ) e depois podem entrar com o Google.
+     */
+    @Transactional
+    public TokenResponseDto loginGoogle(String credencial, boolean aceitouTermos) {
+        GoogleService.Conta conta = googleService.verificar(credencial);
+        Users user = userRepository.findByEmail(conta.email()).orElse(null);
+        if (user == null) {
+            if (!aceitouTermos) {
+                throw new ResourceNotFoundException("Não há conta na Zoop com este Gmail. Crie a sua em \"Criar conta\".");
+            }
+            user = userRepository.save(Users.builder()
+                    .nome(conta.nome())
+                    .email(conta.email())
+                    .senha(passwordEncoder.encode(UUID.randomUUID().toString()))
+                    .senhaDefinida(false)
+                    .roles(Set.of(roleTutor()))
+                    .termosAceitosEm(LocalDateTime.now())
+                    .build());
+            log.info("Conta de tutor {} criada pelo login com Google", user.getId());
+        }
+        if (!user.isEnabled()) throw new DisabledException("Conta desativada.");
+        try {
+            grupoService.garantirNosAvisos(user);
+        } catch (RuntimeException e) {
+            log.warn("Não foi possível incluir {} no grupo de avisos: {}", user.getId(), e.getMessage());
+        }
+        log.info("Login com Google realizado para o usuário {}", user.getId());
+        return new TokenResponseDto(tokenProvider.gerarToken(user), expiration);
     }
 
     public TokenResponseDto login(LoginRequestDto dto) throws Exception {

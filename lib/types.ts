@@ -42,6 +42,8 @@ export interface MeResponse {
   fotoUrl?: string;
   /** Só para profissionais: falso quando a mensalidade não está em dia e o painel fica restrito à assinatura. */
   assinaturaEmDia?: boolean | null;
+  /** Falso nas contas criadas pelo Google: a exclusão é confirmada com o Google em vez da senha. */
+  senhaDefinida?: boolean;
 }
 
 export interface TutorResponseDto {

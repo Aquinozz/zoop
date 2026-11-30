@@ -262,3 +262,7 @@
 .zoop-success-modal > div > span { display: grid; text-align: left; }
 .zoop-success-modal > div small { color: var(--zoop-muted); font-size: var(--zoop-text-xs); }
 .zoop-success-modal .zoop-primary-button { width: 100%; }
+
+/* Botão "Continuar com o Google": o iframe do Google tem largura própria; aqui só centraliza. */
+.zoop-google-botao { display: flex; justify-content: center; min-height: 0; margin-top: 14px; }
+.zoop-google-botao:empty { margin-top: 0; }

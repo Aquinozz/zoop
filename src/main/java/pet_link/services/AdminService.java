@@ -146,6 +146,7 @@ public class AdminService {
             throw new ForbiddenException("A senha de outro administrador não pode ser redefinida por aqui.");
         }
         alvo.setSenha(passwordEncoder.encode(novaSenha));
+        alvo.setSenhaDefinida(true);
         log.info("Senha do usuário {} redefinida pelo admin {}", alvo.getId(), emailDoAdmin);
         if (!alvo.getEmail().equals(emailDoAdmin)) {
             notificacaoService.notificar(alvo, "Sua senha foi redefinida pela equipe Zoop. Se não foi você quem pediu, fale com a equipe.", "/comunidade/perfil/me");

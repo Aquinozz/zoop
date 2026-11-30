@@ -48,13 +48,18 @@ export const authService = {
   me: () => api.get<MeResponse>("/auth/me").then((r) => r.data),
   /** E-mail da equipe, para quem esqueceu a senha. */
   contato: () => api.get<{ email: string }>("/auth/contato").then((r) => r.data.email),
+  /** ID do cliente do login com Google; vazio quando está desligado. */
+  googleClientId: () => api.get<{ clientId: string }>("/auth/google").then((r) => r.data.clientId),
+  /** Entra com o Google; sem conta, só cria uma (de tutor) quando aceitouTermos. */
+  loginGoogle: (credencial: string, aceitouTermos = false) =>
+    api.post<TokenResponseDto>("/auth/google", { credencial, aceitouTermos }).then((r) => r.data),
 };
 
 export const usuarioService = {
   /** Troca o token atual (ainda válido) por um novo. */
   renovarToken: () => api.post<TokenResponseDto>("/usuarios/me/renovar-token").then((r) => r.data),
   /** Exclui a conta de vez: pede a senha, apaga os dados pessoais e encerra a mensalidade. */
-  excluirConta: (senha: string) => api.post<void>("/usuarios/me/excluir", { senha }).then(() => undefined),
+  excluirConta: (confirmacao: { senha?: string; credencialGoogle?: string }) => api.post<void>("/usuarios/me/excluir", confirmacao).then(() => undefined),
   /** Foto de perfil do tutor (profissionais usam prestadorService.uploadFoto). */
   uploadFoto: (file: File) => {
     const form = new FormData();

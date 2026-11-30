@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Eye, EyeOff, LockKeyhole, Mail, PawPrint, ShieldCheck } from "lucide-react";
 
 import { ZoopLogo } from "@/components/zoop/brand";
+import { BotaoGoogle } from "@/components/zoop/google-login";
 import { authService } from "@/lib/services";
 import { dashboardPathFor, useAuth } from "@/lib/auth";
 import { errorMessage } from "@/lib/format";
@@ -30,12 +31,11 @@ export default function LoginPage() {
     authService.contato().then(setContato).catch(() => undefined);
   }, []);
 
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function entrar(obterToken: () => Promise<{ token: string }>, erroPadrao: string) {
     setError("");
     setLoading(true);
     try {
-      const { token } = await authService.login({ email: email.trim(), senha });
+      const { token } = await obterToken();
       signIn(token);
       const me = await authService.me();
       setNome(me.nome);
@@ -44,9 +44,14 @@ export default function LoginPage() {
       if (me.prestadorModelId) setPrestadorId(me.prestadorModelId);
       router.push(dashboardPathFor(me.role));
     } catch (err: unknown) {
-      setError(errorMessage(err, "Não foi possível entrar. Verifique seu e-mail e senha."));
+      setError(errorMessage(err, erroPadrao));
       setLoading(false);
     }
+  }
+
+  function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    entrar(() => authService.login({ email: email.trim(), senha }), "Não foi possível entrar. Verifique seu e-mail e senha.");
   }
 
   return (
@@ -68,6 +73,7 @@ export default function LoginPage() {
           <span className="zoop-eyebrow">Acesso seguro</span>
           <h2>Entrar na Zoop</h2>
           <p>Acesse sua conta para cuidar de quem você ama.</p>
+          <BotaoGoogle texto="signin_with" divisor="depois" onCredencial={(credencial) => entrar(() => authService.loginGoogle(credencial), "Não foi possível entrar com o Google.")} />
           <label className="zoop-auth-field"><span>E-mail</span><div><Mail /><input name="email" type="email" placeholder="seuemail@exemplo.com" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" required /></div></label>
           <label className="zoop-auth-field"><span>Senha</span><div><LockKeyhole /><input name="senha" type={showPassword ? "text" : "password"} value={senha} onChange={(event) => setSenha(event.target.value)} autoComplete="current-password" required /><button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}>{showPassword ? <EyeOff /> : <Eye />}</button></div></label>
           {error && <p className="zoop-auth-error" role="alert">{error}</p>}

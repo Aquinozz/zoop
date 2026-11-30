@@ -292,6 +292,7 @@ O `.env` (ignorado pelo Git) é lido pelo Docker Compose e pelo Spring Boot. As 
 | `ADMIN_PASSWORD` | Senha do admin inicial. Não tem valor padrão: sem ela o admin não é criado e o erro aparece no log. O `npm run test:e2e` também lê esta variável |
 | `APP_PROXIES_CONFIAVEIS` | Quantos proxies próprios acrescentam IP ao `X-Forwarded-For` antes do backend, para achar o IP real no limite de tentativas (padrão 1: o nginx do container) |
 | `CONTATO_EMAIL` | E-mail mostrado em "Esqueceu a senha?" no login (padrão: `ADMIN_EMAIL`) |
+| `GOOGLE_CLIENT_ID` | ID do cliente OAuth do Google (`...apps.googleusercontent.com`) para o botão "Continuar com o Google". Sem ele, o botão não aparece. No Google Cloud Console, crie um "ID do cliente OAuth" do tipo **Aplicativo da Web** e coloque em "Origens JavaScript autorizadas" o endereço do site e `http://localhost:5173` |
 | `API_TARGET` | (frontend, dev) endereço do backend para o proxy do Vite |
 | `MAPBOX_TOKEN` | Token público do Mapbox (`pk...`) para o tempo de carro com trânsito na busca por perto. Sem ele, mostra só a distância |
 | `STRIPE_SECRET_KEY` | Chave secreta do Stripe (`sk_test_...` em modo de teste). Sem ela e sem o preço, a cobrança fica desligada |

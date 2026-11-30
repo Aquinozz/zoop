@@ -26,6 +26,8 @@ public class MeResponseDto {
     private String fotoUrl;
     /** Só para profissionais: falso quando a mensalidade não está em dia e o painel fica restrito à tela de assinatura. */
     private Boolean assinaturaEmDia;
+    /** Falso nas contas criadas pelo Google: a exclusão da conta é confirmada com o Google, não com a senha. */
+    private boolean senhaDefinida = true;
 
     public MeResponseDto(Users user) {
         this.id = user.getId();
@@ -33,6 +35,7 @@ public class MeResponseDto {
         this.email = user.getEmail();
         this.role = user.getRoles().iterator().next().getNome();
         this.fotoUrl = user.getFotoUrl();
+        this.senhaDefinida = !Boolean.FALSE.equals(user.getSenhaDefinida());
 
         if (user.getPrestador() != null) {
             this.prestadorModelId = user.getPrestador().getId();

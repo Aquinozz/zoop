@@ -10,7 +10,10 @@ export default function PrivacidadePage() {
 
       <h2>1. Dados que tratamos</h2>
       <ul>
-        <li><strong>Conta:</strong> nome, e-mail e senha (guardada só como resumo criptográfico, nunca em texto).</li>
+        <li>
+          <strong>Conta:</strong> nome, e-mail e senha (guardada só como resumo criptográfico, nunca em texto). Se você entra
+          com o Google, recebemos dele só o nome e o e-mail verificado; a Zoop não tem acesso à sua senha nem ao seu Gmail.
+        </li>
         <li><strong>Perfil:</strong> foto, apresentação e cidade, se você preencher.</li>
         <li>
           <strong>Pets:</strong> nome, espécie, raça, idade, fotos e, se você preencher, a ficha (peso, alergias,
@@ -60,6 +63,7 @@ export default function PrivacidadePage() {
         <li>Render (hospedagem do site) e Neon (banco de dados);</li>
         <li>Stripe (cobrança da mensalidade dos profissionais);</li>
         <li>Mapbox (tempo de carro até o profissional) e OpenStreetMap/Nominatim (localização do bairro informado);</li>
+        <li>Google (login com Google, só para quem usa o botão &quot;Continuar com o Google&quot;);</li>
         <li>BrasilAPI (consulta do CNPJ informado no cadastro do profissional em base pública da Receita Federal).</li>
       </ul>
       <p>
@@ -70,7 +74,9 @@ export default function PrivacidadePage() {
       <h2>5. Cookies e armazenamento no navegador</h2>
       <p>
         A Zoop não usa cookies de rastreamento. O navegador guarda apenas o necessário para manter você conectado (o token
-        de acesso e o seu nome e foto para exibir no menu), apagados ao sair da conta.
+        de acesso e o seu nome e foto para exibir no menu), apagados ao sair da conta. Nas páginas de entrar, de criar conta e
+        de excluir a conta, o botão &quot;Continuar com o Google&quot; é carregado do próprio Google, que segue a política de
+        privacidade dele.
       </p>
 
       <h2>6. Por quanto tempo guardamos</h2>

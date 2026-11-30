@@ -1,14 +1,15 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
 
+import { BotaoGoogle } from "@/components/zoop/google-login";
 import { PageIntro } from "@/components/zoop/ui";
 import { useAuth } from "@/lib/auth";
 import { errorMessage } from "@/lib/format";
-import { usuarioService } from "@/lib/services";
+import { authService, usuarioService } from "@/lib/services";
 
 export default function ContaPage() {
   const router = useRouter();
@@ -16,14 +17,25 @@ export default function ContaPage() {
   const [senha, setSenha] = useState("");
   const [excluindo, setExcluindo] = useState(false);
   const [erro, setErro] = useState("");
+  const [comGoogle, setComGoogle] = useState(false);
+  const [ciente, setCiente] = useState(false);
   const profissional = user?.role === "ROLE_PROFISSIONAL";
 
-  async function excluir(event: FormEvent<HTMLFormElement>) {
+  // Contas criadas pelo Google não têm senha conhecida: a exclusão é confirmada entrando de novo com o Google.
+  useEffect(() => {
+    authService.me().then((me) => setComGoogle(me.senhaDefinida === false)).catch(() => undefined);
+  }, []);
+
+  function excluirComSenha(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    excluir({ senha });
+  }
+
+  async function excluir(confirmacao: { senha?: string; credencialGoogle?: string }) {
     setErro("");
     setExcluindo(true);
     try {
-      await usuarioService.excluirConta(senha);
+      await usuarioService.excluirConta(confirmacao);
       signOut();
       router.replace("/");
     } catch (err) {
@@ -55,16 +67,32 @@ export default function ContaPage() {
             {profissional && <li>a mensalidade é cancelada no Stripe na hora, sem novas cobranças;</li>}
             <li>atendimentos passados, avaliações e conversas ficam no histórico da outra pessoa como &quot;Conta excluída&quot;.</li>
           </ul>
-          <form className="zoop-form-grid" onSubmit={excluir}>
-            <label>
-              <span>Digite sua senha para confirmar</span>
-              <input type="password" autoComplete="current-password" value={senha} onChange={(event) => setSenha(event.target.value)} required />
-            </label>
-            {erro && <p className="zoop-auth-error" role="alert">{erro}</p>}
-            <button className="zoop-danger-button" type="submit" disabled={excluindo || !senha}>
-              <Trash2 /> {excluindo ? "Excluindo..." : "Excluir minha conta"}
-            </button>
-          </form>
+          {comGoogle ? (
+            <div className="zoop-form-grid">
+              <label className="zoop-auth-termos">
+                <input type="checkbox" checked={ciente} onChange={(event) => setCiente(event.target.checked)} />
+                <span>Entendo que a exclusão é imediata e não pode ser desfeita.</span>
+              </label>
+              {ciente && (
+                <>
+                  <p className="zoop-booking-hint">Sua conta foi criada com o Google. Para confirmar, entre com o mesmo Google; a conta é excluída em seguida.</p>
+                  {excluindo ? <p>Excluindo...</p> : <BotaoGoogle texto="signin_with" onCredencial={(credencialGoogle) => excluir({ credencialGoogle })} />}
+                </>
+              )}
+              {erro && <p className="zoop-auth-error" role="alert">{erro}</p>}
+            </div>
+          ) : (
+            <form className="zoop-form-grid" onSubmit={excluirComSenha}>
+              <label>
+                <span>Digite sua senha para confirmar</span>
+                <input type="password" autoComplete="current-password" value={senha} onChange={(event) => setSenha(event.target.value)} required />
+              </label>
+              {erro && <p className="zoop-auth-error" role="alert">{erro}</p>}
+              <button className="zoop-danger-button" type="submit" disabled={excluindo || !senha}>
+                <Trash2 /> {excluindo ? "Excluindo..." : "Excluir minha conta"}
+              </button>
+            </form>
+          )}
         </section>
       )}
     </div>

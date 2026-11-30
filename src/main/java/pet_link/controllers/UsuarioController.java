@@ -3,7 +3,6 @@ package pet_link.controllers;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -38,13 +37,14 @@ public class UsuarioController {
         return ResponseEntity.ok(service.uploadFoto(principal.getUsername(), file));
     }
 
-    public record ExcluirContaRequest(@NotBlank(message = "informe sua senha") String senha) {
+    /** A senha, ou o token de um login novo com o Google nas contas criadas por ele. */
+    public record ExcluirContaRequest(String senha, String credencialGoogle) {
     }
 
     @PostMapping("/me/excluir")
-    @Operation(summary = "Exclui a conta do usuário autenticado", description = "Pede a senha. Apaga os dados pessoais e encerra a mensalidade.")
+    @Operation(summary = "Exclui a conta do usuário autenticado", description = "Pede a senha (ou o Google, nas contas criadas por ele). Apaga os dados pessoais e encerra a mensalidade.")
     public ResponseEntity<Void> excluir(@RequestBody @Valid ExcluirContaRequest request, @AuthenticationPrincipal UserDetails principal) {
-        service.excluirConta(principal.getUsername(), request.senha());
+        service.excluirConta(principal.getUsername(), request.senha(), request.credencialGoogle());
         return ResponseEntity.noContent().build();
     }
 }

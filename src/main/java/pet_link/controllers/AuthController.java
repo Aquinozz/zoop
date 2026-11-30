@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -22,6 +23,7 @@ import pet_link.dtos.TokenResponseDto;
 import pet_link.models.Users;
 import pet_link.dtos.PrestadorRequestDTO;
 import pet_link.services.PrestadorService;
+import pet_link.services.GoogleService;
 import pet_link.repositories.UserRepository;
 import pet_link.services.AuthenticationService;
 
@@ -37,6 +39,7 @@ public class AuthController {
     private final AuthenticationService authenticationService;
     private final UserRepository userRepository;
     private final PrestadorService prestadorService;
+    private final GoogleService googleService;
 
     @Value("${app.contato-email}")
     private String contatoEmail;
@@ -45,6 +48,21 @@ public class AuthController {
     @Operation(summary = "E-mail da equipe, mostrado em \"Esqueceu a senha?\"")
     public Map<String, String> contato() {
         return Map.of("email", contatoEmail);
+    }
+
+    @GetMapping("/google")
+    @Operation(summary = "ID do cliente do login com Google; vazio quando o login com Google está desligado")
+    public Map<String, String> google() {
+        return Map.of("clientId", googleService.clientId());
+    }
+
+    public record LoginGoogleRequest(@NotBlank String credencial, boolean aceitouTermos) {
+    }
+
+    @PostMapping("/google")
+    @Operation(summary = "Entra com o Google; cria uma conta de tutor se ainda não existe e os termos foram aceitos")
+    public TokenResponseDto loginGoogle(@RequestBody @Valid LoginGoogleRequest request) {
+        return authenticationService.loginGoogle(request.credencial(), request.aceitouTermos());
     }
 
     @PostMapping("/register")

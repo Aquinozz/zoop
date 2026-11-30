@@ -64,6 +64,9 @@ public class Users implements UserDetails {
     /** Aceite dos termos de uso e da política de privacidade; nulo nas contas anteriores a eles. */
     private LocalDateTime termosAceitosEm;
 
+    /** Falso nas contas criadas pelo login com Google, cuja senha é aleatória. Nulo equivale a verdadeiro. */
+    private Boolean senhaDefinida;
+
     /** Preenchido quando o próprio titular excluiu a conta: os dados pessoais já foram apagados. */
     private LocalDateTime excluidoEm;
 

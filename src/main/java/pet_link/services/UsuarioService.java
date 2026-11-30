@@ -53,6 +53,7 @@ public class UsuarioService {
     private final PetRepository petRepository;
     private final FavoritoRepository favoritoRepository;
     private final GrupoService grupoService;
+    private final GoogleService googleService;
 
     @Transactional
     public MeResponseDto uploadFoto(String email, MultipartFile file) {
@@ -80,16 +81,21 @@ public class UsuarioService {
      * conversas também são da outra parte e continuam no histórico dela, agora com "Conta excluída".
      * Apaga fotos, ficha dos pets, publicações, comentários, seguidores, favoritos e notificações, e sai dos grupos; cancela os atendimentos por vir e a
      * mensalidade no Stripe. O login deixa de existir (e-mail e senha trocados), e o token atual para de valer.
+     * Confirma com a senha ou, nas contas criadas pelo Google, com um login novo no Google da mesma conta.
      */
     // O texto e as fotos das mensagens ficam com a outra parte e só o nome some; a política de privacidade avisa isso.
     @Transactional
-    public void excluirConta(String email, String senha) {
+    public void excluirConta(String email, String senha, String credencialGoogle) {
         Users usuario = userRepository.findByEmail(email)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado."));
         if (usuario.getRoles().stream().anyMatch(role -> UserRole.ROLE_ADMIN.name().equals(role.getNome()))) {
             throw new ForbiddenException("A conta de administrador não pode ser excluída por aqui.");
         }
-        if (senha == null || !passwordEncoder.matches(senha, usuario.getSenha())) {
+        if (credencialGoogle != null && !credencialGoogle.isBlank()) {
+            if (!googleService.verificar(credencialGoogle).email().equals(usuario.getEmail())) {
+                throw new BadRequestException("Entre com o Google da conta que você quer excluir.");
+            }
+        } else if (senha == null || !passwordEncoder.matches(senha, usuario.getSenha())) {
             throw new BadRequestException("Senha incorreta.");
         }
 
