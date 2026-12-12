@@ -277,6 +277,8 @@ export interface BuscaPrestadoresParams {
   /** Só quem tem algum serviço até esse valor, em reais. */
   precoMax?: number;
   ordem?: "relevancia" | "avaliacao" | "nome" | "preco";
+  /** yyyy-MM-dd: só quem atende nesse dia (semana configurada e data não bloqueada). */
+  dia?: string;
   page?: number;
   size?: number;
 }

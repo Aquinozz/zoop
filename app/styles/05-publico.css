@@ -171,6 +171,8 @@
 .zoop-discovery-filters fieldset label { display: flex; align-items: center; gap: 8px; color: var(--zoop-ink-soft); font-size: var(--zoop-text-xs); }
 .zoop-discovery-filters fieldset input { accent-color: var(--zoop-lime); }
 .zoop-discovery-filters fieldset button { width: max-content; display: flex; align-items: center; gap: 6px; padding: 6px 9px; color: var(--zoop-ink-soft); background: transparent; border: 1px solid transparent; border-radius: var(--zoop-radius-sm); cursor: pointer; font-size: var(--zoop-text-xs); }
+.zoop-filtro-dia input[type="date"] { width: 100%; max-width: 200px; min-height: 36px; padding: 0 9px; color: var(--zoop-ink); font: inherit; font-size: var(--zoop-text-xs); background: var(--zoop-surface); border: 1px solid var(--zoop-border); border-radius: var(--zoop-radius-sm); }
+.zoop-filtro-dia small { color: var(--zoop-muted); font-size: var(--zoop-text-xs); }
 .zoop-discovery-filters fieldset button.is-active { color: var(--zoop-lime-ink); background: var(--zoop-success-bg); border-color: var(--zoop-border-lime); }
 .zoop-discovery-filters fieldset button svg { width: 14px; height: 14px; color: var(--zoop-gold); }
 

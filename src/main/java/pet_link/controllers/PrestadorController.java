@@ -108,9 +108,11 @@ public class PrestadorController {
             @RequestParam(required = false) Double notaMin,
             @RequestParam(required = false) BigDecimal precoMax,
             @RequestParam(defaultValue = "relevancia") String ordem,
+            @Parameter(description = "Só quem atende neste dia (semana configurada e data não bloqueada)", example = "2026-12-12")
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dia,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
-        return ResponseEntity.ok(service.buscar(q, tipos, local, bairros, notaMin, precoMax, ordem, page, size));
+        return ResponseEntity.ok(service.buscar(q, tipos, local, bairros, notaMin, precoMax, ordem, dia, page, size));
     }
 
     @GetMapping("/locais")

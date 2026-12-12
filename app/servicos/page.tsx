@@ -84,6 +84,8 @@ function ServicesContent() {
   const [bairros, setBairros] = useState<string[]>([]);
   const [rating, setRating] = useState(0);
   const [precoMax, setPrecoMax] = useState(0);
+  // yyyy-MM-dd do dia em que o profissional precisa atender; vazio = qualquer dia.
+  const [dia, setDia] = useState("");
   // No celular os filtros ficam recolhidos para a lista aparecer logo abaixo da busca.
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
   const [sort, setSort] = useState<Sort>("relevancia");
@@ -157,8 +159,9 @@ function ServicesContent() {
     bairros,
     notaMin: rating,
     precoMax,
+    dia: dia || undefined,
     ordem: sort === "distancia" ? ("relevancia" as const) : sort,
-  }), [bairros, category, debouncedLocation, debouncedQuery, precoMax, rating, sort]);
+  }), [bairros, category, debouncedLocation, debouncedQuery, dia, precoMax, rating, sort]);
   const filterKey = JSON.stringify(filters);
   // Mudou algum filtro: volta para a primeira página.
   const pageIndex = page.key === filterKey ? page.index : 0;
@@ -228,11 +231,14 @@ function ServicesContent() {
     }
   }
 
-  const filtrosAtivos = (category ? 1 : 0) + bairros.length + (rating ? 1 : 0) + (precoMax ? 1 : 0);
+  const filtrosAtivos = (category ? 1 : 0) + bairros.length + (rating ? 1 : 0) + (precoMax ? 1 : 0) + (dia ? 1 : 0);
+  const hoje = diaIso(0);
+  const amanha = diaIso(1);
 
   function clearFilters() {
     setCategory("");
     setRating(0);
+    setDia("");
     setPrecoMax(0);
     setQuery("");
     setLocation("");
@@ -276,6 +282,13 @@ function ServicesContent() {
           )}
           <fieldset><legend>Avaliação</legend>{[3, 4, 4.5].map((value) => <button className={rating === value ? "is-active" : ""} type="button" onClick={() => setRating(rating === value ? 0 : value)} key={value}><Star fill="currentColor" /> {String(value).replace(".", ",")} ou mais</button>)}</fieldset>
           <fieldset><legend>Preço</legend>{PRECOS_MAXIMOS.map((value) => <button className={precoMax === value ? "is-active" : ""} type="button" onClick={() => setPrecoMax(precoMax === value ? 0 : value)} key={value}>Até {formatPreco(value)}</button>)}</fieldset>
+          <fieldset className="zoop-filtro-dia">
+            <legend>Atende no dia</legend>
+            <button className={dia === hoje ? "is-active" : ""} type="button" onClick={() => setDia(dia === hoje ? "" : hoje)}>Hoje</button>
+            <button className={dia === amanha ? "is-active" : ""} type="button" onClick={() => setDia(dia === amanha ? "" : amanha)}>Amanhã</button>
+            <input type="date" aria-label="Escolher outro dia" min={hoje} value={dia} onChange={(event) => setDia(event.target.value)} />
+            {nearby && dia && <small>Em &quot;perto de mim&quot; este filtro não vale; clique em &quot;Ver todos&quot;.</small>}
+          </fieldset>
           <button className="zoop-text-button" type="button" onClick={clearFilters}>Limpar filtros</button>
         </aside>
 
@@ -357,6 +370,13 @@ const noop = () => () => {};
 /** false no servidor e na hidratação; true depois que a página está ativa no navegador. */
 function useIsClient() {
   return useSyncExternalStore(noop, () => true, () => false);
+}
+
+/** yyyy-MM-dd de hoje mais `dias`, no fuso do navegador. */
+function diaIso(dias: number) {
+  const data = new Date();
+  data.setDate(data.getDate() + dias);
+  return `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, "0")}-${String(data.getDate()).padStart(2, "0")}`;
 }
 
 export default function ServicesPage() {

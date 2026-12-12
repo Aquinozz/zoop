@@ -2,14 +2,19 @@ package pet_link.repositories;
 
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import org.springframework.data.jpa.domain.Specification;
 import pet_link.enums.AssinaturaStatus;
 import pet_link.enums.PrestadorType;
+import pet_link.models.HorarioDia;
 import pet_link.models.PrestadorModel;
 
 import java.text.Normalizer;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -125,6 +130,27 @@ public final class PrestadorSpecs {
             }
 
             return cb.and(filtros.toArray(Predicate[]::new));
+        };
+    }
+
+    /**
+     * Quem atende no dia: tem período na semana para aquele dia e não bloqueou a data. Quem não configurou a semana
+     * (só o texto de horário) fica de fora, porque não dá para saber.
+     */
+    // ponytail: não olha se ainda sobra horário livre no dia; checar a agenda de cada um se a busca pedir "com vaga".
+    public static Specification<PrestadorModel> atendeNoDia(LocalDate dia) {
+        return (root, query, cb) -> {
+            Subquery<Long> naSemana = query.subquery(Long.class);
+            Root<PrestadorModel> p = naSemana.from(PrestadorModel.class);
+            Join<PrestadorModel, HorarioDia> horario = p.join("horarios");
+            naSemana.select(p.get("id")).where(cb.equal(p.get("id"), root.get("id")), cb.equal(horario.get("dia"), dia.getDayOfWeek()));
+
+            Subquery<Long> bloqueado = query.subquery(Long.class);
+            Root<PrestadorModel> b = bloqueado.from(PrestadorModel.class);
+            Join<PrestadorModel, LocalDate> data = b.join("diasBloqueados");
+            bloqueado.select(b.get("id")).where(cb.equal(b.get("id"), root.get("id")), cb.equal(data, dia));
+
+            return cb.and(cb.exists(naSemana), cb.not(cb.exists(bloqueado)));
         };
     }
 }

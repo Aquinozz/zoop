@@ -99,4 +99,27 @@ class PrestadorRepositoryTest {
         assertThat(prestadorRepository.findAssinaturaStatusPorEmail("antigo@test.com")).isEmpty();
         assertThat(prestadorRepository.findAssinaturaStatusPorEmail("ninguem@test.com")).isEmpty();
     }
+
+    @Test
+    void atendeNoDia_soQuemTemPeriodoNoDiaDaSemanaENaoBloqueouAData() {
+        java.time.LocalDate sabado = java.time.LocalDate.of(2026, 12, 12);
+        PrestadorModel ativo = prestadorRepository.findAll().stream().filter(p -> p.getNome().equals("Ativo")).findFirst().orElseThrow();
+        ativo.getHorarios().add(new pet_link.models.HorarioDia(java.time.DayOfWeek.SATURDAY, java.time.LocalTime.of(8, 0), java.time.LocalTime.of(12, 0)));
+        prestadorRepository.save(ativo);
+        PrestadorModel isento = prestadorRepository.findAll().stream().filter(p -> p.getNome().equals("Isento")).findFirst().orElseThrow();
+        isento.getHorarios().add(new pet_link.models.HorarioDia(java.time.DayOfWeek.SATURDAY, java.time.LocalTime.of(8, 0), java.time.LocalTime.of(12, 0)));
+        isento.getDiasBloqueados().add(sabado);
+        prestadorRepository.save(isento);
+        PrestadorModel emTeste = prestadorRepository.findAll().stream().filter(p -> p.getNome().equals("Em teste")).findFirst().orElseThrow();
+        emTeste.getHorarios().add(new pet_link.models.HorarioDia(java.time.DayOfWeek.MONDAY, java.time.LocalTime.of(8, 0), java.time.LocalTime.of(12, 0)));
+        prestadorRepository.save(emTeste);
+
+        var noSabado = prestadorRepository.findAll(PrestadorSpecs.busca(null, null, null, null, null, true, false)
+                .and(PrestadorSpecs.atendeNoDia(sabado)), PageRequest.of(0, 20));
+        assertThat(noSabado.getContent()).extracting(PrestadorModel::getNome).containsExactly("Ativo");
+        assertThat(noSabado.getTotalElements()).isEqualTo(1);
+
+        var noSabadoSeguinte = prestadorRepository.findAll(PrestadorSpecs.atendeNoDia(sabado.plusWeeks(1)), PageRequest.of(0, 20));
+        assertThat(noSabadoSeguinte.getContent()).extracting(PrestadorModel::getNome).containsExactlyInAnyOrder("Ativo", "Isento");
+    }
 }
