@@ -34,7 +34,20 @@ export const statusMeta: Record<AppointmentStatus, { label: string; tone: Status
   CONFIRMADO: { label: "Confirmado", tone: "info" },
   FINALIZADO: { label: "Concluído", tone: "success" },
   CANCELADO: { label: "Cancelado", tone: "danger" },
+  NAO_COMPARECEU: { label: "Não compareceu", tone: "neutral" },
 };
+
+/** "até 24 horas antes"; vazio quando o profissional não definiu prazo. */
+export function prazoDeCancelamento(horas?: number | null): string {
+  if (!horas) return "";
+  return `até ${horas} ${horas === 1 ? "hora" : "horas"} antes`;
+}
+
+/** Atendimento confirmado que já passou do prazo do profissional: o tutor não cancela nem remarca pelo app. */
+export function foraDoPrazo(item: { status: string; dataHora: string; prestador?: { antecedenciaCancelamentoHoras?: number | null } | null }): boolean {
+  const horas = item.prestador?.antecedenciaCancelamentoHoras;
+  return item.status === "CONFIRMADO" && Boolean(horas) && Date.now() + (horas ?? 0) * 3_600_000 > parseBackendDate(item.dataHora).getTime();
+}
 
 export function statusLabel(status: string): string {
   return statusMeta[status as AppointmentStatus]?.label ?? status;

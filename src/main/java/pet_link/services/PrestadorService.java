@@ -260,6 +260,9 @@ public class PrestadorService {
             if (!semana.isEmpty()) prestador.setHorarioFuncionamento(Disponibilidade.texto(semana));
         }
         if (dto.getAtendeServicosJuntos() != null) prestador.setAtendeServicosJuntos(dto.getAtendeServicosJuntos());
+        if (dto.getAntecedenciaCancelamentoHoras() != null) {
+            prestador.setAntecedenciaCancelamentoHoras(dto.getAntecedenciaCancelamentoHoras() == 0 ? null : dto.getAntecedenciaCancelamentoHoras());
+        }
         if (dto.getHorariosPorServico() != null) {
             List<HorarioServico> porServico = Disponibilidade.validarPorServico(dto.getHorariosPorServico(), Disponibilidade.servicos(prestador));
             prestador.getHorariosPorServico().clear();

@@ -39,9 +39,10 @@ public class AppointmentService {
 
     static {
         TRANSICOES.put(AppointmentStatus.AGENDADO, Set.of(AppointmentStatus.CONFIRMADO, AppointmentStatus.CANCELADO));
-        TRANSICOES.put(AppointmentStatus.CONFIRMADO, Set.of(AppointmentStatus.FINALIZADO, AppointmentStatus.CANCELADO));
+        TRANSICOES.put(AppointmentStatus.CONFIRMADO, Set.of(AppointmentStatus.FINALIZADO, AppointmentStatus.CANCELADO, AppointmentStatus.NAO_COMPARECEU));
         TRANSICOES.put(AppointmentStatus.FINALIZADO, Set.of());
         TRANSICOES.put(AppointmentStatus.CANCELADO, Set.of());
+        TRANSICOES.put(AppointmentStatus.NAO_COMPARECEU, Set.of());
     }
 
     /** Duração do atendimento, salvo em serviço cobrado por hora, em que o tutor escolhe até DURACAO_MAXIMA_MINUTOS. */
@@ -291,6 +292,9 @@ public class AppointmentService {
         if (!STATUS_QUE_OCUPAM_HORARIO.contains(appointment.getStatus())) {
             throw new BadRequestException("Agendamentos concluídos ou cancelados não podem ser alterados.");
         }
+        if (dto.getDataHora() != null && !dto.getDataHora().equals(appointment.getDataHora()) && !temRole(current, UserRole.ROLE_ADMIN)) {
+            exigirPrazoDoTutor(appointment, "remarcar");
+        }
 
         if (dto.getDataHora() != null) {
             if (!dto.getDataHora().isAfter(LocalDateTime.now())) {
@@ -362,7 +366,7 @@ public class AppointmentService {
         try {
             novoStatus = AppointmentStatus.valueOf(status.toUpperCase());
         } catch (IllegalArgumentException e) {
-            throw new BadRequestException("Status inválido: " + status + ". Use: AGENDADO, CONFIRMADO, FINALIZADO ou CANCELADO");
+            throw new BadRequestException("Status inválido: " + status + ". Use: AGENDADO, CONFIRMADO, FINALIZADO, CANCELADO ou NAO_COMPARECEU");
         }
 
         validarTransicao(appointment, novoStatus, current);
@@ -506,6 +510,8 @@ public class AppointmentService {
         switch (status) {
             case CONFIRMADO -> notificacaoService.notificar(tutor, NotificacaoTipo.CONFIRMACAO, nomePrestador + " confirmou " + oQue + ".", "/tutor/agendamentos");
             case FINALIZADO -> notificacaoService.notificar(tutor, NotificacaoTipo.CONCLUSAO, nomePrestador + " concluiu " + oQue + ". Que tal avaliar o atendimento?", "/tutor/historico");
+            case NAO_COMPARECEU -> notificacaoService.notificar(tutor, NotificacaoTipo.CANCELAMENTO,
+                    nomePrestador + " registrou que o atendimento de " + oQue + " não aconteceu porque o pet não compareceu.", "/tutor/historico");
             case CANCELADO -> {
                 if (foiOTutor) notificacaoService.notificar(prestador, NotificacaoTipo.CANCELAMENTO, tutor.getNome() + " cancelou " + oQue + ".", "/profissional/agenda");
                 else notificacaoService.notificar(tutor, NotificacaoTipo.CANCELAMENTO, nomePrestador + " cancelou " + oQue + ".", "/tutor/agendamentos");
@@ -541,6 +547,9 @@ public class AppointmentService {
         if (novo == AppointmentStatus.FINALIZADO && appointment.getDataHora().isAfter(LocalDateTime.now())) {
             throw new BadRequestException("Só é possível finalizar o atendimento a partir do horário marcado (" + quando(appointment) + ").");
         }
+        if (novo == AppointmentStatus.NAO_COMPARECEU && appointment.getDataHora().isAfter(LocalDateTime.now())) {
+            throw new BadRequestException("Só é possível registrar a falta depois do horário marcado (" + quando(appointment) + ").");
+        }
 
         if (temRole(current, UserRole.ROLE_ADMIN)) {
             return;
@@ -559,13 +568,31 @@ public class AppointmentService {
                 && appointment.getTutor().getId().equals(current.getId());
 
         boolean pode = switch (novo) {
-            case CONFIRMADO, FINALIZADO -> ehPrestadorDono;
+            case CONFIRMADO, FINALIZADO, NAO_COMPARECEU -> ehPrestadorDono;
             case CANCELADO -> ehPrestadorDono || ehTutorDono;
             default -> false;
         };
 
         if (!pode) {
             throw new ForbiddenException("Você não tem permissão para realizar esta ação neste agendamento.");
+        }
+        if (novo == AppointmentStatus.CANCELADO && !ehPrestadorDono) {
+            exigirPrazoDoTutor(appointment, "cancelar");
+        }
+    }
+
+    /**
+     * Prazo de cancelamento do profissional: um atendimento já confirmado só é cancelado ou remarcado pelo tutor até X horas
+     * antes. Pedido ainda não confirmado sai livre. Depois do prazo, o tutor combina pelo chat e o profissional cancela.
+     */
+    private static void exigirPrazoDoTutor(AppointmentModel appointment, String acao) {
+        if (appointment.getStatus() != AppointmentStatus.CONFIRMADO || appointment.getPrestador() == null
+                || appointment.getPrestador().getPrestador() == null) return;
+        Integer horas = appointment.getPrestador().getPrestador().getAntecedenciaCancelamentoHoras();
+        if (horas == null || horas <= 0) return;
+        if (LocalDateTime.now().plusHours(horas).isAfter(appointment.getDataHora())) {
+            throw new BadRequestException("Este profissional aceita " + acao + " pelo app até " + horas + (horas == 1 ? " hora" : " horas")
+                    + " antes do atendimento. Fale com ele pelo chat.");
         }
     }
 

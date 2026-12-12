@@ -13,8 +13,10 @@ import {
   capitalize,
   errorMessage,
   formatDateTime,
+  foraDoPrazo,
   formatPrestadorType,
   parseBackendDate,
+  prazoDeCancelamento,
   placeOf,
   sameDay,
   servicoEDuracao,
@@ -32,6 +34,11 @@ const pad = (value: number) => String(value).padStart(2, "0");
 
 function isOpen(item: AgendamentoResponseDto) {
   return item.status === "AGENDADO" || item.status === "CONFIRMADO";
+}
+
+/** Pode cancelar ou remarcar pelo app: em aberto e, se confirmado, ainda dentro do prazo do profissional. */
+function podeMudar(item: AgendamentoResponseDto) {
+  return isOpen(item) && !foraDoPrazo(item);
 }
 
 /** Horário que o profissional propôs e ainda espera a resposta do tutor. */
@@ -221,7 +228,7 @@ export default function AppointmentsPage() {
                   <div className="zoop-appointment-card__actions">
                     <StatusPill tone={tomDoAgendamento(appointment)}>{temPropostaAberta(appointment) ? "Novo horário proposto" : statusLabel(appointment.status)}</StatusPill>
                     <button className="zoop-primary-button" type="button" onClick={() => setDetails(appointment)}>Ver detalhes</button>
-                    {isOpen(appointment) && (
+                    {podeMudar(appointment) && (
                       <button className="zoop-secondary-button" type="button" onClick={() => setConfirming({ type: "cancelar", item: appointment })}>Cancelar</button>
                     )}
                   </div>
@@ -310,12 +317,13 @@ export default function AppointmentsPage() {
             <div><dt>Tipo</dt><dd>{formatPrestadorType(details.prestador.type)}</dd></div>
             <div className="is-wide"><dt>Local</dt><dd>{details.atendimentoDomiciliar ? `Domiciliar — ${details.enderecoAtendimento ?? ""}` : placeOf(details.prestador)}</dd></div>
             {details.prestador.telefone && <div><dt>Telefone</dt><dd>{details.prestador.telefone}</dd></div>}
+            {details.prestador.antecedenciaCancelamentoHoras ? <div className="is-wide"><dt>Cancelamento</dt><dd>Pelo app {prazoDeCancelamento(details.prestador.antecedenciaCancelamentoHoras)} do horário confirmado.{foraDoPrazo(details) && " O prazo já passou: para cancelar ou remarcar, fale com o profissional pelo chat."}</dd></div> : null}
             <div><dt>E-mail</dt><dd>{details.prestador.email}</dd></div>
           </dl>
           <div className="zoop-modal-actions">
             {propostaDe(details) && <button className="zoop-primary-button" type="button" onClick={() => aceitarProposta(details)} disabled={busy}><Check /> Aceitar novo horário</button>}
-            {isOpen(details) && <button className="zoop-secondary-button" type="button" onClick={() => { setEditing(details); setDetails(null); }}><Pencil /> {propostaDe(details) ? "Escolher outro horário" : "Remarcar"}</button>}
-            {isOpen(details) && <button className="zoop-secondary-button" type="button" onClick={() => setConfirming({ type: "cancelar", item: details })}>Cancelar</button>}
+            {podeMudar(details) && <button className="zoop-secondary-button" type="button" onClick={() => { setEditing(details); setDetails(null); }}><Pencil /> {propostaDe(details) ? "Escolher outro horário" : "Remarcar"}</button>}
+            {podeMudar(details) && <button className="zoop-secondary-button" type="button" onClick={() => setConfirming({ type: "cancelar", item: details })}>Cancelar</button>}
             {details.status === "CANCELADO" && <button className="zoop-danger-button" type="button" onClick={() => setConfirming({ type: "excluir", item: details })}><Trash2 /> Excluir</button>}
           </div>
         </Modal>

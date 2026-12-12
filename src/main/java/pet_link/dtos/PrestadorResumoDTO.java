@@ -9,12 +9,14 @@ import pet_link.models.Users;
  * se repetia em cada item e era mais da metade da resposta; quem precisa dele (remarcar) busca o perfil à parte.
  */
 public record PrestadorResumoDTO(Long id, String nomePrestador, PrestadorType type, String fotoUrl, String email,
-                                 String telefone, String bairro, String cidade, Double latitude, Double longitude) {
+                                 String telefone, String bairro, String cidade, Double latitude, Double longitude,
+                                 Integer antecedenciaCancelamentoHoras) {
 
     public static PrestadorResumoDTO de(Users usuario) {
         PrestadorModel perfil = usuario.getPrestador();
-        if (perfil == null) return new PrestadorResumoDTO(usuario.getId(), usuario.getNome(), null, null, usuario.getEmail(), null, null, null, null, null);
+        if (perfil == null) return new PrestadorResumoDTO(usuario.getId(), usuario.getNome(), null, null, usuario.getEmail(), null, null, null, null, null, null);
         return new PrestadorResumoDTO(usuario.getId(), usuario.getNome(), perfil.getType(), perfil.getFotoUrl(), usuario.getEmail(),
-                perfil.getTelefone(), perfil.getBairro(), perfil.getCidade(), perfil.getLatitude(), perfil.getLongitude());
+                perfil.getTelefone(), perfil.getBairro(), perfil.getCidade(), perfil.getLatitude(), perfil.getLongitude(),
+                perfil.getAntecedenciaCancelamentoHoras());
     }
 }

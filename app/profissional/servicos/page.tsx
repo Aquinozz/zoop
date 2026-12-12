@@ -154,6 +154,8 @@ export default function ProfessionalProfilePage() {
   // Serviços com horário próprio (os outros seguem a semana de atendimento) e se atende serviços diferentes juntos.
   const [proprios, setProprios] = useState<Record<string, Semana>>({});
   const [juntos, setJuntos] = useState(false);
+  // Horas de antecedência para o tutor cancelar ou remarcar um atendimento confirmado; 0 = sem prazo.
+  const [prazo, setPrazo] = useState(0);
   const [precos, setPrecos] = useState<Record<string, string>>({});
   const [porHora, setPorHora] = useState<Record<string, boolean>>({});
   const [saving, setSaving] = useState(false);
@@ -171,6 +173,7 @@ export default function ProfessionalProfilePage() {
     setServices(splitServicos(data.servicos));
     setProprios(toProprios(data.horariosPorServico));
     setJuntos(Boolean(data.atendeServicosJuntos));
+    setPrazo(data.antecedenciaCancelamentoHoras ?? 0);
     setPrecos(toPrecos(data.precos));
     setPorHora(Object.fromEntries((data.precos ?? []).map(({ servico, porHora }) => [servico, !!porHora])));
   }, []);
@@ -283,6 +286,7 @@ export default function ProfessionalProfilePage() {
         horarios,
         horariosPorServico,
         atendeServicosJuntos: juntos,
+        antecedenciaCancelamentoHoras: prazo,
         precos: comPreco.filter((item): item is Required<PrecoServico> => item.preco !== null),
         diasBloqueados: bloqueados,
         servicos: services.join(", "),
@@ -506,6 +510,16 @@ export default function ProfessionalProfilePage() {
               Atendo serviços diferentes no mesmo horário
               <small>Ex.: uma consulta e um banho e tosa às 10h, com equipes diferentes. O mesmo serviço nunca fica duas vezes no mesmo horário. Deixe desmarcado se você faz um atendimento por vez.</small>
             </span>
+          </label>
+          <label className="zoop-servicos-juntos zoop-servicos-prazo">
+            <span>
+              Prazo para o tutor cancelar ou remarcar
+              <small>Depois do prazo, um atendimento já confirmado só muda se você cancelar ou propor outro horário; o tutor fala com você pelo chat. Pedidos ainda não confirmados podem ser cancelados a qualquer momento.</small>
+            </span>
+            <select value={prazo} onChange={(event) => setPrazo(Number(event.target.value))}>
+              <option value={0}>Sem prazo</option>
+              {[2, 6, 12, 24, 48].map((horas) => <option key={horas} value={horas}>Até {horas}h antes</option>)}
+            </select>
           </label>
           <p className="zoop-form-hint">Todo serviço segue o horário de atendimento. Dê um horário próprio ao serviço que só acontece em alguns dias ou horários (ex.: banho e tosa só de manhã): os tutores só conseguem marcá-lo nesses períodos.</p>
           {services.map((service) => (

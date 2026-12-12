@@ -103,6 +103,9 @@ public class PrestadorModel {
     /** Selo "Profissional verificado", concedido pelo admin. Nulo equivale a verdadeiro (profissionais anteriores). */
     private Boolean verificado;
 
+    /** Antecedência mínima (horas) para o tutor cancelar ou remarcar um atendimento já confirmado. Nulo = sem prazo. */
+    private Integer antecedenciaCancelamentoHoras;
+
     /** CPF ou CNPJ (só dígitos), informado no cadastro para a verificação. Só a equipe vê. */
     @Column(length = 14)
     private String documento;

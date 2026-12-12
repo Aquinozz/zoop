@@ -53,7 +53,8 @@ public class RelatorioService {
             AppointmentStatus.AGENDADO, "Aguardando confirmação",
             AppointmentStatus.CONFIRMADO, "Confirmado",
             AppointmentStatus.FINALIZADO, "Concluído",
-            AppointmentStatus.CANCELADO, "Cancelado");
+            AppointmentStatus.CANCELADO, "Cancelado",
+            AppointmentStatus.NAO_COMPARECEU, "Não compareceu");
 
     private final AppointmentRepository appointmentRepository;
     private final ReviewRepository reviewRepository;

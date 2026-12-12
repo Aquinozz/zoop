@@ -53,6 +53,8 @@ public class PrestadorResponseDTO {
     private boolean disponivel = true;
     /** Selo concedido pelo admin. */
     private boolean verificado = true;
+    /** Horas de antecedência para o tutor cancelar ou remarcar um atendimento confirmado; nulo = sem prazo. */
+    private Integer antecedenciaCancelamentoHoras;
     /** Só é preenchido nas respostas do painel do admin. */
     private AssinaturaStatus assinaturaStatus;
     /** Dados para a equipe decidir o selo; só é preenchido nas respostas do painel do admin, nunca no perfil público. */
@@ -88,6 +90,7 @@ public class PrestadorResponseDTO {
                 this.disponivel = prestador.getPrestador().recebeAtendimentos();
                 this.verificado = !Boolean.FALSE.equals(prestador.getPrestador().getVerificado());
                 this.precoMinimo = prestador.getPrestador().getPrecoMinimo();
+                this.antecedenciaCancelamentoHoras = prestador.getPrestador().getAntecedenciaCancelamentoHoras();
             } else {
                 this.avaliacaoMedia = 0.0;
             }

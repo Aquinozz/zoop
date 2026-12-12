@@ -100,7 +100,7 @@ class RelatorioServiceTest {
         assertThat(r.serie().get(0).total()).isZero();
 
         assertThat(r.porStatus()).extracting(RelatorioProfissionalDTO.StatusTotal::status)
-                .containsExactly("AGENDADO", "CONFIRMADO", "FINALIZADO", "CANCELADO");
+                .containsExactly("AGENDADO", "CONFIRMADO", "FINALIZADO", "CANCELADO", "NAO_COMPARECEU");
         assertThat(r.porServico()).containsExactly(
                 new RelatorioProfissionalDTO.ServicoTotal("Consulta", 5),
                 new RelatorioProfissionalDTO.ServicoTotal("Não informado", 3));

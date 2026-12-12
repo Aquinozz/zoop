@@ -250,3 +250,7 @@
 .zoop-week-calendar__header > div.sem-atendimento strong { font-weight: 500; }
 .zoop-week-calendar__contagem { min-width: 18px; padding: 0 6px; color: var(--zoop-lime-ink); font-size: var(--zoop-text-2xs); font-weight: 700; line-height: 18px; text-align: center; background: var(--zoop-lime-soft); border-radius: var(--zoop-radius-pill); }
 .zoop-agenda-toggle + .zoop-agenda-toggle { margin-left: 6px; }
+/* Prazo de cancelamento: o texto à esquerda e a escolha à direita (embaixo no celular). */
+.zoop-servicos-prazo { flex-wrap: wrap; justify-content: space-between; cursor: default; }
+.zoop-servicos-prazo span { flex: 1 1 260px; }
+.zoop-servicos-prazo select { flex: 0 0 auto; min-height: 40px; padding: 0 10px; color: var(--zoop-ink); font: inherit; background: var(--zoop-surface); border: 1px solid var(--zoop-border); border-radius: var(--zoop-radius-md); }

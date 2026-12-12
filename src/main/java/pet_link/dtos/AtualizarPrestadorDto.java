@@ -26,6 +26,11 @@ public class AtualizarPrestadorDto {
     private List<HorarioServico> horariosPorServico;
     /** Aceita serviços diferentes no mesmo horário (o mesmo serviço, nunca). */
     private Boolean atendeServicosJuntos;
+
+    /** Horas de antecedência para o tutor cancelar ou remarcar um atendimento confirmado; 0 tira o prazo. */
+    @jakarta.validation.constraints.Min(0)
+    @jakarta.validation.constraints.Max(168)
+    private Integer antecedenciaCancelamentoHoras;
     /** Preço de cada serviço; quando enviado, substitui o anterior. O serviço que não aparece fica "A combinar". */
     @Valid
     private List<PrecoServico> precos;

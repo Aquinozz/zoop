@@ -111,7 +111,7 @@ export interface PrecoServico {
 }
 
 /** O profissional dentro de um agendamento: só o que as listas mostram. O perfil inteiro vem de prestadorService.buscarPorId. */
-export type PrestadorResumo = Pick<PrestadorResponseDto, "id" | "nomePrestador" | "type" | "fotoUrl" | "email" | "telefone" | "bairro" | "cidade" | "latitude" | "longitude">;
+export type PrestadorResumo = Pick<PrestadorResponseDto, "id" | "nomePrestador" | "type" | "fotoUrl" | "email" | "telefone" | "bairro" | "cidade" | "latitude" | "longitude" | "antecedenciaCancelamentoHoras">;
 
 export interface PrestadorResponseDto {
   id: number;
@@ -148,6 +148,8 @@ export interface PrestadorResponseDto {
   disponivel?: boolean;
   /** Selo concedido pelo admin. */
   verificado?: boolean;
+  /** Horas de antecedência para o tutor cancelar ou remarcar um atendimento confirmado; ausente = sem prazo. */
+  antecedenciaCancelamentoHoras?: number | null;
   /** Só vem nas respostas do painel do admin. */
   assinaturaStatus?: AssinaturaStatus | null;
   /** Dados para a equipe decidir o selo; só vem no painel do admin. */
@@ -177,6 +179,8 @@ export interface AtualizarPerfilDto {
   horarios?: HorarioDia[];
   horariosPorServico?: HorarioServico[];
   atendeServicosJuntos?: boolean;
+  /** 0 tira o prazo de cancelamento. */
+  antecedenciaCancelamentoHoras?: number;
   precos?: PrecoServico[];
   diasBloqueados?: string[];
   latitude?: number;
@@ -188,7 +192,8 @@ export type AppointmentStatus =
   | "AGENDADO"
   | "CONFIRMADO"
   | "FINALIZADO"
-  | "CANCELADO";
+  | "CANCELADO"
+  | "NAO_COMPARECEU";
 
 export interface AgendamentoRequestDto {
   tutorId: number;

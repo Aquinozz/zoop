@@ -11,7 +11,7 @@ import { EmptyState, LoadingState, Modal, PersonAvatar, PetAvatar, StarRating, S
 import { agendamentoService, chatService, favoritoService, petService, prestadorService } from "@/lib/services";
 import { agendaDoServico, diaDisponivel, DURACOES, isoDay, isTaken, SLOT_MINUTES, slotsFor } from "@/lib/agenda";
 import { useAuth } from "@/lib/auth";
-import { capitalize, errorMessage, formatDuracao, formatPrestadorType, formatPreco, formatRating, formatShortDate, initialsOf, itemDePreco, precoDoServico, sameDay, splitServicos, toBackendDateTime } from "@/lib/format";
+import { capitalize, errorMessage, formatDuracao, formatPrestadorType, formatPreco, formatRating, formatShortDate, initialsOf, itemDePreco, prazoDeCancelamento, precoDoServico, sameDay, splitServicos, toBackendDateTime } from "@/lib/format";
 import type { PetResponseDto, PrestadorResponseDto, ReviewResponseDto } from "@/lib/types";
 
 const WEEKDAYS = ["D", "S", "T", "Q", "Q", "S", "S"];
@@ -432,6 +432,7 @@ export default function ProfessionalProfilePage() {
                     <MapaLocal value={ponto} onChange={(novo) => { setPonto(novo); setBookingError(""); }} endereco={endereco} onEndereco={setEndereco} center={prestador.latitude != null && prestador.longitude != null ? { lat: prestador.latitude, lng: prestador.longitude } : null} />
                   </div>
                 )}
+                {prestador.antecedenciaCancelamentoHoras ? <p className="zoop-booking-hint">Depois de confirmado, você pode cancelar ou remarcar pelo app {prazoDeCancelamento(prestador.antecedenciaCancelamentoHoras)} do horário.</p> : null}
                 {bookingError && <p className="zoop-auth-error" role="alert">{bookingError}</p>}
                 {isHydrated && isAuthenticated && !isTutor ? (
                   <p className="zoop-booking-hint">Entre com uma conta de tutor para agendar.</p>

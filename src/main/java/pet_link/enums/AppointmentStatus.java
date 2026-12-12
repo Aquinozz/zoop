@@ -4,5 +4,7 @@ public enum AppointmentStatus {
     AGENDADO,
     CONFIRMADO,
     FINALIZADO,
-    CANCELADO
+    CANCELADO,
+    /** O profissional registrou que o tutor faltou a um atendimento confirmado. */
+    NAO_COMPARECEU
 }

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarClock, CalendarDays, Check, CheckCheck, ChevronLeft, ChevronRight, Home, MapPin, MessageCircle, Stethoscope, X } from "lucide-react";
+import { CalendarClock, CalendarDays, Check, CheckCheck, ChevronLeft, ChevronRight, Home, MapPin, MessageCircle, Stethoscope, UserX, X } from "lucide-react";
 
 import { FichaDoPet } from "@/components/zoop/ficha-pet";
 import { useZoopNotice } from "@/components/zoop/app-shell";
@@ -55,10 +55,12 @@ const actionsFor: Record<AppointmentStatus, { status: AppointmentStatus; label: 
   ],
   CONFIRMADO: [
     { status: "FINALIZADO", label: "Finalizar", message: "Atendimento finalizado." },
+    { status: "NAO_COMPARECEU", label: "Não compareceu", message: "Falta registrada." },
     { status: "CANCELADO", label: "Cancelar", message: "Atendimento cancelado." },
   ],
   FINALIZADO: [],
   CANCELADO: [],
+  NAO_COMPARECEU: [],
 };
 
 /** Ainda pode mudar de horário (pedido ou confirmado). */
@@ -442,19 +444,20 @@ export default function ProfessionalAgenda() {
               <button className="zoop-text-button zoop-agenda-conversar" type="button" onClick={() => conversarCom(selected.tutor.id)}><MessageCircle /> Conversar com {selected.tutor.nome}</button>
               {actionsFor[selected.status].length > 0 ? (
                 <div className="zoop-split-actions">
-                  {actionsFor[selected.status].filter((action) => action.status !== "FINALIZADO" || podeFinalizar(selected)).map((action) => (
+                  {actionsFor[selected.status].filter((action) => (action.status !== "FINALIZADO" || podeFinalizar(selected))
+                    && (action.status !== "NAO_COMPARECEU" || !antesDoHorario(selected))).map((action) => (
                     <button
-                      className={action.status === "CANCELADO" ? "zoop-danger-button" : "zoop-primary-button"}
+                      className={action.status === "CANCELADO" ? "zoop-danger-button" : action.status === "NAO_COMPARECEU" ? "zoop-secondary-button" : "zoop-primary-button"}
                       type="button"
                       onClick={() => setPending({ item: selected, ...action })}
                       key={action.status}
                     >
-                      {action.status === "CANCELADO" ? <X /> : action.status === "FINALIZADO" ? <CheckCheck /> : <Check />} {action.label}
+                      {action.status === "CANCELADO" ? <X /> : action.status === "FINALIZADO" ? <CheckCheck /> : action.status === "NAO_COMPARECEU" ? <UserX /> : <Check />} {action.label}
                     </button>
                   ))}
                 </div>
               ) : (
-                <p className="zoop-booking-hint">{selected.status === "FINALIZADO" ? "Atendimento concluído. O tutor já pode avaliá-lo." : "Este atendimento foi cancelado."}</p>
+                <p className="zoop-booking-hint">{selected.status === "FINALIZADO" ? "Atendimento concluído. O tutor já pode avaliá-lo." : selected.status === "NAO_COMPARECEU" ? "Você registrou que o pet não compareceu." : "Este atendimento foi cancelado."}</p>
               )}
               {selected.status === "CONFIRMADO" && !podeFinalizar(selected) && (
                 <p className="zoop-booking-hint zoop-finalizar-hint">
@@ -478,8 +481,8 @@ export default function ProfessionalAgenda() {
       {pending && (
         <Modal onClose={() => !busy && setPending(null)} labelledBy="status-title">
           <span className="zoop-eyebrow">{pending.label}</span>
-          <h2 id="status-title">{pending.label} atendimento?</h2>
-          <p className="zoop-modal__lead">{pending.item.servico || "Atendimento"} de {pending.item.pet.nome} ({pending.item.tutor.nome}) em {formatDateTime(pending.item.dataHora)}.</p>
+          <h2 id="status-title">{pending.status === "NAO_COMPARECEU" ? "Registrar que o pet não compareceu?" : `${pending.label} atendimento?`}</h2>
+          <p className="zoop-modal__lead">{pending.item.servico || "Atendimento"} de {pending.item.pet.nome} ({pending.item.tutor.nome}) em {formatDateTime(pending.item.dataHora)}.{pending.status === "NAO_COMPARECEU" && " O tutor é avisado, e a falta fica no histórico dele com você."}</p>
           <div className="zoop-modal-actions">
             <button className="zoop-secondary-button" type="button" onClick={() => setPending(null)} disabled={busy}>Voltar</button>
             <button className={pending.status === "CANCELADO" ? "zoop-danger-button" : "zoop-primary-button"} type="button" onClick={applyStatus} disabled={busy}>{busy ? "Salvando..." : pending.label}</button>

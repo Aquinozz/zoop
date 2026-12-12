@@ -889,4 +889,69 @@ class AppointmentServiceTest {
 
         assertThat(service.horariosConfirmados(prestador.getId(), dia, "Consulta")).containsExactly("09:00");
     }
+
+    @Test
+    void cancelar_confirmadoDentroDoPrazoDoProfissional_eRecusadoParaOTutor_masNaoParaOProfissional() {
+        prestador.getPrestador().setAntecedenciaCancelamentoHoras(24);
+        AppointmentModel app = agendamento(AppointmentStatus.CONFIRMADO);
+        app.setDataHora(LocalDateTime.now().plusHours(10));
+        when(userRepository.findByEmail(tutor.getEmail())).thenReturn(Optional.of(tutor));
+        when(repository.findById(1L)).thenReturn(Optional.of(app));
+
+        assertThatThrownBy(() -> service.atualizarStatus(1L, "CANCELADO", tutor.getEmail()))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("24 horas");
+
+        when(userRepository.findByEmail(prestador.getEmail())).thenReturn(Optional.of(prestador));
+        when(repository.save(any(AppointmentModel.class))).thenAnswer(inv -> inv.getArgument(0));
+        assertThat(service.atualizarStatus(1L, "CANCELADO", prestador.getEmail()).getStatus()).isEqualTo("CANCELADO");
+    }
+
+    @Test
+    void cancelar_pedidoAindaNaoConfirmado_ouForaDoPrazo_eLivreParaOTutor() {
+        prestador.getPrestador().setAntecedenciaCancelamentoHoras(24);
+        AppointmentModel pedido = agendamento(AppointmentStatus.AGENDADO);
+        pedido.setDataHora(LocalDateTime.now().plusHours(2));
+        when(userRepository.findByEmail(tutor.getEmail())).thenReturn(Optional.of(tutor));
+        when(repository.findById(1L)).thenReturn(Optional.of(pedido));
+        when(repository.save(any(AppointmentModel.class))).thenAnswer(inv -> inv.getArgument(0));
+        assertThat(service.atualizarStatus(1L, "CANCELADO", tutor.getEmail()).getStatus()).isEqualTo("CANCELADO");
+
+        AppointmentModel longe = agendamento(AppointmentStatus.CONFIRMADO);
+        longe.setDataHora(LocalDateTime.now().plusDays(3));
+        when(repository.findById(1L)).thenReturn(Optional.of(longe));
+        assertThat(service.atualizarStatus(1L, "CANCELADO", tutor.getEmail()).getStatus()).isEqualTo("CANCELADO");
+    }
+
+    @Test
+    void remarcar_confirmadoDentroDoPrazo_eRecusadoParaOTutor() {
+        prestador.getPrestador().setAntecedenciaCancelamentoHoras(12);
+        AppointmentModel app = agendamento(AppointmentStatus.CONFIRMADO);
+        app.setDataHora(LocalDateTime.now().plusHours(3));
+        when(userRepository.findByEmail(tutor.getEmail())).thenReturn(Optional.of(tutor));
+        when(repository.findByIdAndTutor_Id(1L, tutor.getId())).thenReturn(Optional.of(app));
+        AppointmentRequestDTO nova = new AppointmentRequestDTO();
+        nova.setDataHora(LocalDateTime.now().plusDays(4));
+
+        assertThatThrownBy(() -> service.atualizar(1L, nova, tutor.getEmail()))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("remarcar");
+    }
+
+    @Test
+    void naoCompareceu_soOProfissional_eSoDepoisDoHorario() {
+        AppointmentModel futuro = agendamento(AppointmentStatus.CONFIRMADO);
+        when(userRepository.findByEmail(prestador.getEmail())).thenReturn(Optional.of(prestador));
+        when(repository.findById(1L)).thenReturn(Optional.of(futuro));
+        assertThatThrownBy(() -> service.atualizarStatus(1L, "NAO_COMPARECEU", prestador.getEmail()))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("depois do horário");
+
+        AppointmentModel passado = agendamento(AppointmentStatus.CONFIRMADO);
+        passado.setDataHora(LocalDateTime.now().minusDays(1));
+        when(repository.findById(1L)).thenReturn(Optional.of(passado));
+        when(userRepository.findByEmail(tutor.getEmail())).thenReturn(Optional.of(tutor));
+        assertThatThrownBy(() -> service.atualizarStatus(1L, "NAO_COMPARECEU", tutor.getEmail())).isInstanceOf(ForbiddenException.class);
+
+        when(repository.save(any(AppointmentModel.class))).thenAnswer(inv -> inv.getArgument(0));
+        assertThat(service.atualizarStatus(1L, "NAO_COMPARECEU", prestador.getEmail()).getStatus()).isEqualTo("NAO_COMPARECEU");
+        verify(notificacaoService).notificar(eq(tutor), any(), contains("não compareceu"), anyString());
+    }
 }
