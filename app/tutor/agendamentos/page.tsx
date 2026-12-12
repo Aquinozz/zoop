@@ -76,7 +76,7 @@ export default function AppointmentsPage() {
   const [dayFilter, setDayFilter] = useState<Date | null>(null);
   const [details, setDetails] = useState<AgendamentoResponseDto | null>(null);
   const [editing, setEditing] = useState<AgendamentoResponseDto | null>(null);
-  const [confirming, setConfirming] = useState<{ type: "cancelar" | "excluir"; item: AgendamentoResponseDto } | null>(null);
+  const [confirming, setConfirming] = useState<{ type: "cancelar" | "excluir"; item: AgendamentoResponseDto; serie?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(() => {
@@ -152,12 +152,12 @@ export default function AppointmentsPage() {
 
   async function runConfirmed() {
     if (!confirming) return;
-    const { type, item } = confirming;
+    const { type, item, serie } = confirming;
     setBusy(true);
     try {
       if (type === "cancelar") {
-        await agendamentoService.atualizarStatus(item.id, "CANCELADO");
-        notice("Agendamento cancelado.");
+        await agendamentoService.atualizarStatus(item.id, "CANCELADO", serie);
+        notice(serie ? "Agendamentos da série cancelados." : "Agendamento cancelado.");
       } else {
         await agendamentoService.remover(item.id);
         notice("Agendamento excluído.");
@@ -350,6 +350,12 @@ export default function AppointmentsPage() {
             {confirming.item.servico || "Atendimento"} com {confirming.item.prestador.nomePrestador} em {formatDateTime(confirming.item.dataHora)}.
             {confirming.type === "excluir" && " O registro será apagado permanentemente."}
           </p>
+          {confirming.type === "cancelar" && confirming.item.serie && (
+            <label className="zoop-auth-termos">
+              <input type="checkbox" checked={!!confirming.serie} onChange={(event) => setConfirming({ ...confirming, serie: event.target.checked })} />
+              <span>Cancelar também os próximos desta série semanal</span>
+            </label>
+          )}
           <div className="zoop-modal-actions">
             <button className="zoop-secondary-button" type="button" onClick={() => setConfirming(null)} disabled={busy}>Voltar</button>
             <button className="zoop-danger-button" type="button" onClick={runConfirmed} disabled={busy}>{busy ? "Aguarde..." : confirming.type === "cancelar" ? "Cancelar atendimento" : "Excluir"}</button>

@@ -203,6 +203,8 @@ export interface AgendamentoRequestDto {
   servico?: string;
   /** Só para serviço cobrado por hora: 30 a 480 minutos, de 30 em 30. Sem ela, 30. */
   duracaoMinutos?: number;
+  /** Repete no mesmo dia da semana e horário por 2 a 12 semanas. Sem ele, agendamento avulso. */
+  repetirSemanas?: number;
   atendimentoDomiciliar?: boolean;
   enderecoAtendimento?: string;
   latitudeAtendimento?: number;
@@ -226,6 +228,8 @@ export interface AgendamentoResponseDto {
   motivoProposta?: string | null;
   /** Minutos de atendimento (30, ou o que o tutor escolheu num serviço cobrado por hora). */
   duracaoMinutos?: number;
+  /** Código comum aos agendamentos criados juntos como "toda semana"; nulo no avulso. */
+  serie?: string | null;
 }
 
 export interface ReviewRequestDto {

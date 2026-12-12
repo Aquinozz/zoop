@@ -86,8 +86,10 @@ public class AppointmentController {
             @Parameter(description = "ID do agendamento", example = "1")
             @PathVariable Long id,
             @RequestParam String status,
+            @Parameter(description = "Aplica também aos próximos agendamentos da mesma série (agendamento semanal)")
+            @RequestParam(defaultValue = "false") boolean serie,
             @AuthenticationPrincipal UserDetails principal) {
-        return ResponseEntity.ok(service.atualizarStatus(id, status, principal.getUsername()));
+        return ResponseEntity.ok(service.atualizarStatus(id, status, serie, principal.getUsername()));
     }
 
     @PatchMapping("/{id}/proposta")

@@ -103,7 +103,7 @@ export default function ProfessionalAgenda() {
   const [showCancelled, setShowCancelled] = useState(false);
   const [mostrarVazios, setMostrarVazios] = useState(false);
   const [mobileDay, setMobileDay] = useState(() => (new Date().getDay() + 6) % 7);
-  const [pending, setPending] = useState<{ item: AgendamentoResponseDto; status: AppointmentStatus; label: string; message: string } | null>(null);
+  const [pending, setPending] = useState<{ item: AgendamentoResponseDto; status: AppointmentStatus; label: string; message: string; serie?: boolean } | null>(null);
   const [proposing, setProposing] = useState<AgendamentoResponseDto | null>(null);
   const [busy, setBusy] = useState(false);
   // Relógio da tela (atualiza a cada 30 s): o "Finalizar" só libera quando chega o horário do atendimento, igual ao backend.
@@ -258,7 +258,7 @@ export default function ProfessionalAgenda() {
     if (!pending) return;
     setBusy(true);
     try {
-      await agendamentoService.atualizarStatus(pending.item.id, pending.status);
+      await agendamentoService.atualizarStatus(pending.item.id, pending.status, pending.serie);
       notice(pending.message);
       setPending(null);
       load();
@@ -483,6 +483,12 @@ export default function ProfessionalAgenda() {
           <span className="zoop-eyebrow">{pending.label}</span>
           <h2 id="status-title">{pending.status === "NAO_COMPARECEU" ? "Registrar que o pet não compareceu?" : `${pending.label} atendimento?`}</h2>
           <p className="zoop-modal__lead">{pending.item.servico || "Atendimento"} de {pending.item.pet.nome} ({pending.item.tutor.nome}) em {formatDateTime(pending.item.dataHora)}.{pending.status === "NAO_COMPARECEU" && " O tutor é avisado, e a falta fica no histórico dele com você."}</p>
+          {pending.item.serie && (pending.status === "CONFIRMADO" || pending.status === "CANCELADO") && (
+            <label className="zoop-auth-termos">
+              <input type="checkbox" checked={!!pending.serie} onChange={(event) => setPending({ ...pending, serie: event.target.checked })} />
+              <span>Aplicar também aos próximos atendimentos semanais desta série</span>
+            </label>
+          )}
           <div className="zoop-modal-actions">
             <button className="zoop-secondary-button" type="button" onClick={() => setPending(null)} disabled={busy}>Voltar</button>
             <button className={pending.status === "CANCELADO" ? "zoop-danger-button" : "zoop-primary-button"} type="button" onClick={applyStatus} disabled={busy}>{busy ? "Salvando..." : pending.label}</button>

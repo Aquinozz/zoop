@@ -19,10 +19,12 @@ import pet_link.utils.Intervalo;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Stream;
 
 @Slf4j
@@ -202,8 +204,26 @@ public class AppointmentService {
         }
         String servico = servicoDoAgendamento(prestador.getPrestador(), dto.getServico());
         int duracao = duracaoDoAgendamento(prestador.getPrestador(), servico, dto.getDuracaoMinutos());
-        Disponibilidade.exigirAtendimento(prestador.getPrestador(), dto.getDataHora(), duracao, servico);
-        validarHorarioLivre(prestador, dto.getDataHora(), duracao, servico, SEM_AGENDAMENTO);
+        int semanas = dto.getRepetirSemanas() == null ? 1 : dto.getRepetirSemanas();
+        List<LocalDateTime> datas = Stream.iterate(dto.getDataHora(), d -> d.plusWeeks(1)).limit(semanas).toList();
+        if (semanas == 1) {
+            Disponibilidade.exigirAtendimento(prestador.getPrestador(), dto.getDataHora(), duracao, servico);
+            validarHorarioLivre(prestador, dto.getDataHora(), duracao, servico, SEM_AGENDAMENTO);
+        } else {
+            // Tudo ou nada: se uma das semanas não dá, nenhuma é criada e o tutor vê quais datas falharam.
+            List<String> falhas = new ArrayList<>();
+            for (LocalDateTime data : datas) {
+                try {
+                    Disponibilidade.exigirAtendimento(prestador.getPrestador(), data, duracao, servico);
+                    validarHorarioLivre(prestador, data, duracao, servico, SEM_AGENDAMENTO);
+                } catch (BadRequestException e) {
+                    falhas.add(quando(data) + ": " + e.getMessage());
+                }
+            }
+            if (!falhas.isEmpty()) {
+                throw new BadRequestException("Não deu para repetir em todas as semanas. " + String.join(" ", falhas));
+            }
+        }
 
         boolean domiciliar = Boolean.TRUE.equals(dto.getAtendimentoDomiciliar());
         String endereco = dto.getEnderecoAtendimento();
@@ -211,25 +231,32 @@ public class AppointmentService {
             throw new BadRequestException("Informe o endereço do atendimento a domicílio.");
         }
 
-        AppointmentModel appointment = new AppointmentModel();
-        appointment.setTutor(tutor);
-        appointment.setPet(pet);
-        appointment.setPrestador(prestador);
-        appointment.setDataHora(dto.getDataHora());
-        appointment.setStatus(AppointmentStatus.AGENDADO);
-        appointment.setServico(servico);
-        appointment.setDuracaoMinutos(duracao);
-        appointment.setAtendimentoDomiciliar(domiciliar);
-        appointment.setEnderecoAtendimento(endereco);
-        if (domiciliar) {
-            appointment.setLatitudeAtendimento(dto.getLatitudeAtendimento());
-            appointment.setLongitudeAtendimento(dto.getLongitudeAtendimento());
+        String serie = semanas > 1 ? UUID.randomUUID().toString() : null;
+        List<AppointmentModel> criados = new ArrayList<>();
+        for (LocalDateTime data : datas) {
+            AppointmentModel appointment = new AppointmentModel();
+            appointment.setTutor(tutor);
+            appointment.setPet(pet);
+            appointment.setPrestador(prestador);
+            appointment.setDataHora(data);
+            appointment.setStatus(AppointmentStatus.AGENDADO);
+            appointment.setServico(servico);
+            appointment.setDuracaoMinutos(duracao);
+            appointment.setAtendimentoDomiciliar(domiciliar);
+            appointment.setEnderecoAtendimento(endereco);
+            appointment.setSerie(serie);
+            if (domiciliar) {
+                appointment.setLatitudeAtendimento(dto.getLatitudeAtendimento());
+                appointment.setLongitudeAtendimento(dto.getLongitudeAtendimento());
+            }
+            criados.add(repository.save(appointment));
         }
 
-        AppointmentModel salvo = repository.save(appointment);
-        log.info("Agendamento criado com sucesso. ID: {}", salvo.getId());
+        AppointmentModel salvo = criados.get(0);
+        log.info("Agendamento criado com sucesso. ID: {} ({} semana(s))", salvo.getId(), semanas);
+        String repeticao = semanas > 1 ? ", toda semana por " + semanas + " semanas" : "";
         notificacaoService.notificar(prestador, NotificacaoTipo.PEDIDO,
-                tutor.getNome() + " pediu um agendamento de " + servicoDe(salvo) + " para " + quando(salvo) + ".", "/profissional/agenda");
+                tutor.getNome() + " pediu um agendamento de " + servicoDe(salvo) + " para " + quando(salvo) + repeticao + ".", "/profissional/agenda");
 
         return converterParaDTO(salvo);
     }
@@ -358,6 +385,12 @@ public class AppointmentService {
 
     @Transactional
     public AppointmentResponseDTO atualizarStatus(Long id, String status, String email) {
+        return atualizarStatus(id, status, false, email);
+    }
+
+    /** Com {@code serie}, aplica também aos próximos agendamentos da mesma série que estão no mesmo status. */
+    @Transactional
+    public AppointmentResponseDTO atualizarStatus(Long id, String status, boolean serie, String email) {
         Users current = usuarioAtual(email);
         AppointmentModel appointment = repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Agendamento com ID " + id + " não encontrado."));
@@ -371,12 +404,25 @@ public class AppointmentService {
 
         validarTransicao(appointment, novoStatus, current);
 
-        appointment.setStatus(novoStatus);
-        // Confirmado no horário original, concluído ou cancelado: a proposta de outro horário deixa de valer.
-        limparProposta(appointment);
+        List<AppointmentModel> alvos = new ArrayList<>(List.of(appointment));
+        if (serie && appointment.getSerie() != null) {
+            AppointmentStatus atual = appointment.getStatus();
+            for (AppointmentModel proximo : repository.findBySerieAndDataHoraGreaterThanEqualOrderByDataHoraAsc(appointment.getSerie(), appointment.getDataHora())) {
+                if (!proximo.getId().equals(appointment.getId()) && proximo.getStatus() == atual) {
+                    validarTransicao(proximo, novoStatus, current);
+                    alvos.add(proximo);
+                }
+            }
+        }
+        for (AppointmentModel alvo : alvos) {
+            alvo.setStatus(novoStatus);
+            // Confirmado no horário original, concluído ou cancelado: a proposta de outro horário deixa de valer.
+            limparProposta(alvo);
+        }
         AppointmentModel salvo = repository.save(appointment);
-        log.info("Status do agendamento ID {} atualizado para {}", id, status);
-        avisarMudancaDeStatus(salvo, novoStatus, current);
+        repository.saveAll(alvos.subList(1, alvos.size()));
+        log.info("Status do agendamento ID {} atualizado para {} ({} da série)", id, status, alvos.size());
+        avisarMudancaDeStatus(salvo, novoStatus, current, alvos.size());
 
         return converterParaDTO(salvo);
     }
@@ -501,11 +547,15 @@ public class AppointmentService {
 
     /** Avisa a outra parte: o tutor quando o profissional age, e o profissional quando o tutor cancela. */
     private void avisarMudancaDeStatus(AppointmentModel agendamento, AppointmentStatus status, Users autor) {
+        avisarMudancaDeStatus(agendamento, status, autor, 1);
+    }
+
+    private void avisarMudancaDeStatus(AppointmentModel agendamento, AppointmentStatus status, Users autor, int quantos) {
         Users tutor = agendamento.getTutor();
         Users prestador = agendamento.getPrestador();
         if (tutor == null || prestador == null) return;
         String nomePrestador = nomeDoPrestador(prestador);
-        String oQue = servicoDe(agendamento) + " de " + quando(agendamento);
+        String oQue = servicoDe(agendamento) + " de " + quando(agendamento) + (quantos > 1 ? " e os " + (quantos - 1) + " seguintes da série" : "");
         boolean foiOTutor = autor.getId().equals(tutor.getId());
         switch (status) {
             case CONFIRMADO -> notificacaoService.notificar(tutor, NotificacaoTipo.CONFIRMACAO, nomePrestador + " confirmou " + oQue + ".", "/tutor/agendamentos");
@@ -618,6 +668,7 @@ public class AppointmentService {
         response.setDataHoraProposta(model.getDataHoraProposta());
         response.setMotivoProposta(model.getMotivoProposta());
         response.setDuracaoMinutos(model.getDuracaoMinutos());
+        response.setSerie(model.getSerie());
 
         if (model.getTutor() != null) {
             response.setTutor(new TutorResponseDTO(model.getTutor()));

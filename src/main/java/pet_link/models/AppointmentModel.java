@@ -62,6 +62,9 @@ public class AppointmentModel {
     private LocalDateTime lembreteVesperaPara;
     private LocalDateTime lembreteProximoPara;
 
+    /** Código comum aos agendamentos criados juntos como "toda semana". Nulo no agendamento avulso. */
+    private String serie;
+
     @PrePersist
     @PreUpdate
     void calcularFins() {

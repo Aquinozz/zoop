@@ -43,6 +43,7 @@ export default function ProfessionalProfilePage() {
   const [day, setDay] = useState<Date | null>(null);
   const [time, setTime] = useState("");
   const [domiciliar, setDomiciliar] = useState(false);
+  const [semanas, setSemanas] = useState(1);
   const [endereco, setEndereco] = useState("");
   const [ponto, setPonto] = useState<Ponto | null>(null);
   const [confirmed, setConfirmed] = useState<Date | null>(null);
@@ -247,6 +248,7 @@ export default function ProfessionalProfilePage() {
         dataHora: toBackendDateTime(dataHora),
         servico: servico || undefined,
         duracaoMinutos: porHora ? duracao : undefined,
+        repetirSemanas: semanas > 1 ? semanas : undefined,
         atendimentoDomiciliar: domiciliar,
         enderecoAtendimento: domiciliar ? endereco.trim() : undefined,
         latitudeAtendimento: domiciliar ? ponto?.lat : undefined,
@@ -426,6 +428,16 @@ export default function ProfessionalProfilePage() {
                     )}
                   </label>
                 )}
+                <label className="zoop-booking-check"><input type="checkbox" checked={semanas > 1} onChange={(event) => setSemanas(event.target.checked ? 4 : 1)} /> Repetir toda semana</label>
+                {semanas > 1 && (
+                  <label className="zoop-booking-check">
+                    <span>Por</span>
+                    <select className="zoop-booking-input" value={semanas} onChange={(event) => setSemanas(Number(event.target.value))}>
+                      {Array.from({ length: 11 }, (_, index) => index + 2).map((n) => <option key={n} value={n}>{n} semanas</option>)}
+                    </select>
+                    <span>no mesmo horário</span>
+                  </label>
+                )}
                 <label className="zoop-booking-check"><input type="checkbox" checked={domiciliar} onChange={(event) => setDomiciliar(event.target.checked)} /> Atendimento domiciliar</label>
                 {domiciliar && (
                   <div className="zoop-booking-map">
@@ -464,7 +476,7 @@ export default function ProfessionalProfilePage() {
           <SuccessMark label="Solicitação enviada" />
           <span className="zoop-eyebrow">Tudo certo!</span>
           <h2 id="booking-success-title">Solicitação enviada</h2>
-          <p>{servico ? `${servico} com ` : "Atendimento com "}{name} em {confirmed.toLocaleDateString("pt-BR", { day: "2-digit", month: "long" })}, às {confirmed.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}.</p>
+          <p>{servico ? `${servico} com ` : "Atendimento com "}{name} em {confirmed.toLocaleDateString("pt-BR", { day: "2-digit", month: "long" })}, às {confirmed.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}{semanas > 1 ? `, toda semana por ${semanas} semanas` : ""}.</p>
           <div><PetAvatar size="md" name={selectedPet?.nome} photoUrl={selectedPet?.fotoUrl} /><span><strong>{selectedPet?.nome}</strong><small>Aguardando confirmação do profissional.</small></span></div>
           <Link className="zoop-primary-button" href="/tutor/agendamentos"><Check /> Ver meus agendamentos</Link>
         </Modal>

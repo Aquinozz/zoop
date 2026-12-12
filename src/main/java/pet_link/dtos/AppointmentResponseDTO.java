@@ -24,4 +24,5 @@ public class AppointmentResponseDTO {
     private LocalDateTime dataHoraProposta;
     private String motivoProposta;
     private int duracaoMinutos;
+    private String serie;
 }

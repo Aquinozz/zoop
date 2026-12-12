@@ -167,10 +167,11 @@ export const agendamentoService = {
       .put<AgendamentoResponseDto>(`/appointment/${id}`, data)
       .then((r) => r.data),
   remover: (id: number) => api.delete(`/appointment/${id}`).then((r) => r.data),
-  atualizarStatus: (id: number, status: string) =>
+  /** Com `serie`, aplica também aos próximos da mesma série semanal que estão no mesmo status. */
+  atualizarStatus: (id: number, status: string, serie = false) =>
     api
       .patch<AgendamentoResponseDto>(
-        `/appointment/${id}/status?status=${status}`
+        `/appointment/${id}/status?status=${status}${serie ? "&serie=true" : ""}`
       )
       .then((r) => r.data),
   /** Profissional sugere outro horário (dd/MM/yyyy HH:mm:ss); o atual vale até o tutor responder. */

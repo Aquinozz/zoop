@@ -3,6 +3,7 @@ package pet_link.services;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -42,6 +43,7 @@ import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -953,5 +955,65 @@ class AppointmentServiceTest {
         when(repository.save(any(AppointmentModel.class))).thenAnswer(inv -> inv.getArgument(0));
         assertThat(service.atualizarStatus(1L, "NAO_COMPARECEU", prestador.getEmail()).getStatus()).isEqualTo("NAO_COMPARECEU");
         verify(notificacaoService).notificar(eq(tutor), any(), contains("não compareceu"), anyString());
+    }
+
+    @Test
+    void criar_semanal_criaUmPorSemanaNaMesmaSerieComUmAvisoSo() {
+        when(userRepository.findByEmail(tutor.getEmail())).thenReturn(Optional.of(tutor));
+        when(userRepository.findById(prestador.getId())).thenReturn(Optional.of(prestador));
+        when(petRepository.findById(pet.getId())).thenReturn(Optional.of(pet));
+        when(repository.save(any(AppointmentModel.class))).thenAnswer(inv -> inv.getArgument(0));
+        AppointmentRequestDTO pedido = dto(pet.getId(), prestador.getId(), tutor.getId());
+        pedido.setRepetirSemanas(3);
+
+        service.criar(pedido, tutor.getEmail());
+
+        ArgumentCaptor<AppointmentModel> salvos = ArgumentCaptor.forClass(AppointmentModel.class);
+        verify(repository, times(3)).save(salvos.capture());
+        List<AppointmentModel> lista = salvos.getAllValues();
+        assertThat(lista.get(2).getDataHora()).isEqualTo(pedido.getDataHora().plusWeeks(2));
+        assertThat(lista).extracting(AppointmentModel::getSerie).doesNotContainNull().containsOnly(lista.get(0).getSerie());
+        verify(notificacaoService).notificar(eq(prestador), any(), contains("toda semana por 3 semanas"), anyString());
+    }
+
+    @Test
+    void criar_semanal_comUmaSemanaOcupada_naoCriaNenhumEDizADataQueFalhou() {
+        when(userRepository.findByEmail(tutor.getEmail())).thenReturn(Optional.of(tutor));
+        when(userRepository.findById(prestador.getId())).thenReturn(Optional.of(prestador));
+        when(petRepository.findById(pet.getId())).thenReturn(Optional.of(pet));
+        AppointmentRequestDTO pedido = dto(pet.getId(), prestador.getId(), tutor.getId());
+        pedido.setRepetirSemanas(3);
+        LocalDateTime ocupada = pedido.getDataHora().plusWeeks(1);
+        when(repository.existeConflito(eq(prestador.getId()), any(), any(), any(), any())).thenAnswer(inv -> ocupada.equals(inv.getArgument(2)));
+
+        assertThatThrownBy(() -> service.criar(pedido, tutor.getEmail()))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining(ocupada.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM")));
+        verify(repository, never()).save(any(AppointmentModel.class));
+    }
+
+    @Test
+    void status_comSerie_aplicaAosProximosNoMesmoStatus() {
+        AppointmentModel este = agendamento(AppointmentStatus.AGENDADO);
+        este.setSerie("s1");
+        AppointmentModel proximo = agendamento(AppointmentStatus.AGENDADO);
+        proximo.setId(2L);
+        proximo.setSerie("s1");
+        proximo.setDataHora(este.getDataHora().plusWeeks(1));
+        AppointmentModel jaCancelado = agendamento(AppointmentStatus.CANCELADO);
+        jaCancelado.setId(3L);
+        jaCancelado.setSerie("s1");
+        jaCancelado.setDataHora(este.getDataHora().plusWeeks(2));
+        when(userRepository.findByEmail(prestador.getEmail())).thenReturn(Optional.of(prestador));
+        when(repository.findById(1L)).thenReturn(Optional.of(este));
+        when(repository.findBySerieAndDataHoraGreaterThanEqualOrderByDataHoraAsc("s1", este.getDataHora()))
+                .thenReturn(List.of(este, proximo, jaCancelado));
+        when(repository.save(any(AppointmentModel.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.atualizarStatus(1L, "CONFIRMADO", true, prestador.getEmail());
+
+        assertThat(proximo.getStatus()).isEqualTo(AppointmentStatus.CONFIRMADO);
+        assertThat(jaCancelado.getStatus()).isEqualTo(AppointmentStatus.CANCELADO);
+        verify(notificacaoService).notificar(eq(tutor), any(), contains("e os 1 seguintes da série"), anyString());
     }
 }

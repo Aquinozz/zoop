@@ -29,6 +29,9 @@ public interface AppointmentRepository extends JpaRepository<AppointmentModel, L
     @EntityGraph(attributePaths = {"tutor", "tutor.prestador", "pet", "pet.tutor", "pet.tutor.prestador", "prestador", "prestador.prestador"})
     List<AppointmentModel> findByTutor_Id(Long tutorId);
 
+    /** Este agendamento da série e os seguintes. */
+    List<AppointmentModel> findBySerieAndDataHoraGreaterThanEqualOrderByDataHoraAsc(String serie, LocalDateTime aPartirDe);
+
     @EntityGraph(attributePaths = {"tutor", "tutor.prestador", "pet", "pet.tutor", "pet.tutor.prestador", "prestador", "prestador.prestador"})
     List<AppointmentModel> findByPrestador_Id(Long prestadorId);
 
