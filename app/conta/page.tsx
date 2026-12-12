@@ -3,7 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Trash2 } from "lucide-react";
+import { Download, Trash2 } from "lucide-react";
 
 import { BotaoGoogle } from "@/components/zoop/google-login";
 import { PageIntro } from "@/components/zoop/ui";
@@ -19,6 +19,8 @@ export default function ContaPage() {
   const [erro, setErro] = useState("");
   const [comGoogle, setComGoogle] = useState(false);
   const [ciente, setCiente] = useState(false);
+  const [baixando, setBaixando] = useState(false);
+  const [erroDados, setErroDados] = useState("");
   const profissional = user?.role === "ROLE_PROFISSIONAL";
 
   // Contas criadas pelo Google não têm senha conhecida: a exclusão é confirmada entrando de novo com o Google.
@@ -29,6 +31,24 @@ export default function ContaPage() {
   function excluirComSenha(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     excluir({ senha });
+  }
+
+  async function baixarDados() {
+    setErroDados("");
+    setBaixando(true);
+    try {
+      const dados = await usuarioService.meusDados();
+      const url = URL.createObjectURL(new Blob([JSON.stringify(dados, null, 2)], { type: "application/json" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "zoop-meus-dados.json";
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setErroDados(errorMessage(err, "Não foi possível gerar a cópia. Tente novamente."));
+    } finally {
+      setBaixando(false);
+    }
   }
 
   async function excluir(confirmacao: { senha?: string; credencialGoogle?: string }) {
@@ -55,6 +75,11 @@ export default function ContaPage() {
           estão nos <Link href="/termos">termos de uso</Link>. Para corrigir nome, foto ou apresentação, edite o{" "}
           <Link href={profissional ? "/profissional/servicos" : "/comunidade/perfil/me"}>seu perfil</Link>.
         </p>
+        <p>Baixe uma cópia de tudo o que guardamos sobre você (conta, pets, agendamentos, mensagens e publicações) em JSON.</p>
+        {erroDados && <p className="zoop-auth-error" role="alert">{erroDados}</p>}
+        <button type="button" className="zoop-secondary-button" onClick={baixarDados} disabled={baixando}>
+          <Download /> {baixando ? "Gerando..." : "Baixar meus dados"}
+        </button>
       </section>
 
       {user?.role !== "ROLE_ADMIN" && (

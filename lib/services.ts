@@ -60,6 +60,8 @@ export const usuarioService = {
   renovarToken: () => api.post<TokenResponseDto>("/usuarios/me/renovar-token").then((r) => r.data),
   /** Exclui a conta de vez: pede a senha, apaga os dados pessoais e encerra a mensalidade. */
   excluirConta: (confirmacao: { senha?: string; credencialGoogle?: string }) => api.post<void>("/usuarios/me/excluir", confirmacao).then(() => undefined),
+  /** Cópia de tudo o que a Zoop guarda sobre a conta (LGPD, art. 18). */
+  meusDados: () => api.get<Record<string, unknown>>("/usuarios/me/dados").then((r) => r.data),
   /** Foto de perfil do tutor (profissionais usam prestadorService.uploadFoto). */
   uploadFoto: (file: File) => {
     const form = new FormData();

@@ -93,8 +93,8 @@ export default function PrivacidadePage() {
       <h2>7. Seus direitos</h2>
       <p>
         Você pode pedir confirmação do tratamento, acesso, correção, portabilidade, informações sobre compartilhamento e a
-        eliminação dos dados (art. 18). A maior parte você faz no próprio site: edite o perfil a qualquer momento ou exclua a
-        conta em &quot;Privacidade e conta&quot;. Para o resto, escreva para <EmailDeContato />. Você também pode reclamar à
+        eliminação dos dados (art. 18). A maior parte você faz no próprio site: edite o perfil a qualquer momento, baixe uma cópia dos seus dados ou exclua
+        a conta em &quot;Privacidade e conta&quot;. Para o resto, escreva para <EmailDeContato />. Você também pode reclamar à
         Autoridade Nacional de Proteção de Dados (ANPD).
       </p>
 

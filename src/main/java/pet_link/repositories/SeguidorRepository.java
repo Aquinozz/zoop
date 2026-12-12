@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import pet_link.models.SeguidorModel;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface SeguidorRepository extends JpaRepository<SeguidorModel, Long> {
@@ -19,4 +20,8 @@ public interface SeguidorRepository extends JpaRepository<SeguidorModel, Long> {
     @Modifying
     @Query("delete from SeguidorModel s where s.seguidor.id = :usuarioId or s.seguido.id = :usuarioId")
     int apagarDoUsuario(@Param("usuarioId") Long usuarioId);
+
+    List<SeguidorModel> findBySeguidor_Id(Long seguidorId);
+
+    List<SeguidorModel> findBySeguido_Id(Long seguidoId);
 }

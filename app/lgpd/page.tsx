@@ -38,8 +38,9 @@ export default function LgpdPage() {
           necessário ou em desacordo com a lei, peça por e-mail.
         </li>
         <li>
-          <strong>Portabilidade:</strong> peça por e-mail e enviamos os seus dados em formato estruturado, para você levar a
-          outro serviço.
+          <strong>Acesso e portabilidade:</strong> em{" "}
+          <Link href="/conta">Privacidade e conta</Link>, &quot;Baixar meus dados&quot; gera na hora uma cópia em formato
+          estruturado (JSON), para você conferir ou levar a outro serviço.
         </li>
         <li>
           <strong>Informação sobre compartilhamento:</strong> a lista de fornecedores que recebem dados está na{" "}

@@ -32,4 +32,7 @@ public interface MensagemRepository extends JpaRepository<MensagemModel, Long> {
     @Modifying
     @Query("delete from MensagemModel m where m.conversa.id = :conversaId")
     int apagarDaConversa(@Param("conversaId") Long conversaId);
+
+    /** Mensagens que o usuário enviou, para a cópia dos dados (LGPD). */
+    List<MensagemModel> findByAutor_IdOrderByIdAsc(Long autorId);
 }

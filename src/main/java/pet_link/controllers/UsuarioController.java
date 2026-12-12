@@ -22,6 +22,7 @@ public class UsuarioController {
 
     private final UsuarioService service;
     private final AuthenticationService authenticationService;
+    private final pet_link.services.MeusDadosService meusDadosService;
 
     @PostMapping("/me/renovar-token")
     @Operation(summary = "Renova o token do usuário autenticado", description = "Exige um token ainda válido.")
@@ -35,6 +36,12 @@ public class UsuarioController {
             @RequestParam("file") MultipartFile file,
             @AuthenticationPrincipal UserDetails principal) {
         return ResponseEntity.ok(service.uploadFoto(principal.getUsername(), file));
+    }
+
+    @GetMapping("/me/dados")
+    @Operation(summary = "Cópia dos dados pessoais do usuário autenticado (LGPD)", description = "JSON com conta, pets, agendamentos, avaliações, mensagens enviadas, publicações e o resto.")
+    public java.util.Map<String, Object> meusDados(@AuthenticationPrincipal UserDetails principal) {
+        return meusDadosService.exportar(principal.getUsername());
     }
 
     /** A senha, ou o token de um login novo com o Google nas contas criadas por ele. */

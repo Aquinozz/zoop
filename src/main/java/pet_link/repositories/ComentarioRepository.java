@@ -26,4 +26,7 @@ public interface ComentarioRepository extends JpaRepository<ComentarioModel, Lon
     @Modifying
     @Query("update ComentarioModel c set c.texto = '', c.status = pet_link.enums.ConteudoStatus.REMOVIDO where c.autor.id = :autorId")
     int apagarDoAutor(@Param("autorId") Long autorId);
+
+    /** Comentários do usuário, para a cópia dos dados (LGPD). */
+    List<ComentarioModel> findByAutor_IdOrderByCriadoEmAsc(Long autorId);
 }
