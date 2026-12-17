@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarClock, CalendarDays, Check, CheckCheck, ChevronLeft, ChevronRight, Home, MapPin, MessageCircle, Stethoscope, UserX, X } from "lucide-react";
+import { CalendarClock, CalendarDays, CalendarPlus, Check, CheckCheck, ChevronLeft, ChevronRight, Home, MapPin, MessageCircle, Stethoscope, UserX, X } from "lucide-react";
 
 import { FichaDoPet } from "@/components/zoop/ficha-pet";
 import { useZoopNotice } from "@/components/zoop/app-shell";
@@ -12,6 +12,7 @@ import { agendaDoServico, cobre, isTaken, isoDay, SLOT_MINUTES, slotsFor } from 
 import { agendamentoService, chatService, prestadorService } from "@/lib/services";
 import { anos, capitalize, errorMessage, formatDateTime, formatTime, initialsOf, parseBackendDate, sameDay, servicoEDuracao, statusLabel, statusTone, temPropostaAberta, toBackendDateTime, tomDoAgendamento } from "@/lib/format";
 import type { AgendamentoResponseDto, AppointmentStatus, PrestadorResponseDto, PrestadorResumo } from "@/lib/types";
+import { baixarNaAgenda } from "@/lib/ics";
 
 const FIRST_HOUR = 7;
 const LAST_HOUR = 20;
@@ -442,6 +443,16 @@ export default function ProfessionalAgenda() {
                 </div>
               )}
               <button className="zoop-text-button zoop-agenda-conversar" type="button" onClick={() => conversarCom(selected.tutor.id)}><MessageCircle /> Conversar com {selected.tutor.nome}</button>
+              {emAberto(selected) && (
+                <button className="zoop-text-button zoop-agenda-conversar" type="button" onClick={() => baixarNaAgenda({
+                  id: selected.id,
+                  titulo: `${selected.servico || "Atendimento"} — ${selected.pet.nome} (${selected.tutor.nome})`,
+                  inicio: parseBackendDate(selected.dataHora),
+                  minutos: selected.duracaoMinutos || 30,
+                  local: selected.atendimentoDomiciliar ? selected.enderecoAtendimento ?? undefined : undefined,
+                  descricao: "Agendado pela Zoop.",
+                })}><CalendarPlus /> Adicionar à agenda</button>
+              )}
               {actionsFor[selected.status].length > 0 ? (
                 <div className="zoop-split-actions">
                   {actionsFor[selected.status].filter((action) => (action.status !== "FINALIZADO" || podeFinalizar(selected))

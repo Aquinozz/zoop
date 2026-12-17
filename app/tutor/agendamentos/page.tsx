@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { CalendarClock, CalendarDays, Check, ChevronLeft, ChevronRight, Home, MapPin, Pencil, Plus, Stethoscope, Trash2, X } from "lucide-react";
+import { CalendarClock, CalendarDays, CalendarPlus, Check, ChevronLeft, ChevronRight, Home, MapPin, Pencil, Plus, Stethoscope, Trash2, X } from "lucide-react";
 
 import { useZoopNotice } from "@/components/zoop/app-shell";
 import { MapaLocal, type Ponto } from "@/components/zoop/map";
@@ -26,6 +26,7 @@ import {
   tomDoAgendamento,
 } from "@/lib/format";
 import type { AgendamentoResponseDto, PetResponseDto, PrestadorResponseDto, PrestadorResumo } from "@/lib/types";
+import { baixarNaAgenda } from "@/lib/ics";
 
 type Tab = "Próximos" | "Concluídos" | "Cancelados";
 
@@ -324,6 +325,16 @@ export default function AppointmentsPage() {
             {propostaDe(details) && <button className="zoop-primary-button" type="button" onClick={() => aceitarProposta(details)} disabled={busy}><Check /> Aceitar novo horário</button>}
             {podeMudar(details) && <button className="zoop-secondary-button" type="button" onClick={() => { setEditing(details); setDetails(null); }}><Pencil /> {propostaDe(details) ? "Escolher outro horário" : "Remarcar"}</button>}
             {podeMudar(details) && <button className="zoop-secondary-button" type="button" onClick={() => setConfirming({ type: "cancelar", item: details })}>Cancelar</button>}
+            {isOpen(details) && (
+              <button className="zoop-secondary-button" type="button" onClick={() => baixarNaAgenda({
+                id: details.id,
+                titulo: `${details.servico || "Atendimento"} de ${details.pet.nome} — ${details.prestador.nomePrestador}`,
+                inicio: parseBackendDate(details.dataHora),
+                minutos: details.duracaoMinutos || 30,
+                local: details.atendimentoDomiciliar ? details.enderecoAtendimento ?? undefined : placeOf(details.prestador),
+                descricao: "Agendado pela Zoop.",
+              })}><CalendarPlus /> Adicionar à agenda</button>
+            )}
             {details.status === "CANCELADO" && <button className="zoop-danger-button" type="button" onClick={() => setConfirming({ type: "excluir", item: details })}><Trash2 /> Excluir</button>}
           </div>
         </Modal>
