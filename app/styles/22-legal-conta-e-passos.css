@@ -16,7 +16,7 @@
 .zoop-conta + .zoop-conta { margin-top: 18px; }
 .zoop-conta ul { margin: 0 0 16px; padding-left: 20px; display: grid; gap: 4px; list-style: disc; }
 .zoop-conta--excluir { border-color: var(--zoop-danger-border); }
-.zoop-conta--excluir .zoop-form-grid { grid-template-columns: minmax(0, 360px); }
+.zoop-conta--excluir .zoop-form-grid, .zoop-conta--senha .zoop-form-grid { grid-template-columns: minmax(0, 360px); }
 .zoop-conta--excluir .zoop-danger-button { justify-self: start; }
 
 /* ===== Primeiros passos nos painéis do tutor e do profissional ===== */

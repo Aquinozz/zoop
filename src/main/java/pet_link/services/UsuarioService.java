@@ -77,6 +77,32 @@ public class UsuarioService {
     }
 
     /**
+     * Troca a senha confirmando a atual. Nas contas criadas pelo Google (sem senha conhecida), a confirmação é um
+     * login novo com o Google; depois disso a conta passa a entrar também por e-mail e senha.
+     */
+    @Transactional
+    public void trocarSenha(String email, String senhaAtual, String credencialGoogle, String novaSenha) {
+        Users usuario = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado."));
+        confirmarIdentidade(usuario, senhaAtual, credencialGoogle);
+        usuario.setSenha(passwordEncoder.encode(novaSenha));
+        usuario.setSenhaDefinida(true);
+        userRepository.save(usuario);
+        log.info("Senha alterada pelo usuário {}", usuario.getId());
+    }
+
+    /** A senha atual ou um token novo do Google com o mesmo e-mail da conta. */
+    private void confirmarIdentidade(Users usuario, String senha, String credencialGoogle) {
+        if (credencialGoogle != null && !credencialGoogle.isBlank()) {
+            if (!googleService.verificar(credencialGoogle).email().equals(usuario.getEmail())) {
+                throw new BadRequestException("Entre com o Google desta conta.");
+            }
+        } else if (senha == null || !passwordEncoder.matches(senha, usuario.getSenha())) {
+            throw new BadRequestException("Senha incorreta.");
+        }
+    }
+
+    /**
      * Exclusão da conta pelo titular (LGPD). Anonimiza em vez de apagar a linha: agendamentos, avaliações e
      * conversas também são da outra parte e continuam no histórico dela, agora com "Conta excluída".
      * Apaga fotos, ficha dos pets, publicações, comentários, seguidores, favoritos e notificações, e sai dos grupos; cancela os atendimentos por vir e a
@@ -91,13 +117,7 @@ public class UsuarioService {
         if (usuario.getRoles().stream().anyMatch(role -> UserRole.ROLE_ADMIN.name().equals(role.getNome()))) {
             throw new ForbiddenException("A conta de administrador não pode ser excluída por aqui.");
         }
-        if (credencialGoogle != null && !credencialGoogle.isBlank()) {
-            if (!googleService.verificar(credencialGoogle).email().equals(usuario.getEmail())) {
-                throw new BadRequestException("Entre com o Google da conta que você quer excluir.");
-            }
-        } else if (senha == null || !passwordEncoder.matches(senha, usuario.getSenha())) {
-            throw new BadRequestException("Senha incorreta.");
-        }
+        confirmarIdentidade(usuario, senha, credencialGoogle);
 
         PrestadorModel prestador = usuario.getPrestador();
         // Primeiro o Stripe: se falhar, nada é apagado e a pessoa tenta de novo, sem ficar sendo cobrada sem conta.

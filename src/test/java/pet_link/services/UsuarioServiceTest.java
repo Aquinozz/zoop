@@ -200,4 +200,33 @@ class UsuarioServiceTest {
 
         assertThatThrownBy(() -> service.excluirConta("admin@teste.local", "qualquer", null)).isInstanceOf(ForbiddenException.class);
     }
+
+    @Test
+    void trocarSenha_comASenhaAtualErrada_recusa_eComACerta_grava() {
+        Users bianca = usuario("bianca@email.com", "ROLE_TUTOR");
+        when(passwordEncoder.matches("errada", "hash")).thenReturn(false);
+        assertThatThrownBy(() -> service.trocarSenha("bianca@email.com", "errada", null, "novasenha"))
+                .isInstanceOf(BadRequestException.class);
+        verify(userRepository, never()).save(any());
+
+        when(passwordEncoder.matches("certa", "hash")).thenReturn(true);
+        when(passwordEncoder.encode("novasenha")).thenReturn("novo-hash");
+        service.trocarSenha("bianca@email.com", "certa", null, "novasenha");
+        assertThat(bianca.getSenha()).isEqualTo("novo-hash");
+    }
+
+    @Test
+    void trocarSenha_contaDoGoogle_confirmaPeloGoogle_ePassaATerSenha() {
+        Users bianca = usuario("bianca@email.com", "ROLE_TUTOR");
+        bianca.setSenhaDefinida(false);
+        when(googleService.verificar("outra")).thenReturn(new GoogleService.Conta("outra@gmail.com", "Outra"));
+        assertThatThrownBy(() -> service.trocarSenha("bianca@email.com", null, "outra", "novasenha"))
+                .isInstanceOf(BadRequestException.class);
+
+        when(googleService.verificar("mesma")).thenReturn(new GoogleService.Conta("bianca@email.com", "Bianca"));
+        when(passwordEncoder.encode("novasenha")).thenReturn("novo-hash");
+        service.trocarSenha("bianca@email.com", null, "mesma", "novasenha");
+        assertThat(bianca.getSenha()).isEqualTo("novo-hash");
+        assertThat(bianca.getSenhaDefinida()).isTrue();
+    }
 }

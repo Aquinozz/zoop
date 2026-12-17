@@ -44,6 +44,19 @@ public class UsuarioController {
         return meusDadosService.exportar(principal.getUsername());
     }
 
+    /** A senha atual (ou o token de um login novo com o Google, nas contas criadas por ele) e a nova. */
+    public record TrocarSenhaRequest(String senhaAtual, String credencialGoogle,
+                                     @jakarta.validation.constraints.NotBlank(message = "informe a nova senha")
+                                     @jakarta.validation.constraints.Size(min = 6, max = 72, message = "deve ter entre 6 e 72 caracteres") String novaSenha) {
+    }
+
+    @PutMapping("/me/senha")
+    @Operation(summary = "Troca a senha do usuário autenticado", description = "Pede a senha atual (ou o Google, nas contas criadas por ele).")
+    public ResponseEntity<Void> trocarSenha(@RequestBody @Valid TrocarSenhaRequest request, @AuthenticationPrincipal UserDetails principal) {
+        service.trocarSenha(principal.getUsername(), request.senhaAtual(), request.credencialGoogle(), request.novaSenha());
+        return ResponseEntity.noContent().build();
+    }
+
     /** A senha, ou o token de um login novo com o Google nas contas criadas por ele. */
     public record ExcluirContaRequest(String senha, String credencialGoogle) {
     }

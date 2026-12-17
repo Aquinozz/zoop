@@ -3,7 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Download, Trash2 } from "lucide-react";
+import { Download, KeyRound, Trash2 } from "lucide-react";
 
 import { BotaoGoogle } from "@/components/zoop/google-login";
 import { PageIntro } from "@/components/zoop/ui";
@@ -66,7 +66,7 @@ export default function ContaPage() {
 
   return (
     <div className="zoop-page zoop-stagger">
-      <PageIntro title="Privacidade e conta" description="Seus dados na Zoop e a exclusão da conta." />
+      <PageIntro title="Privacidade e conta" description="Seus dados na Zoop, a senha e a exclusão da conta." />
 
       <section className="zoop-panel zoop-reveal zoop-conta">
         <h2>Seus dados</h2>
@@ -81,6 +81,8 @@ export default function ContaPage() {
           <Download /> {baixando ? "Gerando..." : "Baixar meus dados"}
         </button>
       </section>
+
+      <SenhaDaConta comGoogle={comGoogle} onSenhaCriada={() => setComGoogle(false)} />
 
       {user?.role !== "ROLE_ADMIN" && (
         <section className="zoop-panel zoop-reveal zoop-conta zoop-conta--excluir">
@@ -121,5 +123,70 @@ export default function ContaPage() {
         </section>
       )}
     </div>
+  );
+}
+
+/** Trocar a senha; nas contas criadas pelo Google, criar uma (confirmando com o Google) para entrar também por e-mail. */
+function SenhaDaConta({ comGoogle, onSenhaCriada }: { comGoogle: boolean; onSenhaCriada: () => void }) {
+  const [atual, setAtual] = useState("");
+  const [nova, setNova] = useState("");
+  const [repetida, setRepetida] = useState("");
+  const [salvando, setSalvando] = useState(false);
+  const [erro, setErro] = useState("");
+  const [ok, setOk] = useState("");
+  const conferida = nova.length >= 6 && nova === repetida;
+
+  async function salvar(confirmacao: { senhaAtual?: string; credencialGoogle?: string }) {
+    setErro("");
+    setOk("");
+    if (nova.length < 6) return setErro("A nova senha precisa ter pelo menos 6 caracteres.");
+    if (nova !== repetida) return setErro("As duas senhas novas não são iguais.");
+    setSalvando(true);
+    try {
+      await usuarioService.trocarSenha({ ...confirmacao, novaSenha: nova });
+      setAtual("");
+      setNova("");
+      setRepetida("");
+      setOk(comGoogle ? "Senha criada. Agora você também entra com e-mail e senha." : "Senha alterada.");
+      if (comGoogle) onSenhaCriada();
+    } catch (err) {
+      setErro(errorMessage(err, "Não foi possível salvar a senha. Tente novamente."));
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  return (
+    <section className="zoop-panel zoop-reveal zoop-conta zoop-conta--senha">
+      <h2>{comGoogle ? "Criar senha" : "Alterar senha"}</h2>
+      {comGoogle && <p>Sua conta foi criada com o Google. Crie uma senha para entrar também com e-mail e senha.</p>}
+      <form className="zoop-form-grid" onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); if (!comGoogle) salvar({ senhaAtual: atual }); }}>
+        {!comGoogle && (
+          <label>
+            <span>Senha atual</span>
+            <input type="password" autoComplete="current-password" value={atual} onChange={(event) => setAtual(event.target.value)} required />
+          </label>
+        )}
+        <label>
+          <span>Nova senha</span>
+          <input type="password" autoComplete="new-password" minLength={6} maxLength={72} value={nova} onChange={(event) => setNova(event.target.value)} required />
+        </label>
+        <label>
+          <span>Repita a nova senha</span>
+          <input type="password" autoComplete="new-password" minLength={6} maxLength={72} value={repetida} onChange={(event) => setRepetida(event.target.value)} required />
+        </label>
+        {erro && <p className="zoop-auth-error" role="alert">{erro}</p>}
+        {ok && <p className="zoop-booking-hint" role="status">{ok}</p>}
+        {comGoogle ? (
+          conferida
+            ? (salvando ? <p>Salvando...</p> : <BotaoGoogle texto="continue_with" onCredencial={(credencialGoogle) => salvar({ credencialGoogle })} />)
+            : <p className="zoop-booking-hint">Preencha a senha duas vezes; depois confirme entrando com o Google.</p>
+        ) : (
+          <button className="zoop-secondary-button" type="submit" disabled={salvando || !atual || !nova || !repetida}>
+            <KeyRound /> {salvando ? "Salvando..." : "Salvar nova senha"}
+          </button>
+        )}
+      </form>
+    </section>
   );
 }
